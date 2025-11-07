@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cat:*)",
+      "Bash(npm install:*)",
+      "Bash(dir:*)",
+      "Bash(nul)",
+      "Bash(tree:*)",
+      "Bash(npm run dev:*)",
+      "Bash(taskkill:*)",
+      "Bash(NUL)",
+      "Bash(rm:*)",
+      "Bash(netstat:*)",
+      "Bash(findstr:*)",
+      "Bash(powershell -Command \"Get-Process node -ErrorAction SilentlyContinue | Stop-Process -Force\")",
+      "Bash(powershell -Command \"Remove-Item -Path ''.\\NUL'' -Force\")",
+      "Bash(powershell -Command \"Remove-Item -Path ''.\\?\\C:\\Users\\moizs\\Music\\Airosoft\\practice\\clinical\\NUL'' -Force\")",
+      "Bash(del \".\\?\\C:\\Users\\moizs\\Music\\Airosoft\\practice\\clinical\\NUL\")",
+      "Bash(cmd /c \"del /F /Q \\\\?\\C:\\Users\\moizs\\Music\\Airosoft\\practice\\clinical\\NUL\")",
+      "Bash(npm uninstall:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

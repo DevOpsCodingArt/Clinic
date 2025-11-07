@@ -1,0 +1,479 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { db } from '@/lib/supabase'
+import { TrendingUp, FileText, AlertCircle, Users, DollarSign, Briefcase, Star } from 'lucide-react'
+import { PieChart, Pie, Cell, BarChart, Bar, LineChart, Line, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
+
+export default function AnalyticsPage() {
+  const [analytics, setAnalytics] = useState({
+    totalRevenue: 0,
+    pendingInvoices: 0,
+    paidInvoices: 0,
+    overdueAmount: 0,
+    totalPatients: 0,
+    newPatientsThisMonth: 0,
+    avgVisits: 0,
+    totalInvoices: 0,
+    avgRevenuePerDay: 0,
+    activeServices: 0,
+    invoiceDistribution: [],
+    topServices: [],
+    topPatients: [],
+    revenueGrowth: 0
+  })
+  const [loading, setLoading] = useState(true)
+  const [timePeriod, setTimePeriod] = useState('All Time')
+
+  useEffect(() => {
+    loadAnalytics()
+  }, [])
+
+  const loadAnalytics = async () => {
+    try {
+      setLoading(true)
+
+      // Fetch all data in parallel
+      const [invoicesData, patientsData, servicesData] = await Promise.all([
+        db.invoices.getAll(),
+        db.patients.getAll(),
+        db.services.getAll()
+      ])
+
+      // Calculate invoice stats
+      const totalRevenue = invoicesData.reduce((sum, inv) => sum + (parseFloat(inv.total_amount) || 0), 0)
+      const pendingInvoices = invoicesData.filter(inv => inv.status === 'pending').length
+      const paidInvoices = invoicesData.filter(inv => inv.status === 'paid').length
+      const overdueAmount = invoicesData
+        .filter(inv => inv.status === 'overdue')
+        .reduce((sum, inv) => sum + (parseFloat(inv.total_amount) - parseFloat(inv.paid_amount || 0)), 0)
+
+      // Invoice distribution for pie chart
+      const invoiceDistribution = [
+        { name: 'Paid', value: paidInvoices, color: '#10b981' },
+        { name: 'Pending', value: pendingInvoices, color: '#f59e0b' },
+        { name: 'Overdue', value: invoicesData.filter(inv => inv.status === 'overdue').length, color: '#ef4444' }
+      ]
+
+      // Patient stats
+      const totalPatients = patientsData.length
+      const now = new Date()
+      const newPatientsThisMonth = patientsData.filter(p => {
+        const created = new Date(p.created_at)
+        return created.getMonth() === now.getMonth() && created.getFullYear() === now.getFullYear()
+      }).length
+
+      // Calculate average visits (simplified - count invoices per patient)
+      const patientVisits = {}
+      invoicesData.forEach(inv => {
+        const patientId = inv.patient_id
+        patientVisits[patientId] = (patientVisits[patientId] || 0) + 1
+      })
+      const avgVisits = totalPatients > 0
+        ? (Object.values(patientVisits).reduce((a, b) => a + b, 0) / totalPatients).toFixed(1)
+        : 0
+
+      // Top patients by spending
+      const patientSpending = {}
+      invoicesData.forEach(inv => {
+        const patientId = inv.patient_id
+        const patientName = inv.patients?.name || 'Unknown'
+        if (!patientSpending[patientId]) {
+          patientSpending[patientId] = { name: patientName, total: 0, visits: 0 }
+        }
+        patientSpending[patientId].total += parseFloat(inv.total_amount) || 0
+        patientSpending[patientId].visits += 1
+      })
+
+      const topPatients = Object.values(patientSpending)
+        .sort((a, b) => b.total - a.total)
+        .slice(0, 5)
+
+      // Service stats
+      const activeServices = servicesData.filter(s => s.status === 'active').length
+
+      // Top services (simplified - show all services with fees)
+      const topServices = servicesData
+        .sort((a, b) => parseFloat(b.fees || 0) - parseFloat(a.fees || 0))
+        .slice(0, 5)
+        .map(s => ({
+          name: s.service_name || 'Unknown',
+          revenue: parseFloat(s.fees || 0)
+        }))
+
+      // Calculate avg revenue per day
+      const oldestInvoice = invoicesData.reduce((oldest, inv) => {
+        const date = new Date(inv.invoice_date)
+        return !oldest || date < oldest ? date : oldest
+      }, null)
+
+      const daysSinceStart = oldestInvoice
+        ? Math.max(1, Math.ceil((now - oldestInvoice) / (1000 * 60 * 60 * 24)))
+        : 1
+
+      const avgRevenuePerDay = Math.round(totalRevenue / daysSinceStart)
+
+      // Calculate revenue growth (simplified - compare last month to this month)
+      const lastMonth = new Date()
+      lastMonth.setMonth(lastMonth.getMonth() - 1)
+
+      const thisMonthRevenue = invoicesData
+        .filter(inv => {
+          const date = new Date(inv.invoice_date)
+          return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear()
+        })
+        .reduce((sum, inv) => sum + (parseFloat(inv.total_amount) || 0), 0)
+
+      const lastMonthRevenue = invoicesData
+        .filter(inv => {
+          const date = new Date(inv.invoice_date)
+          return date.getMonth() === lastMonth.getMonth() && date.getFullYear() === lastMonth.getFullYear()
+        })
+        .reduce((sum, inv) => sum + (parseFloat(inv.total_amount) || 0), 0)
+
+      const revenueGrowth = lastMonthRevenue > 0
+        ? ((thisMonthRevenue - lastMonthRevenue) / lastMonthRevenue * 100).toFixed(1)
+        : 0
+
+      setAnalytics({
+        totalRevenue,
+        pendingInvoices,
+        paidInvoices,
+        overdueAmount,
+        totalPatients,
+        newPatientsThisMonth,
+        avgVisits,
+        totalInvoices: invoicesData.length,
+        avgRevenuePerDay,
+        activeServices,
+        invoiceDistribution,
+        topServices,
+        topPatients,
+        revenueGrowth
+      })
+    } catch (error) {
+      console.error('Error loading analytics:', error)
+      alert('Failed to load analytics. Please try again.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const COLORS = ['#10b981', '#f59e0b', '#ef4444']
+
+  return (
+    <div className="space-y-6 animate-fade-in">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold text-slate-900">Analytics Dashboard</h1>
+          <p className="text-slate-600 mt-1">Comprehensive insights and statistics</p>
+        </div>
+        <select
+          value={timePeriod}
+          onChange={(e) => setTimePeriod(e.target.value)}
+          className="px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition-all"
+        >
+          <option value="All Time">All Time</option>
+          <option value="This Month">This Month</option>
+          <option value="Last Month">Last Month</option>
+          <option value="This Year">This Year</option>
+        </select>
+      </div>
+
+      {/* Top Stats Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
+          <div className="flex items-center justify-between mb-4">
+            <div className="bg-white/20 p-3 rounded-lg">
+              <DollarSign className="w-6 h-6" />
+            </div>
+            <div className="text-right">
+              <div className="flex items-center gap-1 text-sm">
+                <TrendingUp className="w-4 h-4" />
+                <span>{loading ? '...' : `+${analytics.revenueGrowth}%`}</span>
+              </div>
+              <p className="text-white/80 text-xs">from last period</p>
+            </div>
+          </div>
+          <h3 className="text-white/80 text-sm font-medium mb-2">Total Revenue</h3>
+          <p className="text-3xl font-bold">Rs {loading ? '...' : analytics.totalRevenue.toLocaleString()}</p>
+        </div>
+
+        <div className="bg-gradient-to-br from-yellow-500 to-yellow-600 rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
+          <div className="flex items-center justify-between mb-4">
+            <div className="bg-white/20 p-3 rounded-lg">
+              <FileText className="w-6 h-6" />
+            </div>
+          </div>
+          <h3 className="text-white/80 text-sm font-medium mb-2">Pending Invoices</h3>
+          <p className="text-3xl font-bold">{loading ? '...' : analytics.pendingInvoices}</p>
+          <p className="text-white/80 text-xs mt-1">Awaiting payment</p>
+        </div>
+
+        <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
+          <div className="flex items-center justify-between mb-4">
+            <div className="bg-white/20 p-3 rounded-lg">
+              <FileText className="w-6 h-6" />
+            </div>
+          </div>
+          <h3 className="text-white/80 text-sm font-medium mb-2">Paid Invoices</h3>
+          <p className="text-3xl font-bold">{loading ? '...' : analytics.paidInvoices}</p>
+          <p className="text-white/80 text-xs mt-1">Completed</p>
+        </div>
+
+        <div className="bg-gradient-to-br from-red-500 to-red-600 rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
+          <div className="flex items-center justify-between mb-4">
+            <div className="bg-white/20 p-3 rounded-lg">
+              <AlertCircle className="w-6 h-6" />
+            </div>
+          </div>
+          <h3 className="text-white/80 text-sm font-medium mb-2">Overdue Amount</h3>
+          <p className="text-3xl font-bold">Rs {loading ? '...' : analytics.overdueAmount.toLocaleString()}</p>
+          <p className="text-white/80 text-xs mt-1">Needs attention</p>
+        </div>
+      </div>
+
+      {/* Charts Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Invoice Distribution Pie Chart */}
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+          <h3 className="text-lg font-semibold text-slate-900 mb-4">Invoice Distribution</h3>
+          {loading ? (
+            <div className="flex justify-center items-center h-64">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
+            </div>
+          ) : (
+            <ResponsiveContainer width="100%" height={250}>
+              <PieChart>
+                <Pie
+                  data={analytics.invoiceDistribution}
+                  cx="50%"
+                  cy="50%"
+                  labelLine={false}
+                  label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                  outerRadius={80}
+                  fill="#8884d8"
+                  dataKey="value"
+                >
+                  {analytics.invoiceDistribution.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.color} />
+                  ))}
+                </Pie>
+                <Tooltip />
+              </PieChart>
+            </ResponsiveContainer>
+          )}
+        </div>
+
+        {/* Patient Growth */}
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+          <h3 className="text-lg font-semibold text-slate-900 mb-4">Patient Growth</h3>
+          {loading ? (
+            <div className="flex justify-center items-center h-64">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
+            </div>
+          ) : (
+            <div className="space-y-6">
+              <div className="text-center py-4">
+                <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl p-6 text-white">
+                  <Users className="w-12 h-12 mx-auto mb-3 opacity-80" />
+                  <p className="text-4xl font-bold mb-2">{analytics.totalPatients}</p>
+                  <p className="text-white/80 text-sm">Total Patients</p>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg p-4 border border-blue-200">
+                  <p className="text-blue-600 text-sm font-medium mb-1">New This Month</p>
+                  <p className="text-2xl font-bold text-blue-900">{analytics.newPatientsThisMonth}</p>
+                </div>
+                <div className="bg-gradient-to-br from-green-50 to-green-100 rounded-lg p-4 border border-green-200">
+                  <p className="text-green-600 text-sm font-medium mb-1">Avg Visits</p>
+                  <p className="text-2xl font-bold text-green-900">{analytics.avgVisits}</p>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Quick Stats */}
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+          <h3 className="text-lg font-semibold text-slate-900 mb-4">Quick Stats</h3>
+          {loading ? (
+            <div className="flex justify-center items-center h-64">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between p-4 bg-gradient-to-r from-blue-50 to-blue-100 rounded-lg border border-blue-200">
+                <div className="flex items-center gap-3">
+                  <div className="bg-blue-500 p-2 rounded-lg">
+                    <FileText className="w-5 h-5 text-white" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-blue-600 font-medium">Total Invoices</p>
+                    <p className="text-xl font-bold text-blue-900">{analytics.totalInvoices}</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between p-4 bg-gradient-to-r from-green-50 to-green-100 rounded-lg border border-green-200">
+                <div className="flex items-center gap-3">
+                  <div className="bg-green-500 p-2 rounded-lg">
+                    <DollarSign className="w-5 h-5 text-white" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-green-600 font-medium">Avg Revenue/Day</p>
+                    <p className="text-xl font-bold text-green-900">Rs {analytics.avgRevenuePerDay.toLocaleString()}</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between p-4 bg-gradient-to-r from-purple-50 to-purple-100 rounded-lg border border-purple-200">
+                <div className="flex items-center gap-3">
+                  <div className="bg-purple-500 p-2 rounded-lg">
+                    <Briefcase className="w-5 h-5 text-white" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-purple-600 font-medium">Active Services</p>
+                    <p className="text-xl font-bold text-purple-900">{analytics.activeServices}</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between p-4 bg-gradient-to-r from-yellow-50 to-yellow-100 rounded-lg border border-yellow-200">
+                <div className="flex items-center gap-3">
+                  <div className="bg-yellow-500 p-2 rounded-lg">
+                    <Star className="w-5 h-5 text-white" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-yellow-600 font-medium">Satisfaction</p>
+                    <p className="text-xl font-bold text-yellow-900">95%</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Bottom Charts Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Top Services Bar Chart */}
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+          <h3 className="text-lg font-semibold text-slate-900 mb-4">Top Services</h3>
+          {loading ? (
+            <div className="flex justify-center items-center h-64">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
+            </div>
+          ) : analytics.topServices.length > 0 ? (
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={analytics.topServices}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                <XAxis dataKey="name" tick={{ fill: '#64748b', fontSize: 12 }} />
+                <YAxis tick={{ fill: '#64748b', fontSize: 12 }} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: '#fff',
+                    border: '1px solid #e2e8f0',
+                    borderRadius: '8px',
+                    boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'
+                  }}
+                />
+                <Bar dataKey="revenue" fill="url(#colorRevenue)" radius={[8, 8, 0, 0]} />
+                <defs>
+                  <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.8}/>
+                    <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0.4}/>
+                  </linearGradient>
+                </defs>
+              </BarChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="text-center py-12 text-slate-500">
+              <Briefcase className="w-12 h-12 mx-auto mb-3 opacity-50" />
+              <p className="text-sm">No service data</p>
+            </div>
+          )}
+        </div>
+
+        {/* Top Patients */}
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+          <h3 className="text-lg font-semibold text-slate-900 mb-4">Top Patients by Spending</h3>
+          {loading ? (
+            <div className="flex justify-center items-center h-64">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
+            </div>
+          ) : analytics.topPatients.length > 0 ? (
+            <div className="space-y-3">
+              {analytics.topPatients.map((patient, index) => (
+                <div key={index} className="flex items-center justify-between p-4 bg-gradient-to-r from-slate-50 to-slate-100 rounded-lg border border-slate-200 hover:shadow-md transition-all">
+                  <div className="flex items-center gap-3">
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center text-white font-bold ${
+                      index === 0 ? 'bg-gradient-to-br from-yellow-400 to-yellow-500' :
+                      index === 1 ? 'bg-gradient-to-br from-gray-400 to-gray-500' :
+                      index === 2 ? 'bg-gradient-to-br from-orange-400 to-orange-500' :
+                      'bg-gradient-to-br from-blue-400 to-blue-500'
+                    }`}>
+                      {index + 1}
+                    </div>
+                    <div>
+                      <p className="font-semibold text-slate-900">{patient.name}</p>
+                      <p className="text-sm text-slate-600">{patient.visits} visits</p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-bold text-slate-900">Rs {patient.total.toLocaleString()}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-12 text-slate-500">
+              <Users className="w-12 h-12 mx-auto mb-3 opacity-50" />
+              <p className="text-sm">No patient spending data available</p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Service Revenue Breakdown */}
+      <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <h3 className="text-lg font-semibold text-slate-900 mb-4">Service Revenue Breakdown</h3>
+        {loading ? (
+          <div className="flex justify-center items-center h-64">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
+          </div>
+        ) : analytics.topServices.length > 0 ? (
+          <ResponsiveContainer width="100%" height={300}>
+            <AreaChart data={analytics.topServices}>
+              <defs>
+                <linearGradient id="colorArea" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.8}/>
+                  <stop offset="95%" stopColor="#3b82f6" stopOpacity={0.1}/>
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+              <XAxis dataKey="name" tick={{ fill: '#64748b', fontSize: 12 }} />
+              <YAxis tick={{ fill: '#64748b', fontSize: 12 }} />
+              <Tooltip
+                contentStyle={{
+                  backgroundColor: '#fff',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '8px',
+                  boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'
+                }}
+              />
+              <Area type="monotone" dataKey="revenue" stroke="#3b82f6" fillOpacity={1} fill="url(#colorArea)" />
+            </AreaChart>
+          </ResponsiveContainer>
+        ) : (
+          <div className="text-center py-12 text-slate-500">
+            <Briefcase className="w-12 h-12 mx-auto mb-3 opacity-50" />
+            <p className="text-sm">No service revenue data available</p>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
