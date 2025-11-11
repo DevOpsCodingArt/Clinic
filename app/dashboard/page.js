@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { db } from "@/lib/supabase";
-import { StatCard } from "@/shared/components/ui";
+import { StatCard, Modal } from "@/shared/components/ui";
 import {
   Calendar,
   Users,
@@ -14,10 +15,19 @@ import {
   UserCog,
   Briefcase,
   Clock,
+  User,
+  Phone,
+  Mail,
+  MapPin,
+  Stethoscope,
+  FileText,
+  Heart,
+  Activity,
 } from "lucide-react";
 import { format } from "date-fns";
 
 export default function DashboardPage() {
+  const router = useRouter();
   const [stats, setStats] = useState({
     todayAppointments: 0,
     activeDoctors: 20,
@@ -26,6 +36,8 @@ export default function DashboardPage() {
   });
   const [recentAppointments, setRecentAppointments] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [selectedAppointment, setSelectedAppointment] = useState(null);
+  const [showPatientModal, setShowPatientModal] = useState(false);
 
   useEffect(() => {
     loadDashboardData();
@@ -57,6 +69,24 @@ export default function DashboardPage() {
       console.error("Error loading dashboard data:", error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleAppointmentClick = (appointment) => {
+    // Navigate to appointments page with the appointment ID
+    router.push(`/appointments?appointmentId=${appointment.id}`);
+  };
+
+  const getStatusColor = (status) => {
+    switch (status) {
+      case "Completed":
+        return "bg-green-100 text-green-700 border-green-200";
+      case "Cancelled":
+        return "bg-red-100 text-red-700 border-red-200";
+      case "Scheduled":
+        return "bg-blue-100 text-blue-700 border-blue-200";
+      default:
+        return "bg-slate-100 text-slate-700 border-slate-200";
     }
   };
 
@@ -171,46 +201,70 @@ export default function DashboardPage() {
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
               </div>
             ) : recentAppointments.length > 0 ? (
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {recentAppointments.map((appointment) => (
                   <div
                     key={appointment.id}
-                    className="flex items-center justify-between p-4 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors"
+                    onClick={() => handleAppointmentClick(appointment)}
+                    className="group relative bg-gradient-to-r from-slate-50 to-blue-50 rounded-xl p-4 border border-slate-200 hover:border-blue-300 hover:shadow-lg transition-all duration-300 cursor-pointer overflow-hidden"
                   >
-                    <div className="flex items-center gap-4">
-                      <div className="bg-primary-100 text-primary-700 rounded-full w-12 h-12 flex items-center justify-center font-semibold text-lg">
-                        {appointment.patients?.name?.charAt(0) || "A"}
+                    {/* Hover effect background */}
+                    <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 to-purple-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+
+                    <div className="relative flex items-center justify-between">
+                      <div className="flex items-center gap-4">
+                        {/* Avatar */}
+                        <div className="relative">
+                          <div className="bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-full w-14 h-14 flex items-center justify-center font-bold text-xl shadow-lg group-hover:scale-110 transition-transform duration-300">
+                            {appointment.patients?.name?.charAt(0)?.toUpperCase() || "P"}
+                          </div>
+                          <div className="absolute -bottom-1 -right-1 bg-green-500 w-4 h-4 rounded-full border-2 border-white"></div>
+                        </div>
+
+                        {/* Patient Info */}
+                        <div className="flex-1">
+                          <h3 className="font-bold text-slate-900 text-lg group-hover:text-blue-600 transition-colors">
+                            {appointment.patients?.name || "Unknown Patient"}
+                          </h3>
+                          <div className="flex items-center gap-2 mt-1">
+                            <Stethoscope className="w-4 h-4 text-slate-400" />
+                            <p className="text-sm text-slate-600 font-medium">
+                              Dr. {appointment.doctors?.name || "Unknown"}
+                            </p>
+                          </div>
+                        </div>
                       </div>
-                      <div>
-                        <h3 className="font-semibold text-slate-900">
-                          {appointment.patients?.name || "Unknown Patient"}
-                        </h3>
-                        <p className="text-sm text-slate-600">
-                          {appointment.doctors?.name || "Unknown Doctor"}
-                        </p>
+
+                      {/* Time and Status */}
+                      <div className="flex flex-col items-end gap-2">
+                        <div className="text-right">
+                          <p className="font-bold text-lg text-slate-900">
+                            {format(new Date(appointment.appointment_date), "hh:mm a")}
+                          </p>
+                          <p className="text-xs text-slate-500 font-medium">
+                            {format(new Date(appointment.appointment_date), "MMM dd, yyyy")}
+                          </p>
+                        </div>
+                        <span className={`px-3 py-1 rounded-full text-xs font-semibold border ${getStatusColor(appointment.status)}`}>
+                          {appointment.status || "Scheduled"}
+                        </span>
                       </div>
                     </div>
-                    <div className="text-right">
-                      <p className="font-medium text-slate-900">
-                        {format(
-                          new Date(appointment.appointment_date),
-                          "HH:mm"
-                        )}
-                      </p>
-                      <p className="text-xs text-slate-600">
-                        {format(
-                          new Date(appointment.appointment_date),
-                          "MMM dd, yyyy"
-                        )}
-                      </p>
+
+                    {/* Click indicator */}
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                      <Activity className="w-5 h-5 text-blue-500 animate-pulse" />
                     </div>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="text-center py-8 text-slate-500">
-                <Calendar className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                <p>No appointments for today</p>
+              <div className="text-center py-12">
+                <div className="bg-gradient-to-br from-slate-100 to-slate-200 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <Calendar className="w-10 h-10 text-slate-400" />
+                </div>
+                <p className="text-slate-600 font-medium">No appointments for today</p>
+                <p className="text-sm text-slate-500 mt-1">Check back later or schedule a new appointment</p>
               </div>
             )}
           </div>
@@ -275,6 +329,165 @@ export default function DashboardPage() {
       <div className="text-center py-4 text-slate-500 text-sm">
         © 2025 Clinical Management System. All rights reserved.
       </div>
+
+      {/* Patient Info Modal */}
+      <Modal
+        isOpen={showPatientModal}
+        onClose={() => {
+          setShowPatientModal(false);
+          setSelectedAppointment(null);
+        }}
+        title="Patient Information"
+        size="large"
+      >
+        {selectedAppointment && (
+          <div className="space-y-6">
+            {/* Patient Header */}
+            <div className="flex items-center gap-6 pb-6 border-b border-slate-200">
+              <div className="relative">
+                <div className="bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-full w-20 h-20 flex items-center justify-center font-bold text-3xl shadow-xl">
+                  {selectedAppointment.patients?.name?.charAt(0)?.toUpperCase() || "P"}
+                </div>
+                <div className="absolute -bottom-2 -right-2 bg-green-500 w-6 h-6 rounded-full border-4 border-white"></div>
+              </div>
+              <div className="flex-1">
+                <h2 className="text-2xl font-bold text-slate-900 mb-1">
+                  {selectedAppointment.patients?.name || "Unknown Patient"}
+                </h2>
+                <div className="flex items-center gap-3 text-sm text-slate-600">
+                  <span className="flex items-center gap-1">
+                    <User className="w-4 h-4" />
+                    MR# {selectedAppointment.patients?.mr_number || "N/A"}
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <Heart className="w-4 h-4" />
+                    {selectedAppointment.patients?.blood_group || "N/A"}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Patient Details Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Contact Information */}
+              <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-4 border border-blue-200">
+                <h3 className="font-bold text-slate-900 mb-3 flex items-center gap-2">
+                  <Phone className="w-5 h-5 text-blue-600" />
+                  Contact Information
+                </h3>
+                <div className="space-y-2 text-sm">
+                  <div className="flex items-center gap-2">
+                    <Phone className="w-4 h-4 text-slate-400" />
+                    <span className="text-slate-600">Phone:</span>
+                    <span className="font-semibold text-slate-900">
+                      {selectedAppointment.patients?.phone || "N/A"}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Mail className="w-4 h-4 text-slate-400" />
+                    <span className="text-slate-600">Email:</span>
+                    <span className="font-semibold text-slate-900">
+                      {selectedAppointment.patients?.email || "N/A"}
+                    </span>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <MapPin className="w-4 h-4 text-slate-400 mt-1" />
+                    <div>
+                      <span className="text-slate-600">Address:</span>
+                      <p className="font-semibold text-slate-900">
+                        {selectedAppointment.patients?.address || "N/A"}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Medical Information */}
+              <div className="bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl p-4 border border-purple-200">
+                <h3 className="font-bold text-slate-900 mb-3 flex items-center gap-2">
+                  <FileText className="w-5 h-5 text-purple-600" />
+                  Medical Information
+                </h3>
+                <div className="space-y-2 text-sm">
+                  <div className="flex items-center gap-2">
+                    <Heart className="w-4 h-4 text-slate-400" />
+                    <span className="text-slate-600">Blood Group:</span>
+                    <span className="font-semibold text-slate-900">
+                      {selectedAppointment.patients?.blood_group || "N/A"}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <User className="w-4 h-4 text-slate-400" />
+                    <span className="text-slate-600">Gender:</span>
+                    <span className="font-semibold text-slate-900">
+                      {selectedAppointment.patients?.gender || "N/A"}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Calendar className="w-4 h-4 text-slate-400" />
+                    <span className="text-slate-600">Date of Birth:</span>
+                    <span className="font-semibold text-slate-900">
+                      {selectedAppointment.patients?.date_of_birth
+                        ? format(new Date(selectedAppointment.patients.date_of_birth), "MMM dd, yyyy")
+                        : "N/A"}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Appointment Details */}
+            <div className="bg-gradient-to-br from-green-50 to-emerald-100 rounded-xl p-4 border border-green-200">
+              <h3 className="font-bold text-slate-900 mb-3 flex items-center gap-2">
+                <Stethoscope className="w-5 h-5 text-green-600" />
+                Appointment Details
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                <div>
+                  <span className="text-slate-600">Doctor:</span>
+                  <p className="font-semibold text-slate-900">
+                    Dr. {selectedAppointment.doctors?.name || "Unknown"}
+                  </p>
+                </div>
+                <div>
+                  <span className="text-slate-600">Date & Time:</span>
+                  <p className="font-semibold text-slate-900">
+                    {format(new Date(selectedAppointment.appointment_date), "MMM dd, yyyy 'at' hh:mm a")}
+                  </p>
+                </div>
+                <div>
+                  <span className="text-slate-600">Status:</span>
+                  <span className={`inline-block mt-1 px-3 py-1 rounded-full text-xs font-semibold border ${getStatusColor(selectedAppointment.status)}`}>
+                    {selectedAppointment.status || "Scheduled"}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-600">Reason:</span>
+                  <p className="font-semibold text-slate-900">
+                    {selectedAppointment.reason || "Regular Checkup"}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex gap-3 pt-4 border-t border-slate-200">
+              <a
+                href={`/patients?search=${selectedAppointment.patients?.mr_number}`}
+                className="flex-1 px-4 py-2.5 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-lg hover:from-blue-700 hover:to-blue-800 transition-colors font-medium text-center shadow-md"
+              >
+                View Full Profile
+              </a>
+              <a
+                href={`/appointments?search=${selectedAppointment.patients?.name}`}
+                className="flex-1 px-4 py-2.5 bg-gradient-to-r from-purple-600 to-purple-700 text-white rounded-lg hover:from-purple-700 hover:to-purple-800 transition-colors font-medium text-center shadow-md"
+              >
+                View All Appointments
+              </a>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

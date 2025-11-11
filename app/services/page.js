@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { db } from '@/lib/supabase'
 import { Briefcase, Search, Edit, DollarSign, Trash2, Stethoscope, TestTube, Scissors, Activity, Heart, Zap, Clock, Eye, UserPlus } from 'lucide-react'
 import { AddServiceModal, EditServiceModal, ViewServiceModal, AddPatientServicesModal } from '@/features/services/components'
-import { useToast, ConfirmDialog } from '@/shared/components/ui'
+import { useToast, ConfirmDialog, Pagination } from '@/shared/components/ui'
 
 export default function ServicesPage() {
   const toast = useToast()
@@ -19,6 +19,10 @@ export default function ServicesPage() {
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
   const [typeFilter, setTypeFilter] = useState('All Services')
+
+  // Pagination states
+  const [currentPage, setCurrentPage] = useState(1)
+  const [itemsPerPage, setItemsPerPage] = useState(10)
 
   // Modal states
   const [showAddModal, setShowAddModal] = useState(false)
@@ -163,6 +167,12 @@ export default function ServicesPage() {
     }
   }
 
+  // Calculate pagination
+  const totalPages = Math.ceil(filteredServices.length / itemsPerPage)
+  const startIndex = (currentPage - 1) * itemsPerPage
+  const endIndex = startIndex + itemsPerPage
+  const paginatedServices = filteredServices.slice(startIndex, endIndex)
+
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Header */}
@@ -271,13 +281,15 @@ export default function ServicesPage() {
       </div>
 
       {/* Services Grid - Modern Cards */}
-      {loading ? (
-        <div className="flex justify-center py-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-        </div>
-      ) : filteredServices.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredServices.map((service) => {
+      <div className="space-y-6">
+        {loading ? (
+          <div className="flex justify-center py-12">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+          </div>
+        ) : filteredServices.length > 0 ? (
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {paginatedServices.map((service) => {
             const colors = getServiceTypeColor(service.service_type)
             const statusColor = service.status === 'Active' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700'
 
@@ -400,14 +412,26 @@ export default function ServicesPage() {
               </div>
             )
           })}
-        </div>
-      ) : (
-        <div className="text-center py-12 text-slate-500 bg-white rounded-xl border border-slate-200 shadow-sm">
-          <Briefcase className="w-16 h-16 mx-auto mb-4 opacity-50 text-slate-400" />
-          <p className="text-lg font-medium text-slate-900">No services found</p>
-          <p className="text-sm">Try adjusting your search filters or add a new service</p>
-        </div>
-      )}
+            </div>
+
+            {/* Pagination */}
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              totalItems={filteredServices.length}
+              itemsPerPage={itemsPerPage}
+              onPageChange={setCurrentPage}
+              onItemsPerPageChange={setItemsPerPage}
+            />
+          </>
+        ) : (
+          <div className="text-center py-12 text-slate-500 bg-white rounded-xl border border-slate-200 shadow-sm">
+            <Briefcase className="w-16 h-16 mx-auto mb-4 opacity-50 text-slate-400" />
+            <p className="text-lg font-medium text-slate-900">No services found</p>
+            <p className="text-sm">Try adjusting your search filters or add a new service</p>
+          </div>
+        )}
+      </div>
 
       {/* Modals */}
       <AddPatientServicesModal

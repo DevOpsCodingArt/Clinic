@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useAuth } from '@/lib/AuthContext'
+import ConfirmDialog from '@/shared/components/ui/ConfirmDialog'
 import {
   LayoutDashboard,
   Users,
@@ -54,6 +55,7 @@ const menuItems = [
 export default function Sidebar() {
   const [collapsed, setCollapsed] = useState(false)
   const [openDropdowns, setOpenDropdowns] = useState({})
+  const [showLogoutDialog, setShowLogoutDialog] = useState(false)
   const pathname = usePathname()
   const { logout } = useAuth()
 
@@ -65,9 +67,12 @@ export default function Sidebar() {
   }
 
   const handleLogout = () => {
-    if (confirm('Are you sure you want to logout?')) {
-      logout()
-    }
+    setShowLogoutDialog(true)
+  }
+
+  const confirmLogout = () => {
+    logout()
+    setShowLogoutDialog(false)
   }
 
   return (
@@ -78,25 +83,52 @@ export default function Sidebar() {
     >
       {/* Logo */}
       <div className="flex items-center justify-between p-4 border-b border-primary-500/30">
-        <Link href="/dashboard" className="flex items-center gap-3">
-          <div className="relative bg-gradient-to-br from-white to-blue-50 p-2.5 rounded-2xl shadow-lg group-hover:scale-110 transition-transform">
-            <div className="absolute inset-0 bg-gradient-to-br from-blue-400 to-purple-500 rounded-2xl blur opacity-75 group-hover:opacity-100 transition-opacity"></div>
-            <Hospital className="w-7 h-7 text-primary-600 relative z-10" />
-          </div>
-          {!collapsed && (
+        {collapsed ? (
+          <Link href="/dashboard" className="flex items-center justify-center w-full group">
+            <div className="relative w-10 h-10 flex-shrink-0">
+              <img
+                src="/icon.svg"
+                alt="Clinical MS"
+                className="w-full h-full drop-shadow-lg group-hover:scale-110 transition-transform duration-300"
+              />
+            </div>
+          </Link>
+        ) : (
+          <Link href="/dashboard" className="flex items-center gap-3 group">
+            <div className="relative w-10 h-10 flex-shrink-0">
+              <img
+                src="/icon.svg"
+                alt="Clinical MS"
+                className="w-full h-full drop-shadow-lg group-hover:scale-110 transition-transform duration-300"
+              />
+            </div>
             <div>
               <h1 className="font-bold text-xl leading-tight bg-gradient-to-r from-white to-blue-100 bg-clip-text text-transparent">Clinical MS</h1>
               <p className="text-xs text-primary-100 font-medium">Management System</p>
             </div>
-          )}
-        </Link>
-        <button
-          onClick={() => setCollapsed(!collapsed)}
-          className="p-2 rounded-lg hover:bg-white/10 transition-colors"
-        >
-          {collapsed ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
-        </button>
+          </Link>
+        )}
+        {!collapsed && (
+          <button
+            onClick={() => setCollapsed(!collapsed)}
+            className="p-2 rounded-lg hover:bg-white/10 transition-colors"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+        )}
       </div>
+
+      {/* Collapse button for collapsed state */}
+      {collapsed && (
+        <div className="absolute top-4 -right-3 z-50">
+          <button
+            onClick={() => setCollapsed(!collapsed)}
+            className="p-1.5 rounded-full bg-primary-600 hover:bg-primary-700 transition-colors shadow-lg"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
       {/* Menu Items */}
       <nav className="p-4 space-y-2 overflow-y-auto h-[calc(100vh-168px)]">
@@ -189,6 +221,18 @@ export default function Sidebar() {
           {!collapsed && <span className="font-medium">Logout</span>}
         </button>
       </div>
+
+      {/* Logout Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={showLogoutDialog}
+        onClose={() => setShowLogoutDialog(false)}
+        onConfirm={confirmLogout}
+        title="Confirm Logout"
+        message="Are you sure you want to logout? You will need to log in again to access your account."
+        confirmText="Logout"
+        cancelText="Cancel"
+        type="warning"
+      />
     </aside>
   )
 }

@@ -1,11 +1,13 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import { db } from '@/lib/supabase'
 import { ArrowLeft, Save, X } from 'lucide-react'
 import { useToast } from '@/shared/components/ui'
 
 export default function NewAppointmentPage() {
+  const router = useRouter()
   const toast = useToast()
   const [loading, setLoading] = useState(false)
   const [patients, setPatients] = useState([])
@@ -70,7 +72,7 @@ export default function NewAppointmentPage() {
 
       await db.appointments.create(appointmentData)
       toast.success('Appointment scheduled successfully!')
-      window.location.href = '/appointments'
+      router.push('/appointments')
     } catch (error) {
       console.error('Error creating appointment:', error)
       toast.error('Failed to schedule appointment. Please try again.')
@@ -80,7 +82,7 @@ export default function NewAppointmentPage() {
   }
 
   const handleCancel = () => {
-    window.location.href = '/appointments'
+    router.push('/appointments')
   }
 
   return (

@@ -1,10 +1,14 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { db } from '@/lib/supabase'
 import { ArrowLeft, Save, X } from 'lucide-react'
+import { useToast } from '@/src/shared/components/ui'
 
 export default function AddStaffPage() {
+  const router = useRouter()
+  const toast = useToast()
   const [loading, setLoading] = useState(false)
   const [formData, setFormData] = useState({
     name: '',
@@ -33,25 +37,25 @@ export default function AddStaffPage() {
 
     // Basic validation
     if (!formData.name || !formData.email || !formData.phone || !formData.role) {
-      alert('Please fill in all required fields')
+      toast.error('Please fill in all required fields')
       return
     }
 
     try {
       setLoading(true)
       await db.staff.create(formData)
-      alert('Staff member added successfully!')
-      window.location.href = '/staff'
+      toast.success('Staff member added successfully!')
+      router.push('/staff')
     } catch (error) {
       console.error('Error adding staff:', error)
-      alert('Failed to add staff member. Please try again.')
+      toast.error('Failed to add staff member. Please try again.')
     } finally {
       setLoading(false)
     }
   }
 
   const handleCancel = () => {
-    window.location.href = '/staff'
+    router.push('/staff')
   }
 
   return (

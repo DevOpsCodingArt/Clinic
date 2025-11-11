@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { Settings, Eye, Save, RotateCcw, CheckCircle, GripVertical, AlertCircle } from 'lucide-react'
+import { useToast, ConfirmDialog } from '@/shared/components/ui'
 
 const DEFAULT_FIELDS = [
   { id: 'mrno', label: 'MR Number', type: 'text', enabled: true, required: true, order: 1 },
@@ -34,10 +35,12 @@ const DEFAULT_FIELDS = [
 ]
 
 export default function PatientFormDesignerPage() {
+  const toast = useToast()
   const [fields, setFields] = useState(DEFAULT_FIELDS)
   const [saving, setSaving] = useState(false)
   const [draggedItem, setDraggedItem] = useState(null)
   const [loadingConfig, setLoadingConfig] = useState(true)
+  const [showResetConfirm, setShowResetConfirm] = useState(false)
 
   // Load configuration from localStorage on mount
   useEffect(() => {
@@ -107,20 +110,24 @@ export default function PatientFormDesignerPage() {
       // Simulate API delay
       await new Promise(resolve => setTimeout(resolve, 800))
 
-      alert('Patient form configuration saved successfully!')
+      toast.success('Patient form configuration saved successfully!')
     } catch (error) {
       console.error('Error saving form configuration:', error)
-      alert('Failed to save form configuration. Please try again.')
+      toast.error('Failed to save form configuration. Please try again.')
     } finally {
       setSaving(false)
     }
   }
 
   const handleReset = () => {
-    if (confirm('Are you sure you want to reset to default configuration? This will restore all fields to their original state.')) {
-      setFields(DEFAULT_FIELDS)
-      localStorage.removeItem('patientFormConfig')
-    }
+    setShowResetConfirm(true)
+  }
+
+  const confirmReset = () => {
+    setFields(DEFAULT_FIELDS)
+    localStorage.removeItem('patientFormConfig')
+    setShowResetConfirm(false)
+    toast.success('Form configuration reset to default')
   }
 
   const enabledFields = fields.filter(field => field.enabled).sort((a, b) => a.order - b.order)
@@ -363,6 +370,17 @@ export default function PatientFormDesignerPage() {
           </div>
         </div>
       </div>
+
+      <ConfirmDialog
+        isOpen={showResetConfirm}
+        onClose={() => setShowResetConfirm(false)}
+        onConfirm={confirmReset}
+        title="Reset Configuration"
+        message="Are you sure you want to reset to default configuration? This will restore all fields to their original state."
+        confirmText="Reset"
+        cancelText="Cancel"
+        type="warning"
+      />
     </div>
   )
 }

@@ -1,10 +1,14 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { db } from '@/lib/supabase'
 import { ArrowLeft, Briefcase } from 'lucide-react'
+import { useToast } from '@/src/shared/components/ui'
 
 export default function AddServicePage() {
+  const router = useRouter()
+  const toast = useToast()
   const [loading, setLoading] = useState(false)
   const [formData, setFormData] = useState({
     service_name: '',
@@ -25,7 +29,7 @@ export default function AddServicePage() {
     e.preventDefault()
 
     if (!formData.service_name || !formData.fees) {
-      alert('Please fill in all required fields')
+      toast.error('Please fill in all required fields')
       return
     }
 
@@ -36,18 +40,18 @@ export default function AddServicePage() {
         fees: parseFloat(formData.fees),
         status: 'active'
       })
-      alert('Service added successfully')
-      window.location.href = '/services'
+      toast.success('Service added successfully')
+      router.push('/services')
     } catch (error) {
       console.error('Error adding service:', error)
-      alert('Failed to add service. Please try again.')
+      toast.error('Failed to add service. Please try again.')
     } finally {
       setLoading(false)
     }
   }
 
   const handleCancel = () => {
-    window.location.href = '/services'
+    router.push('/services')
   }
 
   return (

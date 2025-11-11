@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { db } from '@/lib/supabase'
 import { Stethoscope, Search, Phone, UserPlus, Briefcase, DollarSign, Building2, Calendar, Edit, Clock, Eye } from 'lucide-react'
 import { AddDoctorModal, EditDoctorModal, ViewDoctorModal } from '@/features/doctors/components'
-import { useToast } from '@/shared/components/ui'
+import { useToast, Pagination } from '@/shared/components/ui'
 
 export default function DoctorsPage() {
   const toast = useToast()
@@ -27,6 +27,10 @@ export default function DoctorsPage() {
   const [showEditModal, setShowEditModal] = useState(false)
   const [showViewModal, setShowViewModal] = useState(false)
   const [selectedDoctorId, setSelectedDoctorId] = useState(null)
+
+  // Pagination states
+  const [currentPage, setCurrentPage] = useState(1)
+  const [itemsPerPage, setItemsPerPage] = useState(9)
 
   useEffect(() => {
     loadDoctors()
@@ -99,6 +103,12 @@ export default function DoctorsPage() {
     }
     return name.substring(0, 2).toUpperCase()
   }
+
+  // Calculate pagination
+  const totalPages = Math.ceil(filteredDoctors.length / itemsPerPage)
+  const startIndex = (currentPage - 1) * itemsPerPage
+  const endIndex = startIndex + itemsPerPage
+  const paginatedDoctors = filteredDoctors.slice(startIndex, endIndex)
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -221,8 +231,9 @@ export default function DoctorsPage() {
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
         </div>
       ) : filteredDoctors.length > 0 ? (
+        <>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredDoctors.map((doctor) => {
+          {paginatedDoctors.map((doctor) => {
             const getStatusColor = (status) => {
               switch(status) {
                 case 'Active': return 'bg-green-500'
@@ -369,6 +380,20 @@ export default function DoctorsPage() {
             )
           })}
         </div>
+
+        {/* Pagination */}
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalItems={filteredDoctors.length}
+            itemsPerPage={itemsPerPage}
+            onPageChange={setCurrentPage}
+            onItemsPerPageChange={setItemsPerPage}
+            itemsPerPageOptions={[6, 9, 12, 18, 24]}
+          />
+        </div>
+        </>
       ) : (
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-12 text-center">
           <Stethoscope className="w-16 h-16 mx-auto mb-4 opacity-50 text-slate-400" />

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import { db } from '@/lib/supabase'
 import {
   Building2,
@@ -13,12 +14,12 @@ import {
   Upload,
   Download,
   Trash2,
-  Lock,
-  Shield
+  Lock
 } from 'lucide-react'
 import { useToast, ConfirmDialog } from '@/shared/components/ui'
 
 export default function SettingsPage() {
+  const router = useRouter()
   const toast = useToast()
   const [loading, setLoading] = useState(false)
   const [initialLoading, setInitialLoading] = useState(true)
@@ -105,7 +106,6 @@ export default function SettingsPage() {
         last_backup: grouped.backup?.last_backup || new Date().toLocaleString(),
         auto_backup: grouped.backup?.auto_backup ?? true,
         backup_frequency: grouped.backup?.backup_frequency || 'Daily',
-        two_factor_auth: grouped.backup?.two_factor_auth ?? false,
         ...grouped.backup
       })
 
@@ -149,9 +149,21 @@ export default function SettingsPage() {
     }
   }
 
-  const verifyAdminPassword = (password) => {
-    // In production, this should verify against the actual admin password from database
-    return password === 'admin123'
+  const verifyAdminPassword = async (password) => {
+    // Verify against current logged-in user's actual password
+    try {
+      const { user } = useAuth()
+      if (!user || !user.email) {
+        return false
+      }
+
+      // Use the secure login method to verify password
+      const result = await db.users.loginSecure(user.email, password)
+      return result.success
+    } catch (error) {
+      console.error('Password verification error:', error)
+      return false
+    }
   }
 
   const handlePasswordProtectedAction = (action) => {
@@ -159,9 +171,12 @@ export default function SettingsPage() {
     setShowPasswordDialog(true)
   }
 
-  const executeProtectedAction = () => {
-    if (!verifyAdminPassword(adminPassword)) {
-      toast.error('Incorrect admin password')
+  const executeProtectedAction = async () => {
+    // Verify password
+    const isValid = await verifyAdminPassword(adminPassword)
+
+    if (!isValid) {
+      toast.error('Incorrect password. Please enter your account password.')
       return
     }
 
@@ -298,7 +313,7 @@ export default function SettingsPage() {
           toast.success(`Data imported successfully! Imported ${data.patients?.length || 0} patients, ${data.doctors?.length || 0} doctors, ${data.appointments?.length || 0} appointments.`)
 
           // Reload page to reflect changes
-          setTimeout(() => window.location.reload(), 2000)
+          setTimeout(() => router.refresh(), 2000)
         } catch (error) {
           console.error('Import error:', error)
           toast.error('Failed to import data. Invalid file format or database error.')
@@ -404,7 +419,7 @@ export default function SettingsPage() {
       toast.success('All data cleared successfully! An automatic backup was saved to browser storage.')
 
       // Reload page to reflect changes
-      setTimeout(() => window.location.reload(), 2000)
+      setTimeout(() => router.refresh(), 2000)
     } catch (error) {
       console.error('Clear data error:', error)
       toast.warning('Some data could not be cleared. This feature requires additional database permissions.')
@@ -728,37 +743,10 @@ export default function SettingsPage() {
             <div className="animate-fade-in">
               <h2 className="text-xl font-bold text-slate-900 mb-6 flex items-center gap-2">
                 <Database className="w-6 h-6 text-indigo-600" />
-                Backup & Security Management
+                Backup Management
               </h2>
 
               <div className="space-y-6">
-                {/* Security Section */}
-                <div className="bg-gradient-to-r from-indigo-50 to-purple-50 rounded-lg p-6 border border-indigo-200">
-                  <h3 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
-                    <Shield className="w-5 h-5 text-indigo-600" />
-                    Security Settings
-                  </h3>
-
-                  <div className="flex items-center justify-between p-4 bg-white rounded-lg">
-                    <div>
-                      <label className="text-sm font-medium text-slate-700">Two-Factor Authentication</label>
-                      <p className="text-xs text-slate-500 mt-1">Add an extra layer of security to your account</p>
-                    </div>
-                    <button
-                      onClick={() => setBackupSettings({ ...backupSettings, two_factor_auth: !backupSettings.two_factor_auth })}
-                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                        backupSettings.two_factor_auth ? 'bg-green-500' : 'bg-slate-300'
-                      }`}
-                    >
-                      <span
-                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                          backupSettings.two_factor_auth ? 'translate-x-6' : 'translate-x-1'
-                        }`}
-                      />
-                    </button>
-                  </div>
-                </div>
-
                 {/* Backup Section */}
                 <div className="p-6 bg-indigo-50 rounded-lg border border-indigo-200">
                   <h3 className="text-lg font-bold text-slate-900 mb-4">Backup Information</h3>

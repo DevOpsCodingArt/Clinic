@@ -1,14 +1,17 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { db } from '@/lib/supabase'
 import { Calendar, Search, Plus, X, CheckCircle, XCircle, Clock, UserX, Eye, Ban } from 'lucide-react'
 import { format } from 'date-fns'
 import { AddAppointmentModal, ViewAppointmentModal } from '@/features/appointments/components'
-import { useToast } from '@/shared/components/ui'
+import { useToast, ConfirmDialog, Pagination } from '@/shared/components/ui'
 
 export default function AppointmentsPage() {
+  const router = useRouter()
   const toast = useToast()
+  const searchParams = useSearchParams()
   const [appointments, setAppointments] = useState([])
   const [filteredAppointments, setFilteredAppointments] = useState([])
   const [stats, setStats] = useState({
@@ -28,9 +31,36 @@ export default function AppointmentsPage() {
   const [showViewModal, setShowViewModal] = useState(false)
   const [selectedAppointmentId, setSelectedAppointmentId] = useState(null)
 
+  // Pagination states
+  const [currentPage, setCurrentPage] = useState(1)
+  const [itemsPerPage, setItemsPerPage] = useState(10)
+
+  // Confirm dialog states
+  const [showCancelConfirm, setShowCancelConfirm] = useState(false)
+  const [appointmentToCancel, setAppointmentToCancel] = useState(null)
+
   useEffect(() => {
     loadAppointments()
   }, [])
+
+  // Check for appointmentId in URL parameters and auto-open view modal
+  useEffect(() => {
+    const appointmentId = searchParams.get('appointmentId')
+
+    if (appointmentId && appointments.length > 0 && !loading) {
+      // Verify the appointment exists (ID is a UUID string, not a number)
+      const appointmentExists = appointments.some(a => a.id === appointmentId)
+
+      if (appointmentExists) {
+        setSelectedAppointmentId(appointmentId)
+        setShowViewModal(true)
+        // Clear the URL parameter after a small delay to ensure modal opens
+        setTimeout(() => {
+          router.replace('/appointments', { scroll: false })
+        }, 100)
+      }
+    }
+  }, [searchParams, appointments, loading, router])
 
   useEffect(() => {
     applyFilters()
@@ -142,18 +172,21 @@ export default function AppointmentsPage() {
     setShowViewModal(true)
   }
 
-  const handleCancelAppointment = async (appointmentId) => {
-    if (!confirm('Are you sure you want to cancel this appointment?')) {
-      return
-    }
+  const handleCancelAppointment = (appointmentId) => {
+    setAppointmentToCancel(appointmentId)
+    setShowCancelConfirm(true)
+  }
 
+  const confirmCancelAppointment = async () => {
     try {
-      await db.appointments.update(appointmentId, { status: 'Cancelled' })
-      alert('Appointment cancelled successfully')
+      await db.appointments.update(appointmentToCancel, { status: 'Cancelled' })
+      toast.success('Appointment cancelled successfully')
+      setShowCancelConfirm(false)
+      setAppointmentToCancel(null)
       loadAppointments()
     } catch (error) {
       console.error('Error cancelling appointment:', error)
-      alert('Failed to cancel appointment. Please try again.')
+      toast.error('Failed to cancel appointment. Please try again.')
     }
   }
 
@@ -163,7 +196,7 @@ export default function AppointmentsPage() {
       loadAppointments()
     } catch (error) {
       console.error('Error updating appointment status:', error)
-      alert('Failed to update appointment status. Please try again.')
+      toast.error('Failed to update appointment status. Please try again.')
     }
   }
 
@@ -177,6 +210,12 @@ export default function AppointmentsPage() {
     }
     return statusStyles[status] || 'bg-slate-100 text-slate-800 hover:bg-slate-200'
   }
+
+  // Calculate pagination
+  const totalPages = Math.ceil(filteredAppointments.length / itemsPerPage)
+  const startIndex = (currentPage - 1) * itemsPerPage
+  const endIndex = startIndex + itemsPerPage
+  const paginatedAppointments = filteredAppointments.slice(startIndex, endIndex)
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -341,9 +380,9 @@ export default function AppointmentsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
-                {filteredAppointments.map((appointment, index) => (
+                {paginatedAppointments.map((appointment, index) => (
                   <tr key={appointment.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{index + 1}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{startIndex + index + 1}</td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">
                       {appointment.appointment_date
                         ? format(new Date(appointment.appointment_date), 'MMM dd, yyyy HH:mm')
@@ -402,6 +441,18 @@ export default function AppointmentsPage() {
             <p className="text-sm">Try adjusting your search criteria</p>
           </div>
         )}
+
+        {/* Pagination */}
+        {!loading && filteredAppointments.length > 0 && (
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalItems={filteredAppointments.length}
+            itemsPerPage={itemsPerPage}
+            onPageChange={setCurrentPage}
+            onItemsPerPageChange={setItemsPerPage}
+          />
+        )}
       </div>
 
       {/* Modals */}
@@ -418,6 +469,21 @@ export default function AppointmentsPage() {
         }}
         appointmentId={selectedAppointmentId}
         onUpdate={loadAppointments}
+      />
+
+      {/* Confirm Cancel Dialog */}
+      <ConfirmDialog
+        isOpen={showCancelConfirm}
+        onClose={() => {
+          setShowCancelConfirm(false)
+          setAppointmentToCancel(null)
+        }}
+        onConfirm={confirmCancelAppointment}
+        title="Cancel Appointment"
+        message="Are you sure you want to cancel this appointment? The patient will need to reschedule."
+        confirmText="Cancel Appointment"
+        cancelText="Keep Appointment"
+        type="danger"
       />
     </div>
   )

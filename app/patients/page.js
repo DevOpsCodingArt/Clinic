@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { db } from '@/lib/supabase'
 import { Users, Search, Phone, Trash2, Eye } from 'lucide-react'
 import { ViewPatientModal } from '@/features/patients/components'
-import { useToast } from '@/shared/components/ui'
+import { useToast, ConfirmDialog, Pagination } from '@/shared/components/ui'
 
 export default function PatientsPage() {
   const toast = useToast()
@@ -23,6 +23,14 @@ export default function PatientsPage() {
   const [genderFilter, setGenderFilter] = useState('All')
   const [selectedPatient, setSelectedPatient] = useState(null)
   const [showViewModal, setShowViewModal] = useState(false)
+
+  // Pagination states
+  const [currentPage, setCurrentPage] = useState(1)
+  const [itemsPerPage, setItemsPerPage] = useState(10)
+
+  // Confirm dialog states
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const [patientToDelete, setPatientToDelete] = useState(null)
 
   useEffect(() => {
     loadPatients()
@@ -82,18 +90,21 @@ export default function PatientsPage() {
     setFilteredPatients(filtered)
   }
 
-  const handleDelete = async (id) => {
-    if (!confirm('Are you sure you want to delete this patient?')) {
-      return
-    }
+  const handleDelete = (id) => {
+    setPatientToDelete(id)
+    setShowDeleteConfirm(true)
+  }
 
+  const confirmDelete = async () => {
     try {
-      await db.patients.delete(id)
-      alert('Patient deleted successfully')
+      await db.patients.delete(patientToDelete)
+      toast.success('Patient deleted successfully')
+      setShowDeleteConfirm(false)
+      setPatientToDelete(null)
       loadPatients()
     } catch (error) {
       console.error('Error deleting patient:', error)
-      alert('Failed to delete patient. Please try again.')
+      toast.error('Failed to delete patient. Please try again.')
     }
   }
 
@@ -110,6 +121,12 @@ export default function PatientsPage() {
   }
 
   const genderButtons = ['All', 'Male', 'Female', 'Other']
+
+  // Calculate pagination
+  const totalPages = Math.ceil(filteredPatients.length / itemsPerPage)
+  const startIndex = (currentPage - 1) * itemsPerPage
+  const endIndex = startIndex + itemsPerPage
+  const paginatedPatients = filteredPatients.slice(startIndex, endIndex)
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -252,9 +269,9 @@ export default function PatientsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
-                {filteredPatients.map((patient, index) => (
+                {paginatedPatients.map((patient, index) => (
                   <tr key={patient.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{index + 1}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{startIndex + index + 1}</td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-primary-600">{patient.mr_number || 'N/A'}</td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{patient.name || 'N/A'}</td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">{patient.gender || 'N/A'}</td>
@@ -291,6 +308,18 @@ export default function PatientsPage() {
             <p className="text-sm">Try adjusting your search filters</p>
           </div>
         )}
+
+        {/* Pagination */}
+        {!loading && filteredPatients.length > 0 && (
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalItems={filteredPatients.length}
+            itemsPerPage={itemsPerPage}
+            onPageChange={setCurrentPage}
+            onItemsPerPageChange={setItemsPerPage}
+          />
+        )}
       </div>
 
       {/* View Patient Modal */}
@@ -299,6 +328,21 @@ export default function PatientsPage() {
         onClose={() => setShowViewModal(false)}
         patient={selectedPatient}
         onUpdate={handlePatientUpdate}
+      />
+
+      {/* Confirm Delete Dialog */}
+      <ConfirmDialog
+        isOpen={showDeleteConfirm}
+        onClose={() => {
+          setShowDeleteConfirm(false)
+          setPatientToDelete(null)
+        }}
+        onConfirm={confirmDelete}
+        title="Delete Patient"
+        message="Are you sure you want to delete this patient? This action cannot be undone and will permanently remove all patient data."
+        confirmText="Delete"
+        cancelText="Cancel"
+        type="danger"
       />
     </div>
   )

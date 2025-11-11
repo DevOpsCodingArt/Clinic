@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none">
+  <!-- Gradient Definitions -->
+  <defs>
+    <linearGradient id="primaryGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#3B82F6;stop-opacity:1" />
+      <stop offset="50%" style="stop-color:#8B5CF6;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#EC4899;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="accentGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#60A5FA;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#A78BFA;stop-opacity:1" />
+    </linearGradient>
+    <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="4"/>
+      <feOffset dx="0" dy="4" result="offsetblur"/>
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="0.2"/>
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Background Circle -->
+  <circle cx="100" cy="100" r="90" fill="url(#primaryGradient)" filter="url(#shadow)"/>
+
+  <!-- Inner Circle (white background for icon) -->
+  <circle cx="100" cy="100" r="75" fill="white" opacity="0.95"/>
+
+  <!-- Medical Cross -->
+  <g transform="translate(100, 100)">
+    <!-- Vertical bar -->
+    <rect x="-12" y="-45" width="24" height="90" rx="6" fill="url(#accentGradient)"/>
+    <!-- Horizontal bar -->
+    <rect x="-45" y="-12" width="90" height="24" rx="6" fill="url(#accentGradient)"/>
+
+    <!-- Heartbeat line overlay -->
+    <g opacity="0.3">
+      <path d="M -35,-8 L -25,-8 L -20,8 L -15,-18 L -10,8 L -5,-8 L 5,-8"
+            stroke="url(#primaryGradient)" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 5,0 L 15,0 L 20,16 L 25,-16 L 30,16 L 35,0"
+            stroke="url(#primaryGradient)" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </g>
+
+  <!-- Decorative Elements -->
+  <circle cx="40" cy="40" r="4" fill="#60A5FA" opacity="0.6"/>
+  <circle cx="160" cy="40" r="4" fill="#A78BFA" opacity="0.6"/>
+  <circle cx="40" cy="160" r="4" fill="#EC4899" opacity="0.6"/>
+  <circle cx="160" cy="160" r="4" fill="#3B82F6" opacity="0.6"/>
+</svg>

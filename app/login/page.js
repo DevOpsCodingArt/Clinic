@@ -60,8 +60,12 @@ export default function LoginPage() {
       <div className="relative w-full max-w-md">
         {/* Logo and Header */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-blue-600 to-purple-600 rounded-2xl shadow-lg mb-4">
-            <Activity className="w-10 h-10 text-white" />
+          <div className="inline-flex items-center justify-center w-24 h-24 mb-4">
+            <img
+              src="/logo.svg"
+              alt="Clinical MS Logo"
+              className="w-full h-full drop-shadow-2xl hover:scale-105 transition-transform duration-300"
+            />
           </div>
           <h1 className="text-4xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent mb-2">
             Clinical MS

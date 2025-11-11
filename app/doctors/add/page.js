@@ -1,14 +1,19 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import { db } from '@/lib/supabase'
 import { UserPlus, Save, RotateCcw, Settings } from 'lucide-react'
 import Link from 'next/link'
+import { useToast, ConfirmDialog } from '@/src/shared/components/ui'
 
 export default function AddDoctorPage() {
+  const router = useRouter()
+  const toast = useToast()
   const [loading, setLoading] = useState(false)
   const [formData, setFormData] = useState({})
   const [fieldConfig, setFieldConfig] = useState([])
+  const [showResetConfirm, setShowResetConfirm] = useState(false)
 
   // Default field configuration
   const defaultFields = [
@@ -83,7 +88,7 @@ export default function AddDoctorPage() {
     // Check all required fields
     for (const field of fieldConfig) {
       if (field.required && !formData[field.name]?.toString().trim()) {
-        alert(`${field.label} is required`)
+        toast.error(`${field.label} is required`)
         return false
       }
     }
@@ -108,38 +113,38 @@ export default function AddDoctorPage() {
       await db.doctors.create(doctorData)
 
       // Show success toast
-      const toast = document.createElement('div')
-      toast.className = 'fixed top-4 right-4 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg z-50 animate-fade-in'
-      toast.textContent = 'Doctor added successfully!'
-      document.body.appendChild(toast)
-      setTimeout(() => toast.remove(), 3000)
+      toast.success('Doctor added successfully!')
 
       // Redirect to doctors list
       setTimeout(() => {
-        window.location.href = '/doctors'
+        router.push('/doctors')
       }, 1000)
     } catch (error) {
       console.error('Error creating doctor:', error)
-      alert('Failed to create doctor. Please try again.')
+      toast.error('Failed to create doctor. Please try again.')
     } finally {
       setLoading(false)
     }
   }
 
   const handleReset = () => {
-    if (confirm('Are you sure you want to reset the form?')) {
-      const resetData = {}
-      fieldConfig.forEach(field => {
-        if (field.name === 'status') {
-          resetData[field.name] = 'Active'
-        } else if (field.name === 'date_of_joining') {
-          resetData[field.name] = new Date().toISOString().split('T')[0]
-        } else {
-          resetData[field.name] = ''
-        }
-      })
-      setFormData(resetData)
-    }
+    setShowResetConfirm(true)
+  }
+
+  const confirmReset = () => {
+    const resetData = {}
+    fieldConfig.forEach(field => {
+      if (field.name === 'status') {
+        resetData[field.name] = 'Active'
+      } else if (field.name === 'date_of_joining') {
+        resetData[field.name] = new Date().toISOString().split('T')[0]
+      } else {
+        resetData[field.name] = ''
+      }
+    })
+    setFormData(resetData)
+    setShowResetConfirm(false)
+    toast.success('Form reset successfully')
   }
 
   const getFieldOptions = (fieldName) => {
@@ -316,6 +321,17 @@ export default function AddDoctorPage() {
           </div>
         </form>
       </div>
+
+      <ConfirmDialog
+        isOpen={showResetConfirm}
+        onClose={() => setShowResetConfirm(false)}
+        onConfirm={confirmReset}
+        title="Reset Form"
+        message="Are you sure you want to reset the form? All unsaved changes will be lost."
+        confirmText="Reset"
+        cancelText="Cancel"
+        type="warning"
+      />
     </div>
   )
 }

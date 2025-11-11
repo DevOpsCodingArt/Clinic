@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { db } from '@/lib/supabase'
 import { FileText, Search, Eye, DollarSign, Printer, Plus, CheckCircle, Trash2 } from 'lucide-react'
 import { AddInvoiceModal, ViewInvoiceModal, AddPaymentModal, AddChargeModal } from '@/features/invoices/components'
-import { useToast, ConfirmDialog } from '@/shared/components/ui'
+import { useToast, ConfirmDialog, Pagination } from '@/shared/components/ui'
 
 export default function InvoicesPage() {
   const toast = useToast()
@@ -18,6 +18,10 @@ export default function InvoicesPage() {
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState('All')
+
+  // Pagination states
+  const [currentPage, setCurrentPage] = useState(1)
+  const [itemsPerPage, setItemsPerPage] = useState(10)
 
   // Modal states
   const [showAddModal, setShowAddModal] = useState(false)
@@ -596,6 +600,12 @@ export default function InvoicesPage() {
     return styles[status] || styles.pending
   }
 
+  // Calculate pagination
+  const totalPages = Math.ceil(filteredInvoices.length / itemsPerPage)
+  const startIndex = (currentPage - 1) * itemsPerPage
+  const endIndex = startIndex + itemsPerPage
+  const paginatedInvoices = filteredInvoices.slice(startIndex, endIndex)
+
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Header */}
@@ -711,7 +721,7 @@ export default function InvoicesPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
-                {filteredInvoices.map((invoice) => {
+                {paginatedInvoices.map((invoice) => {
                   const total = parseFloat(invoice.total) || 0
                   const paid = parseFloat(invoice.paid_amount) || 0
                   const outstanding = total - paid
@@ -800,6 +810,18 @@ export default function InvoicesPage() {
             <p className="text-lg font-medium">No invoices found</p>
             <p className="text-sm">Try adjusting your search filters</p>
           </div>
+        )}
+
+        {/* Pagination */}
+        {!loading && filteredInvoices.length > 0 && (
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalItems={filteredInvoices.length}
+            itemsPerPage={itemsPerPage}
+            onPageChange={setCurrentPage}
+            onItemsPerPageChange={setItemsPerPage}
+          />
         )}
       </div>
 

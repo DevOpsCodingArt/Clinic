@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { db } from '@/lib/supabase'
 import { UserCog, Search, Users, UserCheck, UserX, Briefcase, Plus, Edit, Eye } from 'lucide-react'
 import { AddStaffModal, EditStaffModal, ViewStaffModal } from '@/features/staff/components'
-import { useToast } from '@/shared/components/ui'
+import { useToast, Pagination } from '@/shared/components/ui'
 
 export default function StaffPage() {
   const toast = useToast()
@@ -19,6 +19,10 @@ export default function StaffPage() {
   const [loading, setLoading] = useState(true)
   const [searchName, setSearchName] = useState('')
   const [roleFilter, setRoleFilter] = useState('All Roles')
+
+  // Pagination states
+  const [currentPage, setCurrentPage] = useState(1)
+  const [itemsPerPage, setItemsPerPage] = useState(10)
 
   // Modal states
   const [showAddModal, setShowAddModal] = useState(false)
@@ -74,6 +78,12 @@ export default function StaffPage() {
   }
 
   const roleOptions = ['All Roles', 'Nurse', 'Receptionist', 'Technician']
+
+  // Calculate pagination
+  const totalPages = Math.ceil(filteredStaff.length / itemsPerPage)
+  const startIndex = (currentPage - 1) * itemsPerPage
+  const endIndex = startIndex + itemsPerPage
+  const paginatedStaff = filteredStaff.slice(startIndex, endIndex)
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -202,9 +212,9 @@ export default function StaffPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
-                {filteredStaff.map((member, index) => (
+                {paginatedStaff.map((member, index) => (
                   <tr key={member.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{index + 1}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{startIndex + index + 1}</td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-900">{member.name || 'N/A'}</td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
                       <span className="px-3 py-1 bg-indigo-100 text-indigo-700 rounded-full text-xs font-medium">
@@ -258,6 +268,18 @@ export default function StaffPage() {
             <p className="text-lg font-medium">No staff members found</p>
             <p className="text-sm">Try adjusting your search filters or add new staff members</p>
           </div>
+        )}
+
+        {/* Pagination */}
+        {!loading && filteredStaff.length > 0 && (
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalItems={filteredStaff.length}
+            itemsPerPage={itemsPerPage}
+            onPageChange={setCurrentPage}
+            onItemsPerPageChange={setItemsPerPage}
+          />
         )}
       </div>
 
