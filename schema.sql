@@ -2,6 +2,7 @@
 -- Drop existing tables if they exist (for fresh start)
 DROP TABLE IF EXISTS invoice_items CASCADE;
 DROP TABLE IF EXISTS invoices CASCADE;
+DROP TABLE IF EXISTS patient_charges CASCADE;
 DROP TABLE IF EXISTS appointments CASCADE;
 DROP TABLE IF EXISTS staff CASCADE;
 DROP TABLE IF EXISTS services CASCADE;
@@ -84,6 +85,7 @@ CREATE TABLE doctors (
     name VARCHAR(255) NOT NULL,
     email VARCHAR(255) UNIQUE NOT NULL,
     phone VARCHAR(20),
+    gender VARCHAR(20) CHECK (gender IN ('Male', 'Female', 'Other')),
     specialization VARCHAR(100) NOT NULL,
     qualification VARCHAR(255),
     department VARCHAR(100),
@@ -163,6 +165,12 @@ CREATE TABLE appointments (
     reason TEXT,
     status VARCHAR(20) DEFAULT 'Scheduled' CHECK (status IN ('Scheduled', 'Confirmed', 'Completed', 'Cancelled', 'No Show')),
     notes TEXT,
+    -- Payment tracking fields
+    consultation_fee DECIMAL(10,2) DEFAULT 0,
+    paid_amount DECIMAL(10,2) DEFAULT 0,
+    payment_status VARCHAR(20) DEFAULT 'Pending' CHECK (payment_status IN ('Paid', 'Pending', 'Partially Paid', 'Not Applicable')),
+    payment_method VARCHAR(50),
+    payment_date TIMESTAMP WITH TIME ZONE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
@@ -171,6 +179,39 @@ CREATE INDEX idx_appointments_patient ON appointments(patient_id);
 CREATE INDEX idx_appointments_doctor ON appointments(doctor_id);
 CREATE INDEX idx_appointments_date ON appointments(appointment_date);
 CREATE INDEX idx_appointments_status ON appointments(status);
+CREATE INDEX idx_appointments_payment_status ON appointments(payment_status);
+
+-- ============================================
+-- PATIENT CHARGES TABLE
+-- For tracking all charges (services, injections, medications, etc.)
+-- ============================================
+CREATE TABLE patient_charges (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    patient_id UUID NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
+    appointment_id UUID REFERENCES appointments(id) ON DELETE SET NULL,
+    service_id UUID REFERENCES services(id) ON DELETE SET NULL,
+    charge_type VARCHAR(50) NOT NULL CHECK (charge_type IN ('Service', 'Injection', 'Medication', 'Lab Test', 'Imaging', 'Procedure', 'Other')),
+    description VARCHAR(255) NOT NULL,
+    quantity INTEGER DEFAULT 1,
+    unit_price DECIMAL(10,2) NOT NULL,
+    total_amount DECIMAL(10,2) NOT NULL,
+    paid_amount DECIMAL(10,2) DEFAULT 0,
+    outstanding_amount DECIMAL(10,2) NOT NULL,
+    payment_status VARCHAR(20) DEFAULT 'Pending' CHECK (payment_status IN ('Paid', 'Pending', 'Partially Paid')),
+    payment_method VARCHAR(50),
+    payment_date TIMESTAMP WITH TIME ZONE,
+    prescribed_by UUID REFERENCES doctors(id) ON DELETE SET NULL,
+    notes TEXT,
+    charge_date TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+CREATE INDEX idx_patient_charges_patient ON patient_charges(patient_id);
+CREATE INDEX idx_patient_charges_appointment ON patient_charges(appointment_id);
+CREATE INDEX idx_patient_charges_payment_status ON patient_charges(payment_status);
+CREATE INDEX idx_patient_charges_type ON patient_charges(charge_type);
+CREATE INDEX idx_patient_charges_date ON patient_charges(charge_date);
 
 -- ============================================
 -- INVOICES TABLE
@@ -207,6 +248,8 @@ CREATE TABLE invoice_items (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     invoice_id UUID NOT NULL REFERENCES invoices(id) ON DELETE CASCADE,
     service_id UUID REFERENCES services(id) ON DELETE SET NULL,
+    charge_id UUID REFERENCES patient_charges(id) ON DELETE SET NULL, -- Link to patient_charges if this item is from an unpaid charge
+    appointment_id UUID REFERENCES appointments(id) ON DELETE SET NULL, -- Link to appointment if this item is from an unpaid appointment
     description VARCHAR(255) NOT NULL,
     quantity INTEGER DEFAULT 1,
     unit_price DECIMAL(10,2) NOT NULL,
@@ -215,6 +258,8 @@ CREATE TABLE invoice_items (
 );
 
 CREATE INDEX idx_invoice_items_invoice ON invoice_items(invoice_id);
+CREATE INDEX idx_invoice_items_charge ON invoice_items(charge_id);
+CREATE INDEX idx_invoice_items_appointment ON invoice_items(appointment_id);
 
 -- ============================================
 -- FORM CONFIGURATIONS TABLE
@@ -274,6 +319,7 @@ CREATE TRIGGER update_doctors_updated_at BEFORE UPDATE ON doctors FOR EACH ROW E
 CREATE TRIGGER update_staff_updated_at BEFORE UPDATE ON staff FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_services_updated_at BEFORE UPDATE ON services FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_appointments_updated_at BEFORE UPDATE ON appointments FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+CREATE TRIGGER update_patient_charges_updated_at BEFORE UPDATE ON patient_charges FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_invoices_updated_at BEFORE UPDATE ON invoices FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_form_configurations_updated_at BEFORE UPDATE ON form_configurations FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_settings_updated_at BEFORE UPDATE ON settings FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
@@ -287,3 +333,49 @@ CREATE TRIGGER update_settings_updated_at BEFORE UPDATE ON settings FOR EACH ROW
 -- ALTER TABLE invoices ENABLE ROW LEVEL SECURITY;
 
 -- Create policies as needed for authentication
+-- Migration: Add auto-increment MR Number for patients
+
+-- Create a sequence for the numeric part of MR number
+CREATE SEQUENCE IF NOT EXISTS patient_mr_sequence START 1;
+
+-- Function to generate MR number
+CREATE OR REPLACE FUNCTION generate_mr_number()
+RETURNS TEXT AS $$
+DECLARE
+    next_id INTEGER;
+    year_part TEXT;
+    mr_number TEXT;
+BEGIN
+    -- Get the next value from the sequence
+    next_id := nextval('patient_mr_sequence');
+    
+    -- Get current year
+    year_part := TO_CHAR(CURRENT_DATE, 'YYYY');
+    
+    -- Format: MR-YYYY-XXXX (e.g., MR-2025-0001)
+    mr_number := 'MR-' || year_part || '-' || LPAD(next_id::TEXT, 4, '0');
+    
+    RETURN mr_number;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Trigger function for auto-generating MR number
+CREATE OR REPLACE FUNCTION set_patient_mr_number()
+RETURNS TRIGGER AS $$
+BEGIN
+    -- Only generate MR number if it's not provided or empty
+    IF NEW.mr_number IS NULL OR NEW.mr_number = '' THEN
+        NEW.mr_number := generate_mr_number();
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Drop trigger if exists
+DROP TRIGGER IF EXISTS trigger_set_patient_mr_number ON patients;
+
+-- Create trigger that fires before insert
+CREATE TRIGGER trigger_set_patient_mr_number
+    BEFORE INSERT ON patients
+    FOR EACH ROW
+    EXECUTE FUNCTION set_patient_mr_number();

@@ -3,11 +3,11 @@
 import { useEffect, useState } from 'react'
 import { db } from '@/lib/supabase'
 import { Stethoscope, Search, Phone, UserPlus, Briefcase, DollarSign, Building2, Calendar, Edit, Clock, Eye } from 'lucide-react'
-import AddDoctorModal from '@/components/AddDoctorModal'
-import EditDoctorModal from '@/components/EditDoctorModal'
-import ViewDoctorModal from '@/components/ViewDoctorModal'
+import { AddDoctorModal, EditDoctorModal, ViewDoctorModal } from '@/features/doctors/components'
+import { useToast } from '@/shared/components/ui'
 
 export default function DoctorsPage() {
+  const toast = useToast()
   const [doctors, setDoctors] = useState([])
   const [filteredDoctors, setFilteredDoctors] = useState([])
   const [stats, setStats] = useState({
@@ -55,8 +55,8 @@ export default function DoctorsPage() {
       setStats({ total, specialists, newThisMonth, available })
     } catch (error) {
       console.error('Error loading doctors:', error)
-      alert('Failed to load doctors. Please try again.')
-    } finally {
+      toast.error('Failed to load doctors. Please try again.')
+    } finally{
       setLoading(false)
     }
   }

@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from 'react'
 import { db } from '@/lib/supabase'
-import { Briefcase, Search, Edit, DollarSign, Trash2, Stethoscope, TestTube, Scissors, Activity, Heart, Zap, Clock, Eye } from 'lucide-react'
-import AddServiceModal from '@/components/AddServiceModal'
-import EditServiceModal from '@/components/EditServiceModal'
-import ViewServiceModal from '@/components/ViewServiceModal'
+import { Briefcase, Search, Edit, DollarSign, Trash2, Stethoscope, TestTube, Scissors, Activity, Heart, Zap, Clock, Eye, UserPlus } from 'lucide-react'
+import { AddServiceModal, EditServiceModal, ViewServiceModal, AddPatientServicesModal } from '@/features/services/components'
+import { useToast, ConfirmDialog } from '@/shared/components/ui'
 
 export default function ServicesPage() {
+  const toast = useToast()
   const [services, setServices] = useState([])
   const [filteredServices, setFilteredServices] = useState([])
   const [stats, setStats] = useState({
@@ -24,7 +24,14 @@ export default function ServicesPage() {
   const [showAddModal, setShowAddModal] = useState(false)
   const [showEditModal, setShowEditModal] = useState(false)
   const [showViewModal, setShowViewModal] = useState(false)
+  const [showAddPatientServicesModal, setShowAddPatientServicesModal] = useState(false)
   const [selectedServiceId, setSelectedServiceId] = useState(null)
+  const [preSelectedService, setPreSelectedService] = useState(null)
+
+  // Confirm dialog states
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const [confirmLoading, setConfirmLoading] = useState(false)
+  const [serviceToDelete, setServiceToDelete] = useState(null)
 
   useEffect(() => {
     loadServices()
@@ -51,7 +58,7 @@ export default function ServicesPage() {
       setStats({ total, consultations, labTests, avgFee })
     } catch (error) {
       console.error('Error loading services:', error)
-      alert('Failed to load services. Please try again.')
+      toast.error('Failed to load services. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -76,19 +83,30 @@ export default function ServicesPage() {
     setFilteredServices(filtered)
   }
 
-  const handleDelete = async (id) => {
-    if (!confirm('Are you sure you want to delete this service?')) {
-      return
-    }
+  const handleDelete = (id) => {
+    setServiceToDelete(id)
+    setShowDeleteConfirm(true)
+  }
 
+  const confirmDelete = async () => {
     try {
-      await db.services.delete(id)
-      alert('Service deleted successfully')
+      setConfirmLoading(true)
+      await db.services.delete(serviceToDelete)
+      toast.success('Service deleted successfully!')
+      setShowDeleteConfirm(false)
+      setServiceToDelete(null)
       loadServices()
     } catch (error) {
       console.error('Error deleting service:', error)
-      alert('Failed to delete service. Please try again.')
+      toast.error('Failed to delete service. Please try again.')
+    } finally {
+      setConfirmLoading(false)
     }
+  }
+
+  const handleAddServiceToPatient = (service) => {
+    setPreSelectedService(service)
+    setShowAddPatientServicesModal(true)
   }
 
   const typeFilters = ['All Services', 'Consultation', 'Lab Test', 'Operation', 'Imaging', 'Therapy', 'Other']
@@ -153,13 +171,22 @@ export default function ServicesPage() {
           <h1 className="text-3xl font-bold text-slate-900">Services & Procedures</h1>
           <p className="text-slate-600 mt-1">Manage clinic services and pricing</p>
         </div>
-        <button
-          onClick={() => setShowAddModal(true)}
-          className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-primary-600 to-primary-700 text-white rounded-lg hover:from-primary-700 hover:to-primary-800 transition-all shadow-lg hover:shadow-xl"
-        >
-          <Briefcase className="w-5 h-5" />
-          <span className="font-medium">Add New Service</span>
-        </button>
+        <div className="flex gap-3">
+          <button
+            onClick={() => setShowAddPatientServicesModal(true)}
+            className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-green-600 to-green-700 text-white rounded-lg hover:from-green-700 hover:to-green-800 transition-all shadow-lg hover:shadow-xl"
+          >
+            <UserPlus className="w-5 h-5" />
+            <span className="font-medium">Add Patient Services</span>
+          </button>
+          <button
+            onClick={() => setShowAddModal(true)}
+            className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-primary-600 to-primary-700 text-white rounded-lg hover:from-primary-700 hover:to-primary-800 transition-all shadow-lg hover:shadow-xl"
+          >
+            <Briefcase className="w-5 h-5" />
+            <span className="font-medium">Add New Service</span>
+          </button>
+        </div>
       </div>
 
       {/* Stats Cards */}
@@ -329,33 +356,45 @@ export default function ServicesPage() {
                   </div>
 
                   {/* Actions */}
-                  <div className="flex gap-2 pt-4 border-t border-slate-200">
+                  <div className="space-y-2 pt-4 border-t border-slate-200">
+                    {/* Add to Patient Button - Prominent */}
                     <button
-                      onClick={() => {
-                        setSelectedServiceId(service.id)
-                        setShowViewModal(true)
-                      }}
-                      className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-purple-500 to-purple-600 text-white rounded-lg hover:from-purple-600 hover:to-purple-700 transition-all shadow-md hover:shadow-lg font-medium text-sm"
+                      onClick={() => handleAddServiceToPatient(service)}
+                      className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-green-600 to-green-700 text-white rounded-lg hover:from-green-700 hover:to-green-800 transition-all shadow-md hover:shadow-lg font-medium text-sm hover:scale-105"
                     >
-                      <Eye className="w-4 h-4" />
-                      View
+                      <UserPlus className="w-4 h-4" />
+                      Add to Patient
                     </button>
-                    <button
-                      onClick={() => {
-                        setSelectedServiceId(service.id)
-                        setShowEditModal(true)
-                      }}
-                      className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r ${colors.bg} text-white rounded-lg ${colors.hover} transition-all shadow-md hover:shadow-lg font-medium text-sm`}
-                    >
-                      <Edit className="w-4 h-4" />
-                      Edit
-                    </button>
-                    <button
-                      onClick={() => handleDelete(service.id)}
-                      className="px-4 py-2.5 bg-gradient-to-r from-red-500 to-red-600 text-white rounded-lg hover:from-red-600 hover:to-red-700 transition-all shadow-md hover:shadow-lg"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+
+                    {/* Secondary Actions */}
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => {
+                          setSelectedServiceId(service.id)
+                          setShowViewModal(true)
+                        }}
+                        className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-purple-500 to-purple-600 text-white rounded-lg hover:from-purple-600 hover:to-purple-700 transition-all shadow-md hover:shadow-lg font-medium text-sm"
+                      >
+                        <Eye className="w-4 h-4" />
+                        View
+                      </button>
+                      <button
+                        onClick={() => {
+                          setSelectedServiceId(service.id)
+                          setShowEditModal(true)
+                        }}
+                        className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r ${colors.bg} text-white rounded-lg ${colors.hover} transition-all shadow-md hover:shadow-lg font-medium text-sm`}
+                      >
+                        <Edit className="w-4 h-4" />
+                        Edit
+                      </button>
+                      <button
+                        onClick={() => handleDelete(service.id)}
+                        className="px-4 py-2.5 bg-gradient-to-r from-red-500 to-red-600 text-white rounded-lg hover:from-red-600 hover:to-red-700 transition-all shadow-md hover:shadow-lg"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -371,6 +410,15 @@ export default function ServicesPage() {
       )}
 
       {/* Modals */}
+      <AddPatientServicesModal
+        isOpen={showAddPatientServicesModal}
+        onClose={() => {
+          setShowAddPatientServicesModal(false)
+          setPreSelectedService(null)
+        }}
+        onSuccess={loadServices}
+        preSelectedService={preSelectedService}
+      />
       <AddServiceModal
         isOpen={showAddModal}
         onClose={() => setShowAddModal(false)}
@@ -392,6 +440,22 @@ export default function ServicesPage() {
           setSelectedServiceId(null)
         }}
         serviceId={selectedServiceId}
+      />
+
+      {/* Confirm Dialog */}
+      <ConfirmDialog
+        isOpen={showDeleteConfirm}
+        onClose={() => {
+          setShowDeleteConfirm(false)
+          setServiceToDelete(null)
+        }}
+        onConfirm={confirmDelete}
+        title="Delete Service"
+        message="Are you sure you want to delete this service? This action cannot be undone and will permanently remove the service from your system."
+        confirmText="Delete Service"
+        cancelText="Cancel"
+        type="danger"
+        loading={confirmLoading}
       />
     </div>
   )

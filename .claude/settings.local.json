@@ -17,7 +17,8 @@
       "Bash(powershell -Command \"Remove-Item -Path ''.\\?\\C:\\Users\\moizs\\Music\\Airosoft\\practice\\clinical\\NUL'' -Force\")",
       "Bash(del \".\\?\\C:\\Users\\moizs\\Music\\Airosoft\\practice\\clinical\\NUL\")",
       "Bash(cmd /c \"del /F /Q \\\\?\\C:\\Users\\moizs\\Music\\Airosoft\\practice\\clinical\\NUL\")",
-      "Bash(npm uninstall:*)"
+      "Bash(npm uninstall:*)",
+      "Bash(powershell -Command \"Stop-Process -Id 25736 -Force\")"
     ],
     "deny": [],
     "ask": []

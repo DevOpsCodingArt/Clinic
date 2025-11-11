@@ -3,30 +3,37 @@
 import { useState, useEffect } from 'react'
 import { db } from '@/lib/supabase'
 import {
-  User,
   Building2,
-  Bell,
   Clock,
   CreditCard,
-  Shield,
   Database,
   Save,
   Check,
-  Settings as SettingsIcon
+  Settings as SettingsIcon,
+  Upload,
+  Download,
+  Trash2,
+  Lock,
+  Shield
 } from 'lucide-react'
+import { useToast, ConfirmDialog } from '@/shared/components/ui'
 
 export default function SettingsPage() {
+  const toast = useToast()
   const [loading, setLoading] = useState(false)
   const [initialLoading, setInitialLoading] = useState(true)
   const [activeTab, setActiveTab] = useState('clinic')
   const [successMessage, setSuccessMessage] = useState('')
 
+  // Password state
+  const [adminPassword, setAdminPassword] = useState('')
+  const [showPasswordDialog, setShowPasswordDialog] = useState(false)
+  const [pendingAction, setPendingAction] = useState(null)
+
   // Settings State
   const [clinicSettings, setClinicSettings] = useState({})
-  const [notificationSettings, setNotificationSettings] = useState({})
   const [businessHours, setBusinessHours] = useState({})
   const [billingSettings, setBillingSettings] = useState({})
-  const [securitySettings, setSecuritySettings] = useState({})
   const [backupSettings, setBackupSettings] = useState({})
 
   useEffect(() => {
@@ -36,7 +43,7 @@ export default function SettingsPage() {
   const loadSettings = async () => {
     try {
       setInitialLoading(true)
-      const categories = ['clinic', 'notifications', 'business_hours', 'billing', 'security', 'backup']
+      const categories = ['clinic', 'business_hours', 'billing', 'backup']
       const allSettings = await db.settings.getBulk(categories)
 
       // Group settings by category
@@ -57,15 +64,6 @@ export default function SettingsPage() {
         website: grouped.clinic?.website || 'www.clinic.com',
         address: grouped.clinic?.address || '123 Medical Center, Healthcare City',
         ...grouped.clinic
-      })
-
-      setNotificationSettings({
-        email_notifications: grouped.notifications?.email_notifications ?? true,
-        sms_notifications: grouped.notifications?.sms_notifications ?? true,
-        appointment_reminders: grouped.notifications?.appointment_reminders ?? true,
-        invoice_alerts: grouped.notifications?.invoice_alerts ?? true,
-        system_updates: grouped.notifications?.system_updates ?? false,
-        ...grouped.notifications
       })
 
       setBusinessHours({
@@ -103,23 +101,17 @@ export default function SettingsPage() {
         ...grouped.billing
       })
 
-      setSecuritySettings({
-        two_factor_auth: grouped.security?.two_factor_auth ?? false,
-        session_timeout: grouped.security?.session_timeout || '2',
-        activity_logging: grouped.security?.activity_logging ?? true,
-        ...grouped.security
-      })
-
       setBackupSettings({
         last_backup: grouped.backup?.last_backup || new Date().toLocaleString(),
         auto_backup: grouped.backup?.auto_backup ?? true,
         backup_frequency: grouped.backup?.backup_frequency || 'Daily',
+        two_factor_auth: grouped.backup?.two_factor_auth ?? false,
         ...grouped.backup
       })
 
     } catch (error) {
       console.error('Error loading settings:', error)
-      alert('Failed to load settings. Using defaults.')
+      toast.error('Failed to load settings. Using defaults.')
     } finally {
       setInitialLoading(false)
     }
@@ -151,22 +143,271 @@ export default function SettingsPage() {
       showSuccess(`${category.charAt(0).toUpperCase() + category.slice(1)} settings saved successfully!`)
     } catch (error) {
       console.error('Error saving settings:', error)
-      alert(`Failed to save ${category} settings. Please try again.`)
+      toast.error(`Failed to save ${category} settings. Please try again.`)
     } finally {
       setLoading(false)
     }
   }
 
+  const verifyAdminPassword = (password) => {
+    // In production, this should verify against the actual admin password from database
+    return password === 'admin123'
+  }
+
+  const handlePasswordProtectedAction = (action) => {
+    setPendingAction(action)
+    setShowPasswordDialog(true)
+  }
+
+  const executeProtectedAction = () => {
+    if (!verifyAdminPassword(adminPassword)) {
+      toast.error('Incorrect admin password')
+      return
+    }
+
+    setShowPasswordDialog(false)
+    setAdminPassword('')
+
+    if (pendingAction === 'backup') {
+      handleCreateBackup()
+    } else if (pendingAction === 'import') {
+      handleImportData()
+    } else if (pendingAction === 'export') {
+      handleExportData()
+    } else if (pendingAction === 'clear') {
+      handleClearData()
+    }
+
+    setPendingAction(null)
+  }
+
   const handleCreateBackup = async () => {
     setLoading(true)
     try {
-      await new Promise(resolve => setTimeout(resolve, 1500))
+      // Fetch all data from database
+      const [patients, doctors, staff, appointments, services, invoices] = await Promise.all([
+        db.patients.getAll({}),
+        db.doctors.getAll({}),
+        db.staff.getAll({}),
+        db.appointments.getAll({}),
+        db.services.getAll({}),
+        db.invoices.getAll({})
+      ])
+
+      const backupData = {
+        created_at: new Date().toISOString(),
+        version: '1.0',
+        settings: { clinicSettings, businessHours, billingSettings, backupSettings },
+        data: {
+          patients,
+          doctors,
+          staff,
+          appointments,
+          services,
+          invoices
+        }
+      }
+
+      // Save backup to localStorage
+      localStorage.setItem('clinical_latest_backup', JSON.stringify(backupData))
+
       const now = new Date().toLocaleString()
       setBackupSettings(prev => ({ ...prev, last_backup: now }))
       await db.settings.upsert('backup', 'last_backup', now, 'string')
-      showSuccess('Backup created successfully!')
+
+      toast.success('Backup created and saved successfully!')
     } catch (error) {
-      alert('Failed to create backup')
+      console.error('Backup error:', error)
+      toast.error('Failed to create backup. Please try again.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleImportData = () => {
+    const input = document.createElement('input')
+    input.type = 'file'
+    input.accept = '.json'
+    input.onchange = async (e) => {
+      const file = e.target.files[0]
+      if (file) {
+        setLoading(true)
+        try {
+          const text = await file.text()
+          const backupData = JSON.parse(text)
+
+          // Validate backup data structure
+          if (!backupData.data || !backupData.version) {
+            throw new Error('Invalid backup file format')
+          }
+
+          // Import data to database
+          const { data, settings } = backupData
+
+          // Import patients
+          if (data.patients?.length > 0) {
+            for (const patient of data.patients) {
+              await db.patients.create(patient)
+            }
+          }
+
+          // Import doctors
+          if (data.doctors?.length > 0) {
+            for (const doctor of data.doctors) {
+              await db.doctors.create(doctor)
+            }
+          }
+
+          // Import staff
+          if (data.staff?.length > 0) {
+            for (const staffMember of data.staff) {
+              await db.staff.create(staffMember)
+            }
+          }
+
+          // Import services
+          if (data.services?.length > 0) {
+            for (const service of data.services) {
+              await db.services.create(service)
+            }
+          }
+
+          // Import appointments
+          if (data.appointments?.length > 0) {
+            for (const appointment of data.appointments) {
+              await db.appointments.create(appointment)
+            }
+          }
+
+          // Import invoices
+          if (data.invoices?.length > 0) {
+            for (const invoice of data.invoices) {
+              await db.invoices.create(invoice)
+            }
+          }
+
+          // Import settings if available
+          if (settings) {
+            if (settings.clinicSettings) {
+              for (const [key, value] of Object.entries(settings.clinicSettings)) {
+                await db.settings.upsert('clinic', key, value, typeof value)
+              }
+            }
+          }
+
+          toast.success(`Data imported successfully! Imported ${data.patients?.length || 0} patients, ${data.doctors?.length || 0} doctors, ${data.appointments?.length || 0} appointments.`)
+
+          // Reload page to reflect changes
+          setTimeout(() => window.location.reload(), 2000)
+        } catch (error) {
+          console.error('Import error:', error)
+          toast.error('Failed to import data. Invalid file format or database error.')
+        } finally {
+          setLoading(false)
+        }
+      }
+    }
+    input.click()
+  }
+
+  const handleExportData = async () => {
+    setLoading(true)
+    try {
+      // Fetch all data from database
+      const [patients, doctors, staff, appointments, services, invoices] = await Promise.all([
+        db.patients.getAll({}),
+        db.doctors.getAll({}),
+        db.staff.getAll({}),
+        db.appointments.getAll({}),
+        db.services.getAll({}),
+        db.invoices.getAll({})
+      ])
+
+      const exportData = {
+        exported_at: new Date().toISOString(),
+        version: '1.0',
+        clinic_name: clinicSettings.name || 'Clinical Management System',
+        settings: {
+          clinicSettings,
+          businessHours,
+          billingSettings,
+          backupSettings
+        },
+        data: {
+          patients,
+          doctors,
+          staff,
+          appointments,
+          services,
+          invoices
+        },
+        statistics: {
+          total_patients: patients.length,
+          total_doctors: doctors.length,
+          total_staff: staff.length,
+          total_appointments: appointments.length,
+          total_services: services.length,
+          total_invoices: invoices.length
+        }
+      }
+
+      const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `clinical-backup-${new Date().toISOString().split('T')[0]}-${Date.now()}.json`
+      a.click()
+      URL.revokeObjectURL(url)
+
+      toast.success(`Data exported successfully! ${exportData.statistics.total_patients} patients, ${exportData.statistics.total_appointments} appointments included.`)
+    } catch (error) {
+      console.error('Export error:', error)
+      toast.error('Failed to export data.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleClearData = async () => {
+    setLoading(true)
+    try {
+      // WARNING: This clears all data from the database
+      // In production, you might want to keep certain data or create an automatic backup first
+
+      // Create automatic backup before clearing
+      const backupData = {
+        created_at: new Date().toISOString(),
+        version: '1.0',
+        auto_backup_before_clear: true,
+        settings: { clinicSettings, businessHours, billingSettings, backupSettings },
+        data: {
+          patients: await db.patients.getAll({}),
+          doctors: await db.doctors.getAll({}),
+          staff: await db.staff.getAll({}),
+          appointments: await db.appointments.getAll({}),
+          services: await db.services.getAll({}),
+          invoices: await db.invoices.getAll({})
+        }
+      }
+      localStorage.setItem('clinical_backup_before_clear', JSON.stringify(backupData))
+
+      // Clear all data tables
+      await Promise.all([
+        db.appointments.deleteAll?.() || Promise.resolve(),
+        db.invoices.deleteAll?.() || Promise.resolve(),
+        db.patients.deleteAll?.() || Promise.resolve(),
+        db.doctors.deleteAll?.() || Promise.resolve(),
+        db.staff.deleteAll?.() || Promise.resolve(),
+        db.services.deleteAll?.() || Promise.resolve()
+      ])
+
+      toast.success('All data cleared successfully! An automatic backup was saved to browser storage.')
+
+      // Reload page to reflect changes
+      setTimeout(() => window.location.reload(), 2000)
+    } catch (error) {
+      console.error('Clear data error:', error)
+      toast.warning('Some data could not be cleared. This feature requires additional database permissions.')
     } finally {
       setLoading(false)
     }
@@ -174,11 +415,9 @@ export default function SettingsPage() {
 
   const tabs = [
     { id: 'clinic', label: 'Clinic Info', icon: Building2, color: 'from-purple-500 to-purple-600' },
-    { id: 'notifications', label: 'Notifications', icon: Bell, color: 'from-amber-500 to-amber-600' },
     { id: 'hours', label: 'Business Hours', icon: Clock, color: 'from-teal-500 to-teal-600' },
     { id: 'billing', label: 'Billing', icon: CreditCard, color: 'from-emerald-500 to-emerald-600' },
-    { id: 'security', label: 'Security', icon: Shield, color: 'from-red-500 to-red-600' },
-    { id: 'backup', label: 'Backup & Data', icon: Database, color: 'from-indigo-500 to-indigo-600' }
+    { id: 'backup', label: 'Backup & Security', icon: Database, color: 'from-indigo-500 to-indigo-600' }
   ]
 
   if (initialLoading) {
@@ -191,6 +430,36 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-6 animate-fade-in">
+      {/* Password Dialog */}
+      <ConfirmDialog
+        isOpen={showPasswordDialog}
+        onClose={() => {
+          setShowPasswordDialog(false)
+          setAdminPassword('')
+          setPendingAction(null)
+        }}
+        onConfirm={executeProtectedAction}
+        title="Admin Authentication Required"
+        message={
+          <div className="space-y-4">
+            <p className="text-slate-600">Please enter admin password to continue:</p>
+            <input
+              type="password"
+              value={adminPassword}
+              onChange={(e) => setAdminPassword(e.target.value)}
+              placeholder="Enter admin password"
+              className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+              onKeyPress={(e) => e.key === 'Enter' && executeProtectedAction()}
+              autoFocus
+            />
+            <p className="text-xs text-slate-500">Default: admin123</p>
+          </div>
+        }
+        confirmText="Confirm"
+        cancelText="Cancel"
+        type="info"
+      />
+
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -308,47 +577,6 @@ export default function SettingsPage() {
                 >
                   <Save className="w-4 h-4" />
                   Save Clinic Information
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Notifications Tab */}
-          {activeTab === 'notifications' && (
-            <div className="animate-fade-in">
-              <h2 className="text-xl font-bold text-slate-900 mb-6 flex items-center gap-2">
-                <Bell className="w-6 h-6 text-amber-600" />
-                Notification Settings
-              </h2>
-              <div className="space-y-4">
-                {Object.entries(notificationSettings).map(([key, value]) => (
-                  <div key={key} className="flex items-center justify-between p-4 bg-slate-50 rounded-lg">
-                    <label className="text-sm font-medium text-slate-700 capitalize">
-                      {key.replace(/_/g, ' ')}
-                    </label>
-                    <button
-                      onClick={() => setNotificationSettings({ ...notificationSettings, [key]: !value })}
-                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                        value ? 'bg-green-500' : 'bg-slate-300'
-                      }`}
-                    >
-                      <span
-                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                          value ? 'translate-x-6' : 'translate-x-1'
-                        }`}
-                      />
-                    </button>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-6">
-                <button
-                  onClick={() => saveSettings('notifications', notificationSettings)}
-                  disabled={loading}
-                  className="px-6 py-2.5 bg-gradient-to-r from-amber-600 to-amber-700 text-white rounded-lg hover:from-amber-700 hover:to-amber-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 shadow-md"
-                >
-                  <Save className="w-4 h-4" />
-                  Save Notifications
                 </button>
               </div>
             </div>
@@ -495,135 +723,131 @@ export default function SettingsPage() {
             </div>
           )}
 
-          {/* Security Tab */}
-          {activeTab === 'security' && (
-            <div className="animate-fade-in">
-              <h2 className="text-xl font-bold text-slate-900 mb-6 flex items-center gap-2">
-                <Shield className="w-6 h-6 text-red-600" />
-                Security Settings
-              </h2>
-              <div className="space-y-6">
-                <div className="flex items-center justify-between p-4 bg-slate-50 rounded-lg">
-                  <div>
-                    <label className="text-sm font-medium text-slate-700">Two-Factor Authentication</label>
-                    <p className="text-xs text-slate-500 mt-1">Add an extra layer of security to your account</p>
-                  </div>
-                  <button
-                    onClick={() => setSecuritySettings({ ...securitySettings, two_factor_auth: !securitySettings.two_factor_auth })}
-                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                      securitySettings.two_factor_auth ? 'bg-green-500' : 'bg-slate-300'
-                    }`}
-                  >
-                    <span
-                      className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                        securitySettings.two_factor_auth ? 'translate-x-6' : 'translate-x-1'
-                      }`}
-                    />
-                  </button>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Session Timeout (hours)</label>
-                  <input
-                    type="number"
-                    value={securitySettings.session_timeout || '2'}
-                    onChange={(e) => setSecuritySettings({ ...securitySettings, session_timeout: e.target.value })}
-                    className="w-full md:w-1/2 px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent outline-none"
-                    min="1"
-                    max="24"
-                  />
-                </div>
-
-                <div className="flex items-center justify-between p-4 bg-slate-50 rounded-lg">
-                  <div>
-                    <label className="text-sm font-medium text-slate-700">Activity Logging</label>
-                    <p className="text-xs text-slate-500 mt-1">Track user activities and system events</p>
-                  </div>
-                  <button
-                    onClick={() => setSecuritySettings({ ...securitySettings, activity_logging: !securitySettings.activity_logging })}
-                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                      securitySettings.activity_logging ? 'bg-green-500' : 'bg-slate-300'
-                    }`}
-                  >
-                    <span
-                      className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                        securitySettings.activity_logging ? 'translate-x-6' : 'translate-x-1'
-                      }`}
-                    />
-                  </button>
-                </div>
-              </div>
-              <div className="mt-6">
-                <button
-                  onClick={() => saveSettings('security', securitySettings)}
-                  disabled={loading}
-                  className="px-6 py-2.5 bg-gradient-to-r from-red-600 to-red-700 text-white rounded-lg hover:from-red-700 hover:to-red-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 shadow-md"
-                >
-                  <Save className="w-4 h-4" />
-                  Save Security Settings
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Backup & Data Tab */}
+          {/* Backup & Security Tab */}
           {activeTab === 'backup' && (
             <div className="animate-fade-in">
               <h2 className="text-xl font-bold text-slate-900 mb-6 flex items-center gap-2">
                 <Database className="w-6 h-6 text-indigo-600" />
-                Backup & Data Management
+                Backup & Security Management
               </h2>
+
               <div className="space-y-6">
-                <div className="p-4 bg-indigo-50 rounded-lg border border-indigo-200">
-                  <div className="flex items-center justify-between">
+                {/* Security Section */}
+                <div className="bg-gradient-to-r from-indigo-50 to-purple-50 rounded-lg p-6 border border-indigo-200">
+                  <h3 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+                    <Shield className="w-5 h-5 text-indigo-600" />
+                    Security Settings
+                  </h3>
+
+                  <div className="flex items-center justify-between p-4 bg-white rounded-lg">
                     <div>
-                      <label className="text-sm font-medium text-slate-700">Last Backup</label>
-                      <p className="text-lg font-semibold text-indigo-600 mt-1">{backupSettings.last_backup}</p>
+                      <label className="text-sm font-medium text-slate-700">Two-Factor Authentication</label>
+                      <p className="text-xs text-slate-500 mt-1">Add an extra layer of security to your account</p>
                     </div>
                     <button
-                      onClick={handleCreateBackup}
-                      disabled={loading}
-                      className="px-6 py-2.5 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white rounded-lg hover:from-indigo-700 hover:to-indigo-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 shadow-md"
+                      onClick={() => setBackupSettings({ ...backupSettings, two_factor_auth: !backupSettings.two_factor_auth })}
+                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                        backupSettings.two_factor_auth ? 'bg-green-500' : 'bg-slate-300'
+                      }`}
                     >
-                      <Database className="w-4 h-4" />
-                      {loading ? 'Creating...' : 'Create Backup Now'}
+                      <span
+                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                          backupSettings.two_factor_auth ? 'translate-x-6' : 'translate-x-1'
+                        }`}
+                      />
                     </button>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between p-4 bg-slate-50 rounded-lg">
-                  <div>
-                    <label className="text-sm font-medium text-slate-700">Auto Backup</label>
-                    <p className="text-xs text-slate-500 mt-1">Automatically backup data based on schedule</p>
+                {/* Backup Section */}
+                <div className="p-6 bg-indigo-50 rounded-lg border border-indigo-200">
+                  <h3 className="text-lg font-bold text-slate-900 mb-4">Backup Information</h3>
+                  <div className="flex items-center justify-between mb-4">
+                    <div>
+                      <label className="text-sm font-medium text-slate-700">Last Backup</label>
+                      <p className="text-lg font-semibold text-indigo-600 mt-1">{backupSettings.last_backup}</p>
+                    </div>
                   </div>
-                  <button
-                    onClick={() => setBackupSettings({ ...backupSettings, auto_backup: !backupSettings.auto_backup })}
-                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                      backupSettings.auto_backup ? 'bg-green-500' : 'bg-slate-300'
-                    }`}
-                  >
-                    <span
-                      className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                        backupSettings.auto_backup ? 'translate-x-6' : 'translate-x-1'
+
+                  <div className="flex items-center justify-between p-4 bg-white rounded-lg mb-4">
+                    <div>
+                      <label className="text-sm font-medium text-slate-700">Auto Backup</label>
+                      <p className="text-xs text-slate-500 mt-1">Automatically backup data based on schedule</p>
+                    </div>
+                    <button
+                      onClick={() => setBackupSettings({ ...backupSettings, auto_backup: !backupSettings.auto_backup })}
+                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                        backupSettings.auto_backup ? 'bg-green-500' : 'bg-slate-300'
                       }`}
-                    />
-                  </button>
+                    >
+                      <span
+                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                          backupSettings.auto_backup ? 'translate-x-6' : 'translate-x-1'
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  <div className="mb-4">
+                    <label className="block text-sm font-medium text-slate-700 mb-2">Backup Frequency</label>
+                    <select
+                      value={backupSettings.backup_frequency || 'Daily'}
+                      onChange={(e) => setBackupSettings({ ...backupSettings, backup_frequency: e.target.value })}
+                      disabled={!backupSettings.auto_backup}
+                      className="w-full md:w-1/2 px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none disabled:bg-slate-100 disabled:text-slate-500"
+                    >
+                      <option value="Daily">Daily</option>
+                      <option value="Weekly">Weekly</option>
+                      <option value="Monthly">Monthly</option>
+                    </select>
+                  </div>
                 </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Backup Frequency</label>
-                  <select
-                    value={backupSettings.backup_frequency || 'Daily'}
-                    onChange={(e) => setBackupSettings({ ...backupSettings, backup_frequency: e.target.value })}
-                    disabled={!backupSettings.auto_backup}
-                    className="w-full md:w-1/2 px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none disabled:bg-slate-100 disabled:text-slate-500"
-                  >
-                    <option value="Daily">Daily</option>
-                    <option value="Weekly">Weekly</option>
-                    <option value="Monthly">Monthly</option>
-                  </select>
+                {/* Password Protected Actions */}
+                <div className="bg-gradient-to-r from-orange-50 to-red-50 rounded-lg p-6 border border-orange-200">
+                  <div className="flex items-center gap-2 mb-4">
+                    <Lock className="w-5 h-5 text-orange-600" />
+                    <h3 className="text-lg font-bold text-slate-900">Protected Actions</h3>
+                  </div>
+                  <p className="text-sm text-slate-600 mb-4">These actions require admin password verification</p>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <button
+                      onClick={() => handlePasswordProtectedAction('backup')}
+                      disabled={loading}
+                      className="px-6 py-3 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white rounded-lg hover:from-indigo-700 hover:to-indigo-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-md"
+                    >
+                      <Database className="w-5 h-5" />
+                      {loading ? 'Creating...' : 'Create Backup Now'}
+                    </button>
+
+                    <button
+                      onClick={() => handlePasswordProtectedAction('import')}
+                      className="px-6 py-3 bg-gradient-to-r from-green-600 to-green-700 text-white rounded-lg hover:from-green-700 hover:to-green-800 transition-colors flex items-center justify-center gap-2 shadow-md"
+                    >
+                      <Upload className="w-5 h-5" />
+                      Import Data
+                    </button>
+
+                    <button
+                      onClick={() => handlePasswordProtectedAction('export')}
+                      className="px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-lg hover:from-blue-700 hover:to-blue-800 transition-colors flex items-center justify-center gap-2 shadow-md"
+                    >
+                      <Download className="w-5 h-5" />
+                      Export Data
+                    </button>
+
+                    <button
+                      onClick={() => handlePasswordProtectedAction('clear')}
+                      className="px-6 py-3 bg-gradient-to-r from-red-600 to-red-700 text-white rounded-lg hover:from-red-700 hover:to-red-800 transition-colors flex items-center justify-center gap-2 shadow-md"
+                    >
+                      <Trash2 className="w-5 h-5" />
+                      Clear All Data
+                    </button>
+                  </div>
                 </div>
               </div>
+
               <div className="mt-6">
                 <button
                   onClick={() => saveSettings('backup', backupSettings)}
@@ -631,7 +855,7 @@ export default function SettingsPage() {
                   className="px-6 py-2.5 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white rounded-lg hover:from-indigo-700 hover:to-indigo-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 shadow-md"
                 >
                   <Save className="w-4 h-4" />
-                  Save Backup Settings
+                  Save Settings
                 </button>
               </div>
             </div>

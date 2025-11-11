@@ -3,9 +3,11 @@
 import { useEffect, useState } from 'react'
 import { db } from '@/lib/supabase'
 import { FileText, Search, Eye, DollarSign, Printer, Plus, CheckCircle, Trash2 } from 'lucide-react'
-import AddInvoiceModal from '@/components/AddInvoiceModal'
+import { AddInvoiceModal, ViewInvoiceModal, AddPaymentModal, AddChargeModal } from '@/features/invoices/components'
+import { useToast, ConfirmDialog } from '@/shared/components/ui'
 
 export default function InvoicesPage() {
+  const toast = useToast()
   const [invoices, setInvoices] = useState([])
   const [filteredInvoices, setFilteredInvoices] = useState([])
   const [stats, setStats] = useState({
@@ -19,6 +21,17 @@ export default function InvoicesPage() {
 
   // Modal states
   const [showAddModal, setShowAddModal] = useState(false)
+  const [showViewModal, setShowViewModal] = useState(false)
+  const [showPaymentModal, setShowPaymentModal] = useState(false)
+  const [showAddChargeModal, setShowAddChargeModal] = useState(false)
+  const [selectedInvoiceId, setSelectedInvoiceId] = useState(null)
+
+  // Confirm dialog states
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const [showMarkPaidConfirm, setShowMarkPaidConfirm] = useState(false)
+  const [confirmLoading, setConfirmLoading] = useState(false)
+  const [invoiceToDelete, setInvoiceToDelete] = useState(null)
+  const [invoiceToMarkPaid, setInvoiceToMarkPaid] = useState(null)
 
   useEffect(() => {
     loadInvoices()
@@ -43,7 +56,7 @@ export default function InvoicesPage() {
       setStats({ totalRevenue, pending, paid })
     } catch (error) {
       console.error('Error loading invoices:', error)
-      alert('Failed to load invoices. Please try again.')
+      toast.error('Failed to load invoices. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -68,38 +81,503 @@ export default function InvoicesPage() {
     setFilteredInvoices(filtered)
   }
 
-  const handleDelete = async (id) => {
-    if (!confirm('Are you sure you want to delete this invoice?')) {
-      return
-    }
+  const handleDelete = (id) => {
+    setInvoiceToDelete(id)
+    setShowDeleteConfirm(true)
+  }
 
+  const confirmDelete = async () => {
     try {
-      await db.invoices.delete(id)
-      alert('Invoice deleted successfully')
+      setConfirmLoading(true)
+      await db.invoices.delete(invoiceToDelete)
+      toast.success('Invoice deleted successfully!')
+      setShowDeleteConfirm(false)
+      setInvoiceToDelete(null)
       loadInvoices()
     } catch (error) {
       console.error('Error deleting invoice:', error)
-      alert('Failed to delete invoice. Please try again.')
+      toast.error('Failed to delete invoice. Please try again.')
+    } finally {
+      setConfirmLoading(false)
     }
   }
 
-  const handleMarkPaid = async (id) => {
-    if (!confirm('Mark this invoice as paid?')) {
-      return
-    }
+  const handleMarkPaid = (id) => {
+    setInvoiceToMarkPaid(id)
+    setShowMarkPaidConfirm(true)
+  }
 
+  const confirmMarkPaid = async () => {
     try {
-      const invoice = invoices.find(inv => inv.id === id)
-      await db.invoices.update(id, {
+      setConfirmLoading(true)
+      const invoice = invoices.find(inv => inv.id === invoiceToMarkPaid)
+      await db.invoices.update(invoiceToMarkPaid, {
         status: 'Paid',
         paid_amount: invoice.total,
         outstanding: 0
       })
-      alert('Invoice marked as paid')
+      toast.success('Invoice marked as paid successfully!')
+      setShowMarkPaidConfirm(false)
+      setInvoiceToMarkPaid(null)
       loadInvoices()
     } catch (error) {
       console.error('Error updating invoice:', error)
-      alert('Failed to update invoice. Please try again.')
+      toast.error('Failed to update invoice. Please try again.')
+    } finally {
+      setConfirmLoading(false)
+    }
+  }
+
+  const handleViewInvoice = (id) => {
+    setSelectedInvoiceId(id)
+    setShowViewModal(true)
+  }
+
+  const handleAddPayment = (id) => {
+    setSelectedInvoiceId(id)
+    setShowPaymentModal(true)
+  }
+
+  const handleAddCharge = (id) => {
+    setSelectedInvoiceId(id)
+    setShowAddChargeModal(true)
+  }
+
+  const handlePrint = async (id) => {
+    try {
+      // Get invoice details
+      const invoice = await db.invoices.getById(id)
+
+      // Get current date for print timestamp
+      const printDate = new Date().toLocaleString('en-GB', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      })
+
+      // Create print window
+      const printWindow = window.open('', '_blank')
+      printWindow.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <title>Invoice #${invoice.invoice_number}</title>
+          <meta charset="UTF-8">
+          <style>
+            * {
+              margin: 0;
+              padding: 0;
+              box-sizing: border-box;
+            }
+
+            body {
+              font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+              padding: 40px;
+              background: #f8f9fa;
+              color: #333;
+            }
+
+            .invoice-container {
+              max-width: 900px;
+              margin: 0 auto;
+              background: white;
+              padding: 50px;
+              border-radius: 10px;
+              box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            }
+
+            .header {
+              display: flex;
+              justify-content: space-between;
+              align-items: flex-start;
+              margin-bottom: 40px;
+              padding-bottom: 30px;
+              border-bottom: 3px solid #059669;
+            }
+
+            .clinic-info {
+              flex: 1;
+            }
+
+            .clinic-info h1 {
+              color: #059669;
+              font-size: 32px;
+              font-weight: 700;
+              margin-bottom: 10px;
+            }
+
+            .clinic-info p {
+              color: #666;
+              font-size: 14px;
+              line-height: 1.6;
+              margin: 3px 0;
+            }
+
+            .invoice-meta {
+              text-align: right;
+            }
+
+            .invoice-title {
+              font-size: 28px;
+              font-weight: 700;
+              color: #1e293b;
+              margin-bottom: 10px;
+            }
+
+            .invoice-number {
+              font-size: 16px;
+              color: #666;
+              margin-bottom: 5px;
+            }
+
+            .invoice-date {
+              font-size: 14px;
+              color: #666;
+            }
+
+            .status-badge {
+              display: inline-block;
+              padding: 6px 16px;
+              border-radius: 20px;
+              font-size: 12px;
+              font-weight: 600;
+              margin-top: 10px;
+            }
+
+            .status-paid {
+              background: #d1fae5;
+              color: #065f46;
+            }
+
+            .status-pending {
+              background: #fee2e2;
+              color: #991b1b;
+            }
+
+            .status-partial {
+              background: #fef3c7;
+              color: #92400e;
+            }
+
+            .details-section {
+              display: grid;
+              grid-template-columns: 1fr 1fr;
+              gap: 40px;
+              margin-bottom: 40px;
+            }
+
+            .detail-box {
+              background: #f8fafc;
+              padding: 25px;
+              border-radius: 8px;
+              border-left: 4px solid #059669;
+            }
+
+            .detail-box h3 {
+              color: #059669;
+              font-size: 14px;
+              font-weight: 700;
+              text-transform: uppercase;
+              letter-spacing: 0.5px;
+              margin-bottom: 15px;
+            }
+
+            .detail-row {
+              display: flex;
+              justify-content: space-between;
+              margin-bottom: 8px;
+              font-size: 14px;
+            }
+
+            .detail-label {
+              color: #64748b;
+              font-weight: 500;
+            }
+
+            .detail-value {
+              color: #1e293b;
+              font-weight: 600;
+            }
+
+            .items-section {
+              margin-bottom: 40px;
+            }
+
+            .items-title {
+              font-size: 18px;
+              font-weight: 700;
+              color: #1e293b;
+              margin-bottom: 20px;
+            }
+
+            table {
+              width: 100%;
+              border-collapse: collapse;
+              margin-bottom: 30px;
+            }
+
+            thead {
+              background: linear-gradient(135deg, #059669 0%, #047857 100%);
+            }
+
+            th {
+              color: white;
+              padding: 15px;
+              text-align: left;
+              font-size: 13px;
+              font-weight: 600;
+              text-transform: uppercase;
+              letter-spacing: 0.5px;
+            }
+
+            th:last-child, td:last-child {
+              text-align: right;
+            }
+
+            tbody tr {
+              border-bottom: 1px solid #e2e8f0;
+            }
+
+            tbody tr:hover {
+              background: #f8fafc;
+            }
+
+            td {
+              padding: 15px;
+              font-size: 14px;
+              color: #475569;
+            }
+
+            .item-description {
+              font-weight: 600;
+              color: #1e293b;
+            }
+
+            .totals-section {
+              display: flex;
+              justify-content: flex-end;
+              margin-top: 30px;
+            }
+
+            .totals-box {
+              width: 400px;
+              background: #f8fafc;
+              padding: 25px;
+              border-radius: 8px;
+            }
+
+            .total-row {
+              display: flex;
+              justify-content: space-between;
+              padding: 10px 0;
+              font-size: 15px;
+            }
+
+            .total-row.subtotal {
+              border-bottom: 1px solid #cbd5e1;
+            }
+
+            .total-row.grand-total {
+              border-top: 2px solid #059669;
+              margin-top: 10px;
+              padding-top: 15px;
+              font-size: 20px;
+              font-weight: 700;
+              color: #059669;
+            }
+
+            .total-row.paid {
+              color: #059669;
+              font-weight: 600;
+            }
+
+            .total-row.outstanding {
+              color: #dc2626;
+              font-weight: 700;
+              background: #fee2e2;
+              padding: 12px 15px;
+              border-radius: 6px;
+              margin-top: 10px;
+            }
+
+            .footer {
+              margin-top: 50px;
+              padding-top: 30px;
+              border-top: 2px solid #e2e8f0;
+              text-align: center;
+            }
+
+            .footer-notes {
+              color: #64748b;
+              font-size: 13px;
+              margin-bottom: 15px;
+              line-height: 1.6;
+            }
+
+            .print-info {
+              color: #94a3b8;
+              font-size: 11px;
+            }
+
+            @media print {
+              body {
+                padding: 0;
+                background: white;
+              }
+
+              .invoice-container {
+                box-shadow: none;
+                padding: 30px;
+              }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="invoice-container">
+            <!-- Header Section -->
+            <div class="header">
+              <div class="clinic-info">
+                <h1>Medical Clinic</h1>
+                <p><strong>Address:</strong> 123 Healthcare Street, Medical District</p>
+                <p><strong>Phone:</strong> +92 300 1234567</p>
+                <p><strong>Email:</strong> info@medicalclinic.com</p>
+                <p><strong>License No:</strong> MC-2024-001</p>
+              </div>
+              <div class="invoice-meta">
+                <div class="invoice-title">INVOICE</div>
+                <div class="invoice-number">#${invoice.invoice_number}</div>
+                <div class="invoice-date">Date: ${formatDate(invoice.invoice_date)}</div>
+                <div class="status-badge status-${invoice.status?.toLowerCase().replace(' ', '-') || 'pending'}">
+                  ${invoice.status || 'Pending'}
+                </div>
+              </div>
+            </div>
+
+            <!-- Patient and Doctor Details -->
+            <div class="details-section">
+              <div class="detail-box">
+                <h3>Patient Information</h3>
+                <div class="detail-row">
+                  <span class="detail-label">Name:</span>
+                  <span class="detail-value">${invoice.patients?.name || 'N/A'}</span>
+                </div>
+                <div class="detail-row">
+                  <span class="detail-label">MR Number:</span>
+                  <span class="detail-value">${invoice.patients?.mr_number || 'N/A'}</span>
+                </div>
+                <div class="detail-row">
+                  <span class="detail-label">Phone:</span>
+                  <span class="detail-value">${invoice.patients?.phone || 'N/A'}</span>
+                </div>
+                <div class="detail-row">
+                  <span class="detail-label">Email:</span>
+                  <span class="detail-value">${invoice.patients?.email || 'N/A'}</span>
+                </div>
+                <div class="detail-row">
+                  <span class="detail-label">Address:</span>
+                  <span class="detail-value">${invoice.patients?.address || 'N/A'}</span>
+                </div>
+              </div>
+
+              <div class="detail-box">
+                <h3>Doctor Information</h3>
+                <div class="detail-row">
+                  <span class="detail-label">Name:</span>
+                  <span class="detail-value">${invoice.doctors?.name || 'N/A'}</span>
+                </div>
+                <div class="detail-row">
+                  <span class="detail-label">Specialization:</span>
+                  <span class="detail-value">${invoice.doctors?.specialization || 'N/A'}</span>
+                </div>
+                <div class="detail-row">
+                  <span class="detail-label">License No:</span>
+                  <span class="detail-value">${invoice.doctors?.license_number || 'N/A'}</span>
+                </div>
+                <div class="detail-row">
+                  <span class="detail-label">Phone:</span>
+                  <span class="detail-value">${invoice.doctors?.phone || 'N/A'}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Invoice Items -->
+            <div class="items-section">
+              <div class="items-title">Services & Charges</div>
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width: 10%">#</th>
+                    <th style="width: 45%">Description</th>
+                    <th style="width: 15%">Quantity</th>
+                    <th style="width: 15%">Unit Price</th>
+                    <th style="width: 15%">Amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${invoice.invoice_items?.map((item, index) => `
+                    <tr>
+                      <td>${index + 1}</td>
+                      <td class="item-description">${item.description || 'N/A'}</td>
+                      <td>${item.quantity || 0}</td>
+                      <td>Rs ${parseFloat(item.unit_price || 0).toLocaleString()}</td>
+                      <td><strong>Rs ${parseFloat(item.amount || 0).toLocaleString()}</strong></td>
+                    </tr>
+                  `).join('') || '<tr><td colspan="5" style="text-align: center; padding: 30px; color: #94a3b8;">No items found</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Totals Section -->
+            <div class="totals-section">
+              <div class="totals-box">
+                <div class="total-row subtotal">
+                  <span>Subtotal:</span>
+                  <span>Rs ${parseFloat(invoice.subtotal || 0).toLocaleString()}</span>
+                </div>
+                <div class="total-row">
+                  <span>Tax (${invoice.tax_rate || 0}%):</span>
+                  <span>Rs ${parseFloat(invoice.tax_amount || 0).toLocaleString()}</span>
+                </div>
+                <div class="total-row">
+                  <span>Discount:</span>
+                  <span>- Rs ${parseFloat(invoice.discount || 0).toLocaleString()}</span>
+                </div>
+                <div class="total-row grand-total">
+                  <span>Total Amount:</span>
+                  <span>Rs ${parseFloat(invoice.total || 0).toLocaleString()}</span>
+                </div>
+                <div class="total-row paid">
+                  <span>Paid Amount:</span>
+                  <span>Rs ${parseFloat(invoice.paid_amount || 0).toLocaleString()}</span>
+                </div>
+                <div class="total-row outstanding">
+                  <span>Outstanding:</span>
+                  <span>Rs ${parseFloat(invoice.outstanding || 0).toLocaleString()}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="footer">
+              <div class="footer-notes">
+                <strong>Notes:</strong> ${invoice.notes || 'Thank you for choosing our medical services. Please make payment by the due date.'}<br>
+                <strong>Payment Terms:</strong> Payment is due within 30 days of invoice date.
+              </div>
+              <div class="print-info">
+                Printed on: ${printDate} | This is a computer-generated invoice and does not require a signature.
+              </div>
+            </div>
+          </div>
+        </body>
+        </html>
+      `)
+      printWindow.document.close()
+      printWindow.print()
+    } catch (error) {
+      console.error('Error printing invoice:', error)
+      toast.error('Failed to print invoice. Please try again.')
     }
   }
 
@@ -266,28 +744,28 @@ export default function InvoicesPage() {
                       <td className="px-6 py-4 whitespace-nowrap text-sm">
                         <div className="flex gap-2">
                           <button
-                            onClick={() => window.location.href = `/invoices/${invoice.id}`}
+                            onClick={() => handleViewInvoice(invoice.id)}
                             className="p-1.5 text-blue-600 hover:bg-blue-50 rounded transition-colors"
                             title="View"
                           >
                             <Eye className="w-4 h-4" />
                           </button>
                           <button
-                            onClick={() => window.location.href = `/invoices/${invoice.id}/payment`}
+                            onClick={() => handleAddPayment(invoice.id)}
                             className="p-1.5 text-purple-600 hover:bg-purple-50 rounded transition-colors"
                             title="Add Payment"
                           >
                             <DollarSign className="w-4 h-4" />
                           </button>
                           <button
-                            onClick={() => window.print()}
+                            onClick={() => handlePrint(invoice.id)}
                             className="p-1.5 text-gray-600 hover:bg-gray-50 rounded transition-colors"
                             title="Print"
                           >
                             <Printer className="w-4 h-4" />
                           </button>
                           <button
-                            onClick={() => window.location.href = `/invoices/${invoice.id}/charge`}
+                            onClick={() => handleAddCharge(invoice.id)}
                             className="p-1.5 text-cyan-600 hover:bg-cyan-50 rounded transition-colors"
                             title="Add Charge"
                           >
@@ -297,7 +775,7 @@ export default function InvoicesPage() {
                             onClick={() => handleMarkPaid(invoice.id)}
                             className="p-1.5 text-green-600 hover:bg-green-50 rounded transition-colors"
                             title="Mark Paid"
-                            disabled={invoice.status === 'paid'}
+                            disabled={invoice.status === 'paid' || invoice.status === 'Paid'}
                           >
                             <CheckCircle className="w-4 h-4" />
                           </button>
@@ -330,6 +808,63 @@ export default function InvoicesPage() {
         isOpen={showAddModal}
         onClose={() => setShowAddModal(false)}
         onSuccess={loadInvoices}
+      />
+      <ViewInvoiceModal
+        isOpen={showViewModal}
+        onClose={() => {
+          setShowViewModal(false)
+          setSelectedInvoiceId(null)
+        }}
+        invoiceId={selectedInvoiceId}
+      />
+      <AddPaymentModal
+        isOpen={showPaymentModal}
+        onClose={() => {
+          setShowPaymentModal(false)
+          setSelectedInvoiceId(null)
+        }}
+        onSuccess={loadInvoices}
+        invoiceId={selectedInvoiceId}
+      />
+      <AddChargeModal
+        isOpen={showAddChargeModal}
+        onClose={() => {
+          setShowAddChargeModal(false)
+          setSelectedInvoiceId(null)
+        }}
+        onSuccess={loadInvoices}
+        invoiceId={selectedInvoiceId}
+      />
+
+      {/* Confirm Dialogs */}
+      <ConfirmDialog
+        isOpen={showDeleteConfirm}
+        onClose={() => {
+          setShowDeleteConfirm(false)
+          setInvoiceToDelete(null)
+        }}
+        onConfirm={confirmDelete}
+        title="Delete Invoice"
+        message="Are you sure you want to delete this invoice? This action cannot be undone and will permanently remove all invoice data."
+        confirmText="Delete Invoice"
+        cancelText="Cancel"
+        type="danger"
+        loading={confirmLoading}
+      />
+
+      <ConfirmDialog
+        isOpen={showMarkPaidConfirm}
+        onClose={() => {
+          setShowMarkPaidConfirm(false)
+          setInvoiceToMarkPaid(null)
+        }}
+        onConfirm={confirmMarkPaid}
+        title="Mark as Paid"
+        message="Are you sure you want to mark this invoice as fully paid? The outstanding balance will be set to zero."
+        confirmText="Mark as Paid"
+        cancelText="Cancel"
+        type="success"
+        loading={confirmLoading}
       />
     </div>
   )

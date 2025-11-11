@@ -3,8 +3,10 @@
 import { useState, useEffect } from 'react'
 import { db } from '@/lib/supabase'
 import { ArrowLeft, Save, X } from 'lucide-react'
+import { useToast } from '@/shared/components/ui'
 
 export default function NewAppointmentPage() {
+  const toast = useToast()
   const [loading, setLoading] = useState(false)
   const [patients, setPatients] = useState([])
   const [doctors, setDoctors] = useState([])
@@ -31,7 +33,7 @@ export default function NewAppointmentPage() {
       setDoctors(doctorsData)
     } catch (error) {
       console.error('Error loading data:', error)
-      alert('Failed to load data. Please try again.')
+      toast.error('Failed to load data. Please try again.')
     }
   }
 
@@ -48,7 +50,7 @@ export default function NewAppointmentPage() {
 
     // Basic validation
     if (!formData.patient_id || !formData.doctor_id || !formData.appointment_date || !formData.appointment_time) {
-      alert('Please fill in all required fields')
+      toast.warning('Please fill in all required fields')
       return
     }
 
@@ -67,11 +69,11 @@ export default function NewAppointmentPage() {
       }
 
       await db.appointments.create(appointmentData)
-      alert('Appointment scheduled successfully!')
+      toast.success('Appointment scheduled successfully!')
       window.location.href = '/appointments'
     } catch (error) {
       console.error('Error creating appointment:', error)
-      alert('Failed to schedule appointment. Please try again.')
+      toast.error('Failed to schedule appointment. Please try again.')
     } finally {
       setLoading(false)
     }

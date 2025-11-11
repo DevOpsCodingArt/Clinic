@@ -3,8 +3,11 @@
 import { useEffect, useState } from 'react'
 import { db } from '@/lib/supabase'
 import { Users, Search, Phone, Trash2, Eye } from 'lucide-react'
+import { ViewPatientModal } from '@/features/patients/components'
+import { useToast } from '@/shared/components/ui'
 
 export default function PatientsPage() {
+  const toast = useToast()
   const [patients, setPatients] = useState([])
   const [filteredPatients, setFilteredPatients] = useState([])
   const [stats, setStats] = useState({
@@ -18,6 +21,8 @@ export default function PatientsPage() {
   const [searchMR, setSearchMR] = useState('')
   const [searchPhone, setSearchPhone] = useState('')
   const [genderFilter, setGenderFilter] = useState('All')
+  const [selectedPatient, setSelectedPatient] = useState(null)
+  const [showViewModal, setShowViewModal] = useState(false)
 
   useEffect(() => {
     loadPatients()
@@ -39,7 +44,7 @@ export default function PatientsPage() {
       setStats(statsData)
     } catch (error) {
       console.error('Error loading patients:', error)
-      alert('Failed to load patients. Please try again.')
+      toast.error('Failed to load patients. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -90,6 +95,18 @@ export default function PatientsPage() {
       console.error('Error deleting patient:', error)
       alert('Failed to delete patient. Please try again.')
     }
+  }
+
+  const handleViewPatient = (patient) => {
+    setSelectedPatient(patient)
+    setShowViewModal(true)
+  }
+
+  const handlePatientUpdate = (updatedPatient) => {
+    // Update the patient in the local state
+    setPatients(prev => prev.map(p => p.id === updatedPatient.id ? updatedPatient : p))
+    setSelectedPatient(updatedPatient)
+    loadPatients() // Reload to refresh stats
   }
 
   const genderButtons = ['All', 'Male', 'Female', 'Other']
@@ -247,7 +264,7 @@ export default function PatientsPage() {
                     <td className="px-6 py-4 whitespace-nowrap text-sm">
                       <div className="flex gap-2">
                         <button
-                          onClick={() => window.location.href = `/patients/${patient.id}`}
+                          onClick={() => handleViewPatient(patient)}
                           className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
                           title="View"
                         >
@@ -275,6 +292,14 @@ export default function PatientsPage() {
           </div>
         )}
       </div>
+
+      {/* View Patient Modal */}
+      <ViewPatientModal
+        isOpen={showViewModal}
+        onClose={() => setShowViewModal(false)}
+        patient={selectedPatient}
+        onUpdate={handlePatientUpdate}
+      />
     </div>
   )
 }

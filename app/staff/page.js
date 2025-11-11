@@ -3,11 +3,11 @@
 import { useEffect, useState } from 'react'
 import { db } from '@/lib/supabase'
 import { UserCog, Search, Users, UserCheck, UserX, Briefcase, Plus, Edit, Eye } from 'lucide-react'
-import AddStaffModal from '@/components/AddStaffModal'
-import EditStaffModal from '@/components/EditStaffModal'
-import ViewStaffModal from '@/components/ViewStaffModal'
+import { AddStaffModal, EditStaffModal, ViewStaffModal } from '@/features/staff/components'
+import { useToast } from '@/shared/components/ui'
 
 export default function StaffPage() {
+  const toast = useToast()
   const [staff, setStaff] = useState([])
   const [filteredStaff, setFilteredStaff] = useState([])
   const [stats, setStats] = useState({
@@ -49,7 +49,7 @@ export default function StaffPage() {
       setStats({ total, active, onLeave, roles: uniqueRoles })
     } catch (error) {
       console.error('Error loading staff:', error)
-      alert('Failed to load staff. Please try again.')
+      toast.error('Failed to load staff. Please try again.')
     } finally {
       setLoading(false)
     }

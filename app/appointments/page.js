@@ -2,11 +2,13 @@
 
 import { useEffect, useState } from 'react'
 import { db } from '@/lib/supabase'
-import { Calendar, Search, Plus, X, CheckCircle, XCircle, Clock, UserX } from 'lucide-react'
+import { Calendar, Search, Plus, X, CheckCircle, XCircle, Clock, UserX, Eye, Ban } from 'lucide-react'
 import { format } from 'date-fns'
-import AddAppointmentModal from '@/components/AddAppointmentModal'
+import { AddAppointmentModal, ViewAppointmentModal } from '@/features/appointments/components'
+import { useToast } from '@/shared/components/ui'
 
 export default function AppointmentsPage() {
+  const toast = useToast()
   const [appointments, setAppointments] = useState([])
   const [filteredAppointments, setFilteredAppointments] = useState([])
   const [stats, setStats] = useState({
@@ -23,6 +25,8 @@ export default function AppointmentsPage() {
 
   // Modal states
   const [showAddModal, setShowAddModal] = useState(false)
+  const [showViewModal, setShowViewModal] = useState(false)
+  const [selectedAppointmentId, setSelectedAppointmentId] = useState(null)
 
   useEffect(() => {
     loadAppointments()
@@ -57,7 +61,7 @@ export default function AppointmentsPage() {
       setStats({ total, today: todayAppointments, completed, cancelled })
     } catch (error) {
       console.error('Error loading appointments:', error)
-      alert('Failed to load appointments. Please try again.')
+      toast.error('Failed to load appointments. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -133,15 +137,45 @@ export default function AppointmentsPage() {
   const dateFilterOptions = ['All Dates', 'Today', 'Tomorrow', 'This Week', 'This Month', 'Custom']
   const statusFilterOptions = ['All', 'Scheduled', 'Completed', 'Cancelled', 'No Show']
 
+  const handleViewAppointment = (appointmentId) => {
+    setSelectedAppointmentId(appointmentId)
+    setShowViewModal(true)
+  }
+
+  const handleCancelAppointment = async (appointmentId) => {
+    if (!confirm('Are you sure you want to cancel this appointment?')) {
+      return
+    }
+
+    try {
+      await db.appointments.update(appointmentId, { status: 'Cancelled' })
+      alert('Appointment cancelled successfully')
+      loadAppointments()
+    } catch (error) {
+      console.error('Error cancelling appointment:', error)
+      alert('Failed to cancel appointment. Please try again.')
+    }
+  }
+
+  const handleStatusChange = async (appointmentId, newStatus) => {
+    try {
+      await db.appointments.update(appointmentId, { status: newStatus })
+      loadAppointments()
+    } catch (error) {
+      console.error('Error updating appointment status:', error)
+      alert('Failed to update appointment status. Please try again.')
+    }
+  }
+
   const getStatusBadge = (status) => {
     const statusStyles = {
-      Scheduled: 'bg-blue-100 text-blue-700',
-      Confirmed: 'bg-green-100 text-green-700',
-      Completed: 'bg-emerald-100 text-emerald-700',
-      Cancelled: 'bg-red-100 text-red-700',
-      'No Show': 'bg-orange-100 text-orange-700'
+      Scheduled: 'bg-blue-100 text-blue-800 hover:bg-blue-200',
+      Confirmed: 'bg-green-100 text-green-800 hover:bg-green-200',
+      Completed: 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200',
+      Cancelled: 'bg-red-100 text-red-800 hover:bg-red-200',
+      'No Show': 'bg-orange-100 text-orange-800 hover:bg-orange-200'
     }
-    return statusStyles[status] || 'bg-slate-100 text-slate-700'
+    return statusStyles[status] || 'bg-slate-100 text-slate-800 hover:bg-slate-200'
   }
 
   return (
@@ -325,17 +359,36 @@ export default function AppointmentsPage() {
                       {appointment.reason || 'N/A'}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm">
-                      <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusBadge(appointment.status)}`}>
-                        {appointment.status || 'N/A'}
-                      </span>
+                      <select
+                        value={appointment.status || 'Scheduled'}
+                        onChange={(e) => handleStatusChange(appointment.id, e.target.value)}
+                        className={`px-3 py-1 rounded-lg text-xs font-medium border-0 outline-none cursor-pointer transition-colors ${getStatusBadge(appointment.status)}`}
+                      >
+                        <option value="Scheduled">Scheduled</option>
+                        <option value="Confirmed">Confirmed</option>
+                        <option value="Completed">Completed</option>
+                        <option value="Cancelled">Cancelled</option>
+                        <option value="No Show">No Show</option>
+                      </select>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm">
-                      <button
-                        onClick={() => window.location.href = `/appointments/${appointment.id}`}
-                        className="text-blue-600 hover:text-blue-800 font-medium"
-                      >
-                        View
-                      </button>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => handleViewAppointment(appointment.id)}
+                          className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                          title="View Details"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => handleCancelAppointment(appointment.id)}
+                          className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                          title="Cancel Appointment"
+                          disabled={appointment.status === 'Cancelled' || appointment.status === 'Completed'}
+                        >
+                          <Ban className="w-4 h-4" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -356,6 +409,15 @@ export default function AppointmentsPage() {
         isOpen={showAddModal}
         onClose={() => setShowAddModal(false)}
         onSuccess={loadAppointments}
+      />
+      <ViewAppointmentModal
+        isOpen={showViewModal}
+        onClose={() => {
+          setShowViewModal(false)
+          setSelectedAppointmentId(null)
+        }}
+        appointmentId={selectedAppointmentId}
+        onUpdate={loadAppointments}
       />
     </div>
   )

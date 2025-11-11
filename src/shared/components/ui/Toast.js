@@ -1,0 +1,135 @@
+'use client';
+
+import { createContext, useContext, useState, useCallback } from 'react';
+import { CheckCircle, XCircle, AlertCircle, Info, X } from 'lucide-react';
+
+const ToastContext = createContext();
+
+export const useToast = () => {
+  const context = useContext(ToastContext);
+  if (!context) {
+    throw new Error('useToast must be used within ToastProvider');
+  }
+  return context;
+};
+
+export function ToastProvider({ children }) {
+  const [toasts, setToasts] = useState([]);
+
+  const addToast = useCallback((message, type = 'info', duration = 4000) => {
+    const id = Date.now();
+    setToasts((prev) => [...prev, { id, message, type, duration }]);
+
+    if (duration > 0) {
+      setTimeout(() => {
+        removeToast(id);
+      }, duration);
+    }
+  }, []);
+
+  const removeToast = useCallback((id) => {
+    setToasts((prev) => prev.filter((toast) => toast.id !== id));
+  }, []);
+
+  const success = useCallback((message, duration) => addToast(message, 'success', duration), [addToast]);
+  const error = useCallback((message, duration) => addToast(message, 'error', duration), [addToast]);
+  const warning = useCallback((message, duration) => addToast(message, 'warning', duration), [addToast]);
+  const info = useCallback((message, duration) => addToast(message, 'info', duration), [addToast]);
+
+  return (
+    <ToastContext.Provider value={{ success, error, warning, info }}>
+      {children}
+      <ToastContainer toasts={toasts} removeToast={removeToast} />
+    </ToastContext.Provider>
+  );
+}
+
+function ToastContainer({ toasts, removeToast }) {
+  if (toasts.length === 0) return null;
+
+  return (
+    <div className="fixed top-4 right-4 z-[9999] space-y-2 max-w-md">
+      {toasts.map((toast) => (
+        <Toast key={toast.id} toast={toast} onClose={() => removeToast(toast.id)} />
+      ))}
+    </div>
+  );
+}
+
+function Toast({ toast, onClose }) {
+  const { type, message } = toast;
+
+  const getStyles = () => {
+    switch (type) {
+      case 'success':
+        return {
+          bg: 'bg-gradient-to-r from-green-500 to-emerald-600',
+          icon: <CheckCircle className="w-5 h-5" />,
+        };
+      case 'error':
+        return {
+          bg: 'bg-gradient-to-r from-red-500 to-red-600',
+          icon: <XCircle className="w-5 h-5" />,
+        };
+      case 'warning':
+        return {
+          bg: 'bg-gradient-to-r from-yellow-500 to-orange-600',
+          icon: <AlertCircle className="w-5 h-5" />,
+        };
+      case 'info':
+        return {
+          bg: 'bg-gradient-to-r from-blue-500 to-cyan-600',
+          icon: <Info className="w-5 h-5" />,
+        };
+      default:
+        return {
+          bg: 'bg-gradient-to-r from-slate-500 to-slate-600',
+          icon: <Info className="w-5 h-5" />,
+        };
+    }
+  };
+
+  const styles = getStyles();
+
+  return (
+    <div
+      className={`${styles.bg} text-white rounded-lg shadow-2xl p-4 flex items-start gap-3 min-w-[320px] animate-slide-in-right`}
+      role="alert"
+    >
+      <div className="flex-shrink-0 mt-0.5">{styles.icon}</div>
+      <div className="flex-1 text-sm font-medium leading-relaxed">{message}</div>
+      <button
+        onClick={onClose}
+        className="flex-shrink-0 ml-2 hover:bg-white/20 rounded-lg p-1 transition-colors"
+        aria-label="Close"
+      >
+        <X className="w-4 h-4" />
+      </button>
+    </div>
+  );
+}
+
+// Add animation styles to global CSS or tailwind config
+// For now, using inline style tag
+if (typeof document !== 'undefined') {
+  const style = document.createElement('style');
+  style.textContent = `
+    @keyframes slide-in-right {
+      from {
+        transform: translateX(100%);
+        opacity: 0;
+      }
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+    .animate-slide-in-right {
+      animation: slide-in-right 0.3s ease-out;
+    }
+  `;
+  if (!document.querySelector('style[data-toast-styles]')) {
+    style.setAttribute('data-toast-styles', 'true');
+    document.head.appendChild(style);
+  }
+}

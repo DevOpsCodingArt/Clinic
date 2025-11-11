@@ -1,5 +1,6 @@
 import "./globals.css"
 import { AuthProvider } from '@/lib/AuthContext'
+import { ToastProvider } from '@/shared/components/ui'
 
 export const metadata = {
   title: "Clinical MS - Management System",
@@ -11,7 +12,9 @@ export default function RootLayout({ children }) {
     <html lang="en">
       <body className="antialiased">
         <AuthProvider>
-          {children}
+          <ToastProvider>
+            {children}
+          </ToastProvider>
         </AuthProvider>
       </body>
     </html>

@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from 'react'
 import { db } from '@/lib/supabase'
-import { TrendingUp, FileText, AlertCircle, Users, DollarSign, Briefcase, Star } from 'lucide-react'
+import { TrendingUp, FileText, AlertCircle, Users, DollarSign, Briefcase, Star, Calendar } from 'lucide-react'
 import { PieChart, Pie, Cell, BarChart, Bar, LineChart, Line, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
+import { useToast } from '@/shared/components/ui'
 
 export default function AnalyticsPage() {
+  const toast = useToast()
   const [analytics, setAnalytics] = useState({
     totalRevenue: 0,
     pendingInvoices: 0,
@@ -17,71 +19,113 @@ export default function AnalyticsPage() {
     totalInvoices: 0,
     avgRevenuePerDay: 0,
     activeServices: 0,
+    totalAppointments: 0,
     invoiceDistribution: [],
     topServices: [],
     topPatients: [],
-    revenueGrowth: 0
+    revenueGrowth: 0,
+    monthlyRevenue: []
   })
   const [loading, setLoading] = useState(true)
   const [timePeriod, setTimePeriod] = useState('All Time')
 
   useEffect(() => {
     loadAnalytics()
-  }, [])
+  }, [timePeriod])
 
   const loadAnalytics = async () => {
     try {
       setLoading(true)
 
       // Fetch all data in parallel
-      const [invoicesData, patientsData, servicesData] = await Promise.all([
+      const [invoicesData, patientsData, servicesData, appointmentsData, chargesData] = await Promise.all([
         db.invoices.getAll(),
         db.patients.getAll(),
-        db.services.getAll()
+        db.services.getAll(),
+        db.appointments.getAll(),
+        db.patientCharges.getAll()
       ])
 
-      // Calculate invoice stats
-      const totalRevenue = invoicesData.reduce((sum, inv) => sum + (parseFloat(inv.total_amount) || 0), 0)
-      const pendingInvoices = invoicesData.filter(inv => inv.status === 'pending').length
-      const paidInvoices = invoicesData.filter(inv => inv.status === 'paid').length
-      const overdueAmount = invoicesData
-        .filter(inv => inv.status === 'overdue')
-        .reduce((sum, inv) => sum + (parseFloat(inv.total_amount) - parseFloat(inv.paid_amount || 0)), 0)
+      // Filter data based on time period
+      const now = new Date()
+      let filteredInvoices = invoicesData
+      let filteredCharges = chargesData
+
+      if (timePeriod === 'This Month') {
+        filteredInvoices = invoicesData.filter(inv => {
+          const date = new Date(inv.invoice_date)
+          return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear()
+        })
+        filteredCharges = chargesData.filter(c => {
+          const date = new Date(c.charge_date)
+          return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear()
+        })
+      } else if (timePeriod === 'Last Month') {
+        const lastMonth = new Date()
+        lastMonth.setMonth(lastMonth.getMonth() - 1)
+        filteredInvoices = invoicesData.filter(inv => {
+          const date = new Date(inv.invoice_date)
+          return date.getMonth() === lastMonth.getMonth() && date.getFullYear() === lastMonth.getFullYear()
+        })
+        filteredCharges = chargesData.filter(c => {
+          const date = new Date(c.charge_date)
+          return date.getMonth() === lastMonth.getMonth() && date.getFullYear() === lastMonth.getFullYear()
+        })
+      } else if (timePeriod === 'This Year') {
+        filteredInvoices = invoicesData.filter(inv => {
+          const date = new Date(inv.invoice_date)
+          return date.getFullYear() === now.getFullYear()
+        })
+        filteredCharges = chargesData.filter(c => {
+          const date = new Date(c.charge_date)
+          return date.getFullYear() === now.getFullYear()
+        })
+      }
+
+      // Calculate invoice stats (using correct field names)
+      const totalRevenue = filteredInvoices.reduce((sum, inv) => sum + (parseFloat(inv.total) || 0), 0)
+      const pendingInvoices = filteredInvoices.filter(inv => {
+        const status = (inv.status || '').toLowerCase()
+        return status === 'pending' || status === 'partially paid'
+      }).length
+      const paidInvoices = filteredInvoices.filter(inv => (inv.status || '').toLowerCase() === 'paid').length
+      const overdueInvoices = filteredInvoices.filter(inv => (inv.status || '').toLowerCase() === 'overdue')
+      const overdueAmount = overdueInvoices.reduce((sum, inv) => sum + (parseFloat(inv.outstanding) || 0), 0)
 
       // Invoice distribution for pie chart
       const invoiceDistribution = [
         { name: 'Paid', value: paidInvoices, color: '#10b981' },
         { name: 'Pending', value: pendingInvoices, color: '#f59e0b' },
-        { name: 'Overdue', value: invoicesData.filter(inv => inv.status === 'overdue').length, color: '#ef4444' }
-      ]
+        { name: 'Overdue', value: overdueInvoices.length, color: '#ef4444' }
+      ].filter(item => item.value > 0)
 
       // Patient stats
       const totalPatients = patientsData.length
-      const now = new Date()
       const newPatientsThisMonth = patientsData.filter(p => {
         const created = new Date(p.created_at)
         return created.getMonth() === now.getMonth() && created.getFullYear() === now.getFullYear()
       }).length
 
-      // Calculate average visits (simplified - count invoices per patient)
-      const patientVisits = {}
-      invoicesData.forEach(inv => {
-        const patientId = inv.patient_id
-        patientVisits[patientId] = (patientVisits[patientId] || 0) + 1
+      // Calculate average visits per patient from appointments
+      const patientVisitsFromAppointments = {}
+      appointmentsData.forEach(apt => {
+        const patientId = apt.patient_id
+        patientVisitsFromAppointments[patientId] = (patientVisitsFromAppointments[patientId] || 0) + 1
       })
+
       const avgVisits = totalPatients > 0
-        ? (Object.values(patientVisits).reduce((a, b) => a + b, 0) / totalPatients).toFixed(1)
+        ? (Object.values(patientVisitsFromAppointments).reduce((a, b) => a + b, 0) / totalPatients).toFixed(1)
         : 0
 
-      // Top patients by spending
+      // Top patients by spending (from invoices)
       const patientSpending = {}
-      invoicesData.forEach(inv => {
+      filteredInvoices.forEach(inv => {
         const patientId = inv.patient_id
-        const patientName = inv.patients?.name || 'Unknown'
+        const patientName = inv.patients?.name || 'Unknown Patient'
         if (!patientSpending[patientId]) {
           patientSpending[patientId] = { name: patientName, total: 0, visits: 0 }
         }
-        patientSpending[patientId].total += parseFloat(inv.total_amount) || 0
+        patientSpending[patientId].total += parseFloat(inv.total) || 0
         patientSpending[patientId].visits += 1
       })
 
@@ -89,20 +133,42 @@ export default function AnalyticsPage() {
         .sort((a, b) => b.total - a.total)
         .slice(0, 5)
 
-      // Service stats
-      const activeServices = servicesData.filter(s => s.status === 'active').length
+      // Service stats - Active services count
+      const activeServices = servicesData.filter(s => (s.status || '').toLowerCase() === 'active').length
 
-      // Top services (simplified - show all services with fees)
-      const topServices = servicesData
-        .sort((a, b) => parseFloat(b.fees || 0) - parseFloat(a.fees || 0))
+      // Top services by revenue from patient charges
+      const serviceRevenue = {}
+      filteredCharges.forEach(charge => {
+        const serviceId = charge.service_id
+        if (serviceId) {
+          const service = servicesData.find(s => s.id === serviceId)
+          const serviceName = service?.name || charge.description || 'Unknown Service'
+          if (!serviceRevenue[serviceName]) {
+            serviceRevenue[serviceName] = 0
+          }
+          serviceRevenue[serviceName] += parseFloat(charge.total_amount) || 0
+        }
+      })
+
+      const topServices = Object.entries(serviceRevenue)
+        .map(([name, revenue]) => ({ name, revenue }))
+        .sort((a, b) => b.revenue - a.revenue)
         .slice(0, 5)
-        .map(s => ({
-          name: s.service_name || 'Unknown',
-          revenue: parseFloat(s.fees || 0)
-        }))
+
+      // If no charges data, show top services by fee
+      let finalTopServices = topServices
+      if (topServices.length === 0) {
+        finalTopServices = servicesData
+          .sort((a, b) => parseFloat(b.fee || 0) - parseFloat(a.fee || 0))
+          .slice(0, 5)
+          .map(s => ({
+            name: s.name || 'Unknown',
+            revenue: parseFloat(s.fee || 0)
+          }))
+      }
 
       // Calculate avg revenue per day
-      const oldestInvoice = invoicesData.reduce((oldest, inv) => {
+      const oldestInvoice = filteredInvoices.reduce((oldest, inv) => {
         const date = new Date(inv.invoice_date)
         return !oldest || date < oldest ? date : oldest
       }, null)
@@ -113,7 +179,7 @@ export default function AnalyticsPage() {
 
       const avgRevenuePerDay = Math.round(totalRevenue / daysSinceStart)
 
-      // Calculate revenue growth (simplified - compare last month to this month)
+      // Calculate revenue growth (compare last month to this month)
       const lastMonth = new Date()
       lastMonth.setMonth(lastMonth.getMonth() - 1)
 
@@ -122,18 +188,38 @@ export default function AnalyticsPage() {
           const date = new Date(inv.invoice_date)
           return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear()
         })
-        .reduce((sum, inv) => sum + (parseFloat(inv.total_amount) || 0), 0)
+        .reduce((sum, inv) => sum + (parseFloat(inv.total) || 0), 0)
 
       const lastMonthRevenue = invoicesData
         .filter(inv => {
           const date = new Date(inv.invoice_date)
           return date.getMonth() === lastMonth.getMonth() && date.getFullYear() === lastMonth.getFullYear()
         })
-        .reduce((sum, inv) => sum + (parseFloat(inv.total_amount) || 0), 0)
+        .reduce((sum, inv) => sum + (parseFloat(inv.total) || 0), 0)
 
       const revenueGrowth = lastMonthRevenue > 0
         ? ((thisMonthRevenue - lastMonthRevenue) / lastMonthRevenue * 100).toFixed(1)
         : 0
+
+      // Calculate monthly revenue for last 6 months
+      const monthlyRevenue = []
+      for (let i = 5; i >= 0; i--) {
+        const date = new Date()
+        date.setMonth(date.getMonth() - i)
+        const monthName = date.toLocaleString('default', { month: 'short' })
+
+        const revenue = invoicesData
+          .filter(inv => {
+            const invDate = new Date(inv.invoice_date)
+            return invDate.getMonth() === date.getMonth() && invDate.getFullYear() === date.getFullYear()
+          })
+          .reduce((sum, inv) => sum + (parseFloat(inv.total) || 0), 0)
+
+        monthlyRevenue.push({
+          month: monthName,
+          revenue: Math.round(revenue)
+        })
+      }
 
       setAnalytics({
         totalRevenue,
@@ -143,17 +229,19 @@ export default function AnalyticsPage() {
         totalPatients,
         newPatientsThisMonth,
         avgVisits,
-        totalInvoices: invoicesData.length,
+        totalInvoices: filteredInvoices.length,
         avgRevenuePerDay,
         activeServices,
+        totalAppointments: appointmentsData.length,
         invoiceDistribution,
-        topServices,
+        topServices: finalTopServices,
         topPatients,
-        revenueGrowth
+        revenueGrowth,
+        monthlyRevenue
       })
     } catch (error) {
       console.error('Error loading analytics:', error)
-      alert('Failed to load analytics. Please try again.')
+      toast.error('Failed to load analytics. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -169,16 +257,27 @@ export default function AnalyticsPage() {
           <h1 className="text-3xl font-bold text-slate-900">Analytics Dashboard</h1>
           <p className="text-slate-600 mt-1">Comprehensive insights and statistics</p>
         </div>
-        <select
-          value={timePeriod}
-          onChange={(e) => setTimePeriod(e.target.value)}
-          className="px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition-all"
-        >
-          <option value="All Time">All Time</option>
-          <option value="This Month">This Month</option>
-          <option value="Last Month">Last Month</option>
-          <option value="This Year">This Year</option>
-        </select>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={loadAnalytics}
+            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-lg hover:from-blue-700 hover:to-blue-800 transition-all shadow-md hover:shadow-lg text-sm font-medium"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            Refresh
+          </button>
+          <select
+            value={timePeriod}
+            onChange={(e) => setTimePeriod(e.target.value)}
+            className="px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition-all"
+          >
+            <option value="All Time">All Time</option>
+            <option value="This Month">This Month</option>
+            <option value="Last Month">Last Month</option>
+            <option value="This Year">This Year</option>
+          </select>
+        </div>
       </div>
 
       {/* Top Stats Cards */}
@@ -191,9 +290,9 @@ export default function AnalyticsPage() {
             <div className="text-right">
               <div className="flex items-center gap-1 text-sm">
                 <TrendingUp className="w-4 h-4" />
-                <span>{loading ? '...' : `+${analytics.revenueGrowth}%`}</span>
+                <span>{loading ? '...' : `${analytics.revenueGrowth > 0 ? '+' : ''}${analytics.revenueGrowth}%`}</span>
               </div>
-              <p className="text-white/80 text-xs">from last period</p>
+              <p className="text-white/80 text-xs">from last month</p>
             </div>
           </div>
           <h3 className="text-white/80 text-sm font-medium mb-2">Total Revenue</h3>
@@ -243,7 +342,7 @@ export default function AnalyticsPage() {
             <div className="flex justify-center items-center h-64">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
             </div>
-          ) : (
+          ) : analytics.invoiceDistribution.length > 0 ? (
             <ResponsiveContainer width="100%" height={250}>
               <PieChart>
                 <Pie
@@ -263,6 +362,11 @@ export default function AnalyticsPage() {
                 <Tooltip />
               </PieChart>
             </ResponsiveContainer>
+          ) : (
+            <div className="text-center py-12 text-slate-500">
+              <FileText className="w-12 h-12 mx-auto mb-3 opacity-50" />
+              <p className="text-sm">No invoice data</p>
+            </div>
           )}
         </div>
 
@@ -341,14 +445,14 @@ export default function AnalyticsPage() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between p-4 bg-gradient-to-r from-yellow-50 to-yellow-100 rounded-lg border border-yellow-200">
+              <div className="flex items-center justify-between p-4 bg-gradient-to-r from-orange-50 to-orange-100 rounded-lg border border-orange-200">
                 <div className="flex items-center gap-3">
-                  <div className="bg-yellow-500 p-2 rounded-lg">
-                    <Star className="w-5 h-5 text-white" />
+                  <div className="bg-orange-500 p-2 rounded-lg">
+                    <Calendar className="w-5 h-5 text-white" />
                   </div>
                   <div>
-                    <p className="text-sm text-yellow-600 font-medium">Satisfaction</p>
-                    <p className="text-xl font-bold text-yellow-900">95%</p>
+                    <p className="text-sm text-orange-600 font-medium">Appointments</p>
+                    <p className="text-xl font-bold text-orange-900">{analytics.totalAppointments}</p>
                   </div>
                 </div>
               </div>
@@ -357,11 +461,44 @@ export default function AnalyticsPage() {
         </div>
       </div>
 
+      {/* Monthly Revenue Trend */}
+      <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <h3 className="text-lg font-semibold text-slate-900 mb-4">Revenue Trend (Last 6 Months)</h3>
+        {loading ? (
+          <div className="flex justify-center items-center h-64">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
+          </div>
+        ) : analytics.monthlyRevenue.length > 0 ? (
+          <ResponsiveContainer width="100%" height={300}>
+            <LineChart data={analytics.monthlyRevenue}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+              <XAxis dataKey="month" tick={{ fill: '#64748b', fontSize: 12 }} />
+              <YAxis tick={{ fill: '#64748b', fontSize: 12 }} />
+              <Tooltip
+                contentStyle={{
+                  backgroundColor: '#fff',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '8px',
+                  boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'
+                }}
+                formatter={(value) => [`Rs ${value.toLocaleString()}`, 'Revenue']}
+              />
+              <Line type="monotone" dataKey="revenue" stroke="#3b82f6" strokeWidth={3} dot={{ fill: '#3b82f6', r: 6 }} />
+            </LineChart>
+          </ResponsiveContainer>
+        ) : (
+          <div className="text-center py-12 text-slate-500">
+            <DollarSign className="w-12 h-12 mx-auto mb-3 opacity-50" />
+            <p className="text-sm">No revenue data available</p>
+          </div>
+        )}
+      </div>
+
       {/* Bottom Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Top Services Bar Chart */}
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-          <h3 className="text-lg font-semibold text-slate-900 mb-4">Top Services</h3>
+          <h3 className="text-lg font-semibold text-slate-900 mb-4">Top Services by Revenue</h3>
           {loading ? (
             <div className="flex justify-center items-center h-64">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
@@ -370,7 +507,7 @@ export default function AnalyticsPage() {
             <ResponsiveContainer width="100%" height={300}>
               <BarChart data={analytics.topServices}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="name" tick={{ fill: '#64748b', fontSize: 12 }} />
+                <XAxis dataKey="name" tick={{ fill: '#64748b', fontSize: 12 }} angle={-45} textAnchor="end" height={100} />
                 <YAxis tick={{ fill: '#64748b', fontSize: 12 }} />
                 <Tooltip
                   contentStyle={{
@@ -379,6 +516,7 @@ export default function AnalyticsPage() {
                     borderRadius: '8px',
                     boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'
                   }}
+                  formatter={(value) => [`Rs ${value.toLocaleString()}`, 'Revenue']}
                 />
                 <Bar dataKey="revenue" fill="url(#colorRevenue)" radius={[8, 8, 0, 0]} />
                 <defs>
@@ -431,48 +569,10 @@ export default function AnalyticsPage() {
           ) : (
             <div className="text-center py-12 text-slate-500">
               <Users className="w-12 h-12 mx-auto mb-3 opacity-50" />
-              <p className="text-sm">No patient spending data available</p>
+              <p className="text-sm">No patient data available</p>
             </div>
           )}
         </div>
-      </div>
-
-      {/* Service Revenue Breakdown */}
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-        <h3 className="text-lg font-semibold text-slate-900 mb-4">Service Revenue Breakdown</h3>
-        {loading ? (
-          <div className="flex justify-center items-center h-64">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
-          </div>
-        ) : analytics.topServices.length > 0 ? (
-          <ResponsiveContainer width="100%" height={300}>
-            <AreaChart data={analytics.topServices}>
-              <defs>
-                <linearGradient id="colorArea" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.8}/>
-                  <stop offset="95%" stopColor="#3b82f6" stopOpacity={0.1}/>
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-              <XAxis dataKey="name" tick={{ fill: '#64748b', fontSize: 12 }} />
-              <YAxis tick={{ fill: '#64748b', fontSize: 12 }} />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: '#fff',
-                  border: '1px solid #e2e8f0',
-                  borderRadius: '8px',
-                  boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'
-                }}
-              />
-              <Area type="monotone" dataKey="revenue" stroke="#3b82f6" fillOpacity={1} fill="url(#colorArea)" />
-            </AreaChart>
-          </ResponsiveContainer>
-        ) : (
-          <div className="text-center py-12 text-slate-500">
-            <Briefcase className="w-12 h-12 mx-auto mb-3 opacity-50" />
-            <p className="text-sm">No service revenue data available</p>
-          </div>
-        )}
       </div>
     </div>
   )
