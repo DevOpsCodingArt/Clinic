@@ -43,12 +43,12 @@ export default function PatientsPage() {
   const loadPatients = async () => {
     try {
       setLoading(true)
-      const [patientsData, statsData] = await Promise.all([
-        db.patients.getAll(),
+      const [patientsResult, statsData] = await Promise.all([
+        db.patients.getAll({ page: 1, limit: 500 }),
         db.patients.getStats()
       ])
 
-      setPatients(patientsData)
+      setPatients(patientsResult.data)
       setStats(statsData)
     } catch (error) {
       console.error('Error loading patients:', error)

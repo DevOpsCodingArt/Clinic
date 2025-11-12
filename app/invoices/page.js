@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { db } from '@/lib/supabase'
+import { logger } from '@/lib/logger'
 import { FileText, Search, Eye, DollarSign, Printer, Plus, CheckCircle, Trash2 } from 'lucide-react'
 import { AddInvoiceModal, ViewInvoiceModal, AddPaymentModal, AddChargeModal } from '@/features/invoices/components'
 import { useToast, ConfirmDialog, Pagination } from '@/shared/components/ui'
@@ -48,7 +49,7 @@ export default function InvoicesPage() {
   const loadInvoices = async () => {
     try {
       setLoading(true)
-      const invoicesData = await db.invoices.getAll()
+      const { data: invoicesData } = await db.invoices.getAll({ page: 1, limit: 500 })
 
       setInvoices(invoicesData)
 
@@ -59,7 +60,7 @@ export default function InvoicesPage() {
 
       setStats({ totalRevenue, pending, paid })
     } catch (error) {
-      console.error('Error loading invoices:', error)
+      logger.error('Error loading invoices', error)
       toast.error('Failed to load invoices. Please try again.')
     } finally {
       setLoading(false)
@@ -99,7 +100,7 @@ export default function InvoicesPage() {
       setInvoiceToDelete(null)
       loadInvoices()
     } catch (error) {
-      console.error('Error deleting invoice:', error)
+      logger.error('Error deleting invoice', error)
       toast.error('Failed to delete invoice. Please try again.')
     } finally {
       setConfirmLoading(false)
@@ -125,7 +126,7 @@ export default function InvoicesPage() {
       setInvoiceToMarkPaid(null)
       loadInvoices()
     } catch (error) {
-      console.error('Error updating invoice:', error)
+      logger.error('Error marking invoice as paid', error)
       toast.error('Failed to update invoice. Please try again.')
     } finally {
       setConfirmLoading(false)
@@ -495,14 +496,6 @@ export default function InvoicesPage() {
                   <span class="detail-label">Specialization:</span>
                   <span class="detail-value">${invoice.doctors?.specialization || 'N/A'}</span>
                 </div>
-                <div class="detail-row">
-                  <span class="detail-label">License No:</span>
-                  <span class="detail-value">${invoice.doctors?.license_number || 'N/A'}</span>
-                </div>
-                <div class="detail-row">
-                  <span class="detail-label">Phone:</span>
-                  <span class="detail-value">${invoice.doctors?.phone || 'N/A'}</span>
-                </div>
               </div>
             </div>
 
@@ -580,7 +573,7 @@ export default function InvoicesPage() {
       printWindow.document.close()
       printWindow.print()
     } catch (error) {
-      console.error('Error printing invoice:', error)
+      logger.error('Error printing invoice', error)
       toast.error('Failed to print invoice. Please try again.')
     }
   }
@@ -592,12 +585,14 @@ export default function InvoicesPage() {
   }
 
   const getStatusBadge = (status) => {
+    const statusLower = (status || '').toLowerCase()
     const styles = {
       pending: 'bg-yellow-100 text-yellow-800 border-yellow-200',
+      'partially paid': 'bg-orange-100 text-orange-800 border-orange-200',
       paid: 'bg-green-100 text-green-800 border-green-200',
       overdue: 'bg-red-100 text-red-800 border-red-200'
     }
-    return styles[status] || styles.pending
+    return styles[statusLower] || styles.pending
   }
 
   // Calculate pagination
@@ -753,46 +748,62 @@ export default function InvoicesPage() {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm">
                         <div className="flex gap-2">
+                          {/* View - Always visible */}
                           <button
                             onClick={() => handleViewInvoice(invoice.id)}
                             className="p-1.5 text-blue-600 hover:bg-blue-50 rounded transition-colors"
-                            title="View"
+                            title="View Invoice"
                           >
                             <Eye className="w-4 h-4" />
                           </button>
-                          <button
-                            onClick={() => handleAddPayment(invoice.id)}
-                            className="p-1.5 text-purple-600 hover:bg-purple-50 rounded transition-colors"
-                            title="Add Payment"
-                          >
-                            <DollarSign className="w-4 h-4" />
-                          </button>
+
+                          {/* Add Payment - Only show if not fully paid */}
+                          {(invoice.status?.toLowerCase() !== 'paid') && (
+                            <button
+                              onClick={() => handleAddPayment(invoice.id)}
+                              className="p-1.5 text-purple-600 hover:bg-purple-50 rounded transition-colors"
+                              title="Add Payment"
+                            >
+                              <DollarSign className="w-4 h-4" />
+                            </button>
+                          )}
+
+                          {/* Print - Always visible */}
                           <button
                             onClick={() => handlePrint(invoice.id)}
                             className="p-1.5 text-gray-600 hover:bg-gray-50 rounded transition-colors"
-                            title="Print"
+                            title="Print Invoice"
                           >
                             <Printer className="w-4 h-4" />
                           </button>
-                          <button
-                            onClick={() => handleAddCharge(invoice.id)}
-                            className="p-1.5 text-cyan-600 hover:bg-cyan-50 rounded transition-colors"
-                            title="Add Charge"
-                          >
-                            <Plus className="w-4 h-4" />
-                          </button>
-                          <button
-                            onClick={() => handleMarkPaid(invoice.id)}
-                            className="p-1.5 text-green-600 hover:bg-green-50 rounded transition-colors"
-                            title="Mark Paid"
-                            disabled={invoice.status === 'paid' || invoice.status === 'Paid'}
-                          >
-                            <CheckCircle className="w-4 h-4" />
-                          </button>
+
+                          {/* Add Charge - Only show if not fully paid */}
+                          {(invoice.status?.toLowerCase() !== 'paid') && (
+                            <button
+                              onClick={() => handleAddCharge(invoice.id)}
+                              className="p-1.5 text-cyan-600 hover:bg-cyan-50 rounded transition-colors"
+                              title="Add Charge"
+                            >
+                              <Plus className="w-4 h-4" />
+                            </button>
+                          )}
+
+                          {/* Mark as Paid - Only show if not fully paid */}
+                          {(invoice.status?.toLowerCase() !== 'paid') && (
+                            <button
+                              onClick={() => handleMarkPaid(invoice.id)}
+                              className="p-1.5 text-green-600 hover:bg-green-50 rounded transition-colors"
+                              title="Mark as Paid"
+                            >
+                              <CheckCircle className="w-4 h-4" />
+                            </button>
+                          )}
+
+                          {/* Delete - Always visible */}
                           <button
                             onClick={() => handleDelete(invoice.id)}
                             className="p-1.5 text-red-600 hover:bg-red-50 rounded transition-colors"
-                            title="Delete"
+                            title="Delete Invoice"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>

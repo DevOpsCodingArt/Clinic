@@ -1,174 +1,250 @@
-'use client'
+"use client";
 
-import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
-import { db } from '@/lib/supabase'
-import { UserPlus, Save, RotateCcw, Settings } from 'lucide-react'
-import Link from 'next/link'
-import { useToast, ConfirmDialog } from '@/src/shared/components/ui'
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { db } from "@/lib/supabase";
+import { UserPlus, Save, RotateCcw, Settings } from "lucide-react";
+import Link from "next/link";
+import { useToast, ConfirmDialog } from "@/src/shared/components/ui";
 
 export default function AddDoctorPage() {
-  const router = useRouter()
-  const toast = useToast()
-  const [loading, setLoading] = useState(false)
-  const [formData, setFormData] = useState({})
-  const [fieldConfig, setFieldConfig] = useState([])
-  const [showResetConfirm, setShowResetConfirm] = useState(false)
+  const router = useRouter();
+  const toast = useToast();
+  const [loading, setLoading] = useState(false);
+  const [formData, setFormData] = useState({});
+  const [fieldConfig, setFieldConfig] = useState([]);
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
 
   // Default field configuration
   const defaultFields = [
-    { name: 'name', label: 'Name', type: 'text', enabled: true, required: true, order: 0 },
-    { name: 'email', label: 'Email', type: 'email', enabled: true, required: true, order: 1 },
-    { name: 'phone', label: 'Phone', type: 'tel', enabled: true, required: true, order: 2 },
-    { name: 'specialization', label: 'Specialization', type: 'text', enabled: true, required: true, order: 3 },
-    { name: 'department', label: 'Department', type: 'text', enabled: true, required: false, order: 4 },
-    { name: 'license_number', label: 'License Number', type: 'text', enabled: true, required: false, order: 5 },
-    { name: 'consultation_fee', label: 'Consultation Fee', type: 'number', enabled: true, required: false, order: 6 }
-  ]
+    {
+      name: "name",
+      label: "Name",
+      type: "text",
+      enabled: true,
+      required: true,
+      order: 0,
+    },
+    {
+      name: "email",
+      label: "Email",
+      type: "email",
+      enabled: true,
+      required: true,
+      order: 1,
+    },
+    {
+      name: "phone",
+      label: "Phone",
+      type: "tel",
+      enabled: true,
+      required: true,
+      order: 2,
+    },
+    {
+      name: "specialization",
+      label: "Specialization",
+      type: "text",
+      enabled: true,
+      required: true,
+      order: 3,
+    },
+    {
+      name: "department",
+      label: "Department",
+      type: "text",
+      enabled: true,
+      required: false,
+      order: 4,
+    },
+    {
+      name: "license_number",
+      label: "License Number",
+      type: "text",
+      enabled: true,
+      required: false,
+      order: 5,
+    },
+    {
+      name: "consultation_fee",
+      label: "Consultation Fee",
+      type: "number",
+      enabled: true,
+      required: false,
+      order: 6,
+    },
+  ];
 
   useEffect(() => {
     // Load field configuration from localStorage
-    const savedConfig = localStorage.getItem('doctorFormConfig')
+    const savedConfig = localStorage.getItem("doctorFormConfig");
     if (savedConfig) {
       try {
-        const config = JSON.parse(savedConfig)
+        const config = JSON.parse(savedConfig);
         // Filter only enabled fields and sort by order
         const enabledFields = config
-          .filter(field => field.enabled)
-          .sort((a, b) => a.order - b.order)
-        setFieldConfig(enabledFields)
+          .filter((field) => field.enabled)
+          .sort((a, b) => a.order - b.order);
+        setFieldConfig(enabledFields);
 
         // Initialize form data with empty values for enabled fields
-        const initialData = {}
-        enabledFields.forEach(field => {
+        const initialData = {};
+        enabledFields.forEach((field) => {
           // Set default value for status if it exists
-          if (field.name === 'status') {
-            initialData[field.name] = 'Active'
-          } else if (field.name === 'date_of_joining') {
-            initialData[field.name] = new Date().toISOString().split('T')[0]
+          if (field.name === "status") {
+            initialData[field.name] = "Active";
+          } else if (field.name === "date_of_joining") {
+            initialData[field.name] = new Date().toISOString().split("T")[0];
           } else {
-            initialData[field.name] = ''
+            initialData[field.name] = "";
           }
-        })
-        setFormData(initialData)
+        });
+        setFormData(initialData);
       } catch (error) {
-        console.error('Error loading form config:', error)
-        setFieldConfig(defaultFields)
-        initializeFormData(defaultFields)
+        console.error("Error loading form config:", error);
+        setFieldConfig(defaultFields);
+        initializeFormData(defaultFields);
       }
     } else {
-      setFieldConfig(defaultFields)
-      initializeFormData(defaultFields)
+      setFieldConfig(defaultFields);
+      initializeFormData(defaultFields);
     }
-  }, [])
+  }, []);
 
   const initializeFormData = (fields) => {
-    const initialData = {}
-    fields.forEach(field => {
-      if (field.name === 'status') {
-        initialData[field.name] = 'Active'
-      } else if (field.name === 'date_of_joining') {
-        initialData[field.name] = new Date().toISOString().split('T')[0]
+    const initialData = {};
+    fields.forEach((field) => {
+      if (field.name === "status") {
+        initialData[field.name] = "Active";
+      } else if (field.name === "date_of_joining") {
+        initialData[field.name] = new Date().toISOString().split("T")[0];
       } else {
-        initialData[field.name] = ''
+        initialData[field.name] = "";
       }
-    })
-    setFormData(initialData)
-  }
+    });
+    setFormData(initialData);
+  };
 
   const handleChange = (e) => {
-    const { name, value, type, checked } = e.target
-    setFormData(prev => ({
+    const { name, value, type, checked } = e.target;
+    setFormData((prev) => ({
       ...prev,
-      [name]: type === 'checkbox' ? checked : value
-    }))
-  }
+      [name]: type === "checkbox" ? checked : value,
+    }));
+  };
 
   const validateForm = () => {
     // Check all required fields
     for (const field of fieldConfig) {
       if (field.required && !formData[field.name]?.toString().trim()) {
-        toast.error(`${field.label} is required`)
-        return false
+        toast.error(`${field.label} is required`);
+        return false;
       }
     }
-    return true
-  }
+    return true;
+  };
 
   const handleSubmit = async (e) => {
-    e.preventDefault()
+    e.preventDefault();
+    console.log("handleSubmit called", { time: new Date().toISOString() });
+    console.log("Current formData:", formData);
+    console.log("Current fieldConfig:", fieldConfig);
 
+    // Quick check for required fields to help debugging
+    const missingRequired = fieldConfig
+      .filter((f) => f.required && !formData[f.name]?.toString().trim())
+      .map((f) => ({ name: f.name, label: f.label }));
+
+    if (missingRequired.length) {
+      console.warn(
+        "Missing required fields before validation:",
+        missingRequired
+      );
+    } else {
+      console.log("No missing required fields detected before validation");
+    }
     if (!validateForm()) {
-      return
+      return;
     }
 
     try {
-      setLoading(true)
+      setLoading(true);
 
       // Convert numeric fields
-      const doctorData = { ...formData }
-      if (doctorData.consultation_fee) doctorData.consultation_fee = parseFloat(doctorData.consultation_fee)
-      if (doctorData.experience) doctorData.experience = parseInt(doctorData.experience)
+      console.log("enter");
 
-      await db.doctors.create(doctorData)
+      const doctorData = { ...formData };
+      console.log("first if");
+
+      if (doctorData.consultation_fee)
+        doctorData.consultation_fee = parseFloat(doctorData.consultation_fee);
+      console.log("first if done");
+      if (doctorData.experience)
+        doctorData.experience = parseInt(doctorData.experience);
+      console.log("second if done");
+
+      console.log(doctorData);
+
+      await db.doctors.create(doctorData);
 
       // Show success toast
-      toast.success('Doctor added successfully!')
+      toast.success("Doctor added successfully!");
 
       // Redirect to doctors list
       setTimeout(() => {
-        router.push('/doctors')
-      }, 1000)
+        router.push("/doctors");
+      }, 1000);
     } catch (error) {
-      console.error('Error creating doctor:', error)
-      toast.error('Failed to create doctor. Please try again.')
+      console.error("Error creating doctor:", error);
+      toast.error("Failed to create doctor. Please try again.");
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   const handleReset = () => {
-    setShowResetConfirm(true)
-  }
+    setShowResetConfirm(true);
+  };
 
   const confirmReset = () => {
-    const resetData = {}
-    fieldConfig.forEach(field => {
-      if (field.name === 'status') {
-        resetData[field.name] = 'Active'
-      } else if (field.name === 'date_of_joining') {
-        resetData[field.name] = new Date().toISOString().split('T')[0]
+    const resetData = {};
+    fieldConfig.forEach((field) => {
+      if (field.name === "status") {
+        resetData[field.name] = "Active";
+      } else if (field.name === "date_of_joining") {
+        resetData[field.name] = new Date().toISOString().split("T")[0];
       } else {
-        resetData[field.name] = ''
+        resetData[field.name] = "";
       }
-    })
-    setFormData(resetData)
-    setShowResetConfirm(false)
-    toast.success('Form reset successfully')
-  }
+    });
+    setFormData(resetData);
+    setShowResetConfirm(false);
+    toast.success("Form reset successfully");
+  };
 
   const getFieldOptions = (fieldName) => {
     switch (fieldName) {
-      case 'gender':
-        return ['Male', 'Female', 'Other']
-      case 'blood_group':
-        return ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']
-      case 'status':
-        return ['Active', 'Inactive', 'On Leave']
+      case "gender":
+        return ["Male", "Female", "Other"];
+      case "blood_group":
+        return ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
+      case "status":
+        return ["Active", "Inactive", "On Leave"];
       default:
-        return []
+        return [];
     }
-  }
+  };
 
   const renderField = (field) => {
-    const { name, label, type, required } = field
-    const value = formData[name] || ''
+    const { name, label, type, required } = field;
+    const value = formData[name] || "";
 
-    const inputClasses = "w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none transition-all"
+    const inputClasses =
+      "w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none transition-all";
 
     switch (type) {
-      case 'select':
-        const options = getFieldOptions(name)
+      case "select":
+        const options = getFieldOptions(name);
         return (
           <div key={name}>
             <label className="block text-sm font-medium text-slate-700 mb-2">
@@ -182,14 +258,16 @@ export default function AddDoctorPage() {
               className={inputClasses}
             >
               <option value="">Select {label}</option>
-              {options.map(option => (
-                <option key={option} value={option}>{option}</option>
+              {options.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
               ))}
             </select>
           </div>
-        )
+        );
 
-      case 'textarea':
+      case "textarea":
         return (
           <div key={name} className="md:col-span-2">
             <label className="block text-sm font-medium text-slate-700 mb-2">
@@ -205,9 +283,9 @@ export default function AddDoctorPage() {
               placeholder={`Enter ${label.toLowerCase()}`}
             />
           </div>
-        )
+        );
 
-      case 'checkbox':
+      case "checkbox":
         return (
           <div key={name} className="flex items-center">
             <input
@@ -221,7 +299,7 @@ export default function AddDoctorPage() {
               {label} {required && <span className="text-red-500">*</span>}
             </label>
           </div>
-        )
+        );
 
       default:
         return (
@@ -235,15 +313,15 @@ export default function AddDoctorPage() {
               value={value}
               onChange={handleChange}
               required={required}
-              step={type === 'number' ? '0.1' : undefined}
-              min={type === 'number' ? '0' : undefined}
+              step={type === "number" ? "0.1" : undefined}
+              min={type === "number" ? "0" : undefined}
               className={inputClasses}
               placeholder={`Enter ${label.toLowerCase()}`}
             />
           </div>
-        )
+        );
     }
-  }
+  };
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -278,7 +356,9 @@ export default function AddDoctorPage() {
               <UserPlus className="w-5 h-5 text-white" />
             </div>
             <div>
-              <h2 className="font-semibold text-slate-900">Doctor Information</h2>
+              <h2 className="font-semibold text-slate-900">
+                Doctor Information
+              </h2>
               <p className="text-sm text-slate-600">Enter doctor details</p>
             </div>
           </div>
@@ -286,7 +366,7 @@ export default function AddDoctorPage() {
 
         <form onSubmit={handleSubmit} className="p-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {fieldConfig.map(field => renderField(field))}
+            {fieldConfig.map((field) => renderField(field))}
           </div>
 
           {/* Form Actions */}
@@ -333,5 +413,5 @@ export default function AddDoctorPage() {
         type="warning"
       />
     </div>
-  )
+  );
 }

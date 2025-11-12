@@ -46,37 +46,44 @@ export default function AnalyticsPage() {
         db.patientCharges.getAll()
       ])
 
+      // Ensure all data is an array, default to empty array if not
+      const safeInvoicesData = Array.isArray(invoicesData) ? invoicesData : []
+      const safePatientsData = Array.isArray(patientsData) ? patientsData : []
+      const safeServicesData = Array.isArray(servicesData) ? servicesData : []
+      const safeAppointmentsData = Array.isArray(appointmentsData) ? appointmentsData : []
+      const safeChargesData = Array.isArray(chargesData) ? chargesData : []
+
       // Filter data based on time period
       const now = new Date()
-      let filteredInvoices = invoicesData
-      let filteredCharges = chargesData
+      let filteredInvoices = safeInvoicesData
+      let filteredCharges = safeChargesData
 
       if (timePeriod === 'This Month') {
-        filteredInvoices = invoicesData.filter(inv => {
+        filteredInvoices = safeInvoicesData.filter(inv => {
           const date = new Date(inv.invoice_date)
           return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear()
         })
-        filteredCharges = chargesData.filter(c => {
+        filteredCharges = safeChargesData.filter(c => {
           const date = new Date(c.charge_date)
           return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear()
         })
       } else if (timePeriod === 'Last Month') {
         const lastMonth = new Date()
         lastMonth.setMonth(lastMonth.getMonth() - 1)
-        filteredInvoices = invoicesData.filter(inv => {
+        filteredInvoices = safeInvoicesData.filter(inv => {
           const date = new Date(inv.invoice_date)
           return date.getMonth() === lastMonth.getMonth() && date.getFullYear() === lastMonth.getFullYear()
         })
-        filteredCharges = chargesData.filter(c => {
+        filteredCharges = safeChargesData.filter(c => {
           const date = new Date(c.charge_date)
           return date.getMonth() === lastMonth.getMonth() && date.getFullYear() === lastMonth.getFullYear()
         })
       } else if (timePeriod === 'This Year') {
-        filteredInvoices = invoicesData.filter(inv => {
+        filteredInvoices = safeInvoicesData.filter(inv => {
           const date = new Date(inv.invoice_date)
           return date.getFullYear() === now.getFullYear()
         })
-        filteredCharges = chargesData.filter(c => {
+        filteredCharges = safeChargesData.filter(c => {
           const date = new Date(c.charge_date)
           return date.getFullYear() === now.getFullYear()
         })
@@ -100,15 +107,15 @@ export default function AnalyticsPage() {
       ].filter(item => item.value > 0)
 
       // Patient stats
-      const totalPatients = patientsData.length
-      const newPatientsThisMonth = patientsData.filter(p => {
+      const totalPatients = safePatientsData.length
+      const newPatientsThisMonth = safePatientsData.filter(p => {
         const created = new Date(p.created_at)
         return created.getMonth() === now.getMonth() && created.getFullYear() === now.getFullYear()
       }).length
 
       // Calculate average visits per patient from appointments
       const patientVisitsFromAppointments = {}
-      appointmentsData.forEach(apt => {
+      safeAppointmentsData.forEach(apt => {
         const patientId = apt.patient_id
         patientVisitsFromAppointments[patientId] = (patientVisitsFromAppointments[patientId] || 0) + 1
       })
@@ -134,14 +141,14 @@ export default function AnalyticsPage() {
         .slice(0, 5)
 
       // Service stats - Active services count
-      const activeServices = servicesData.filter(s => (s.status || '').toLowerCase() === 'active').length
+      const activeServices = safeServicesData.filter(s => (s.status || '').toLowerCase() === 'active').length
 
       // Top services by revenue from patient charges
       const serviceRevenue = {}
       filteredCharges.forEach(charge => {
         const serviceId = charge.service_id
         if (serviceId) {
-          const service = servicesData.find(s => s.id === serviceId)
+          const service = safeServicesData.find(s => s.id === serviceId)
           const serviceName = service?.name || charge.description || 'Unknown Service'
           if (!serviceRevenue[serviceName]) {
             serviceRevenue[serviceName] = 0
@@ -158,7 +165,7 @@ export default function AnalyticsPage() {
       // If no charges data, show top services by fee
       let finalTopServices = topServices
       if (topServices.length === 0) {
-        finalTopServices = servicesData
+        finalTopServices = safeServicesData
           .sort((a, b) => parseFloat(b.fee || 0) - parseFloat(a.fee || 0))
           .slice(0, 5)
           .map(s => ({
@@ -183,14 +190,14 @@ export default function AnalyticsPage() {
       const lastMonth = new Date()
       lastMonth.setMonth(lastMonth.getMonth() - 1)
 
-      const thisMonthRevenue = invoicesData
+      const thisMonthRevenue = safeInvoicesData
         .filter(inv => {
           const date = new Date(inv.invoice_date)
           return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear()
         })
         .reduce((sum, inv) => sum + (parseFloat(inv.total) || 0), 0)
 
-      const lastMonthRevenue = invoicesData
+      const lastMonthRevenue = safeInvoicesData
         .filter(inv => {
           const date = new Date(inv.invoice_date)
           return date.getMonth() === lastMonth.getMonth() && date.getFullYear() === lastMonth.getFullYear()
@@ -208,7 +215,7 @@ export default function AnalyticsPage() {
         date.setMonth(date.getMonth() - i)
         const monthName = date.toLocaleString('default', { month: 'short' })
 
-        const revenue = invoicesData
+        const revenue = safeInvoicesData
           .filter(inv => {
             const invDate = new Date(inv.invoice_date)
             return invDate.getMonth() === date.getMonth() && invDate.getFullYear() === date.getFullYear()
@@ -232,7 +239,7 @@ export default function AnalyticsPage() {
         totalInvoices: filteredInvoices.length,
         avgRevenuePerDay,
         activeServices,
-        totalAppointments: appointmentsData.length,
+        totalAppointments: safeAppointmentsData.length,
         invoiceDistribution,
         topServices: finalTopServices,
         topPatients,

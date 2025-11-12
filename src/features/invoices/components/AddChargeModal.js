@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Modal, useToast } from '@/shared/components/ui';
 import { db, supabase } from '@/lib/supabase';
+import { logger } from '@/lib/logger';
 import { Plus, Save } from 'lucide-react';
 
 export default function AddChargeModal({ isOpen, onClose, onSuccess, invoiceId }) {
@@ -41,15 +42,18 @@ export default function AddChargeModal({ isOpen, onClose, onSuccess, invoiceId }
   const loadData = async () => {
     try {
       setLoadingData(true);
-      const [invoiceData, servicesData] = await Promise.all([
+      const [invoiceData, servicesResponse] = await Promise.all([
         db.invoices.getById(invoiceId),
         db.services.getAll()
       ]);
       setInvoice(invoiceData);
-      setServices(servicesData);
+      // Extract data array from services response
+      const servicesData = servicesResponse?.data || [];
+      setServices(Array.isArray(servicesData) ? servicesData : []);
     } catch (err) {
-      console.error('Error loading data:', err);
+      logger.error('Error loading data in add charge modal', err);
       setError('Failed to load data');
+      setServices([]); // Set empty array on error
     } finally {
       setLoadingData(false);
     }
@@ -153,7 +157,7 @@ export default function AddChargeModal({ isOpen, onClose, onSuccess, invoiceId }
       if (onSuccess) onSuccess();
       onClose();
     } catch (err) {
-      console.error('Error adding charge:', err);
+      logger.error('Error adding charge to invoice', err);
       toast.error('Failed to add charge. Please try again.');
       setError('Failed to add charge. Please try again.');
     } finally {

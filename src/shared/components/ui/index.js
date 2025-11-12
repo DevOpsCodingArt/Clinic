@@ -6,3 +6,5 @@ export { default as SearchableSelect } from './SearchableSelect';
 export { ToastProvider, useToast } from './Toast';
 export { default as ConfirmDialog } from './ConfirmDialog';
 export { default as Pagination } from './Pagination';
+export { default as DateRangePicker } from './DateRangePicker';
+export { default as CalendarView } from './CalendarView';

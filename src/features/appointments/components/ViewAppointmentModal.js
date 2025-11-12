@@ -1,22 +1,24 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Modal } from '@/shared/components/ui';
+import { Modal, useToast } from '@/shared/components/ui';
 import { SearchableSelect } from '@/shared/components/ui';
 import { db } from '@/lib/supabase';
 import {
   Calendar, User, Stethoscope, FileText, DollarSign,
-  CreditCard, Edit, Save, X
+  CreditCard, Edit, Save, X, AlertCircle
 } from 'lucide-react';
 import { format } from 'date-fns';
 
 export default function ViewAppointmentModal({ isOpen, onClose, appointmentId, onUpdate }) {
+  const toast = useToast();
   const [loading, setLoading] = useState(false);
   const [appointment, setAppointment] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
   const [patients, setPatients] = useState([]);
   const [doctors, setDoctors] = useState([]);
   const [error, setError] = useState('');
+  const [appointmentGapMinutes, setAppointmentGapMinutes] = useState(15); // Default 15 minutes
 
   const [formData, setFormData] = useState({
     patient_id: '',
@@ -34,6 +36,7 @@ export default function ViewAppointmentModal({ isOpen, onClose, appointmentId, o
     if (isOpen && appointmentId) {
       loadAppointmentData();
       loadDropdownData();
+      loadSettings();
     } else if (!isOpen) {
       setTimeout(() => {
         setAppointment(null);
@@ -43,10 +46,20 @@ export default function ViewAppointmentModal({ isOpen, onClose, appointmentId, o
     }
   }, [isOpen, appointmentId]);
 
+  const loadSettings = async () => {
+    try {
+      const gapMinutes = await db.settings.getValue('appointments', 'appointment_gap_minutes', 15);
+      setAppointmentGapMinutes(gapMinutes);
+    } catch (err) {
+      console.error('Error loading settings:', err);
+      setAppointmentGapMinutes(15); // Fallback to default
+    }
+  };
+
   const loadAppointmentData = async () => {
     try {
       setLoading(true);
-      const appointmentsData = await db.appointments.getAll();
+      const { data: appointmentsData } = await db.appointments.getAll({ page: 1, limit: 1000 });
       const data = appointmentsData.find(a => a.id === appointmentId);
       setAppointment(data);
 
@@ -72,12 +85,12 @@ export default function ViewAppointmentModal({ isOpen, onClose, appointmentId, o
 
   const loadDropdownData = async () => {
     try {
-      const [patientsData, doctorsData] = await Promise.all([
-        db.patients.getAll(),
-        db.doctors.getAll()
+      const [patientsResult, doctorsResult] = await Promise.all([
+        db.patients.getAll({ page: 1, limit: 500 }),
+        db.doctors.getAll({ page: 1, limit: 500 })
       ]);
-      setPatients(patientsData);
-      setDoctors(doctorsData);
+      setPatients(patientsResult.data);
+      setDoctors(doctorsResult.data);
     } catch (err) {
       console.error('Error loading dropdown data:', err);
     }
@@ -136,10 +149,65 @@ export default function ViewAppointmentModal({ isOpen, onClose, appointmentId, o
     setError('');
   };
 
+  const checkTimeConflict = async (appointmentDateTime, doctorId, currentAppointmentId) => {
+    try {
+      // Get all appointments for the selected doctor
+      const { data: allAppointments } = await db.appointments.getAll({ page: 1, limit: 1000 });
+      const doctorAppointments = allAppointments.filter(
+        apt => apt.doctor_id === doctorId &&
+               apt.status !== 'Cancelled' &&
+               apt.id !== currentAppointmentId // Exclude current appointment from conflict check
+      );
+
+      const newAppointmentTime = new Date(appointmentDateTime);
+      const newAppointmentTimeMs = newAppointmentTime.getTime();
+
+      // Check for conflicts using dynamic gap setting
+      const BUFFER_MS = appointmentGapMinutes * 60 * 1000; // Use dynamic gap setting
+
+      for (const appointment of doctorAppointments) {
+        const existingTime = new Date(appointment.appointment_date);
+        const existingTimeMs = existingTime.getTime();
+
+        // Check if appointments are within the specified gap of each other
+        const timeDiff = Math.abs(newAppointmentTimeMs - existingTimeMs);
+
+        if (timeDiff < BUFFER_MS) {
+          const existingTimeFormatted = new Date(appointment.appointment_date).toLocaleString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit',
+            hour12: true
+          });
+
+          return {
+            hasConflict: true,
+            message: `Time conflict! ${doctors.find(d => d.id === doctorId)?.name || 'This doctor'} already has an appointment with ${appointment.patients?.name || 'another patient'} at ${existingTimeFormatted}. Please schedule at least ${appointmentGapMinutes} minutes apart.`
+          };
+        }
+      }
+
+      return { hasConflict: false };
+    } catch (error) {
+      console.error('Error checking time conflict:', error);
+      return { hasConflict: false }; // Allow update if check fails
+    }
+  };
+
   const handleSave = async () => {
     try {
       setLoading(true);
       setError('');
+
+      // Check for time conflicts when updating appointment time or doctor
+      const conflictCheck = await checkTimeConflict(formData.appointment_date, formData.doctor_id, appointmentId);
+      if (conflictCheck.hasConflict) {
+        toast.error(conflictCheck.message);
+        setLoading(false);
+        return;
+      }
 
       await db.appointments.update(appointmentId, formData);
 
@@ -413,7 +481,6 @@ export default function ViewAppointmentModal({ isOpen, onClose, appointmentId, o
                   disabled={loading}
                 >
                   <option value="Scheduled">Scheduled</option>
-                  <option value="Confirmed">Confirmed</option>
                   <option value="Completed">Completed</option>
                   <option value="Cancelled">Cancelled</option>
                   <option value="No Show">No Show</option>

@@ -155,37 +155,40 @@ export default function LoginPage() {
               </button>
             </form>
 
-            {/* Divider */}
-            <div className="relative my-6">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-slate-200"></div>
-              </div>
-              <div className="relative flex justify-center text-sm">
-                <span className="px-4 bg-white text-slate-500 font-medium">Demo Credentials</span>
-              </div>
-            </div>
-
-            {/* Demo Credentials */}
-            <div className="bg-gradient-to-r from-blue-50 to-purple-50 rounded-lg p-4 border border-blue-200">
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-500 rounded-lg flex items-center justify-center flex-shrink-0">
-                  <User className="w-5 h-5 text-white" />
+            {/* Demo Credentials - Only show in development */}
+            {process.env.NODE_ENV === 'development' && (
+              <>
+                <div className="relative my-6">
+                  <div className="absolute inset-0 flex items-center">
+                    <div className="w-full border-t border-slate-200"></div>
+                  </div>
+                  <div className="relative flex justify-center text-sm">
+                    <span className="px-4 bg-white text-slate-500 font-medium">Demo Credentials</span>
+                  </div>
                 </div>
-                <div className="flex-1">
-                  <p className="text-sm font-semibold text-slate-700 mb-2">Use these credentials to login:</p>
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between bg-white rounded px-3 py-2 border border-slate-200">
-                      <span className="text-xs text-slate-500 font-medium">Email:</span>
-                      <code className="text-sm text-blue-600 font-mono">admin@clinic.com</code>
+
+                <div className="bg-gradient-to-r from-blue-50 to-purple-50 rounded-lg p-4 border border-blue-200">
+                  <div className="flex items-start gap-3">
+                    <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-500 rounded-lg flex items-center justify-center flex-shrink-0">
+                      <User className="w-5 h-5 text-white" />
                     </div>
-                    <div className="flex items-center justify-between bg-white rounded px-3 py-2 border border-slate-200">
-                      <span className="text-xs text-slate-500 font-medium">Password:</span>
-                      <code className="text-sm text-purple-600 font-mono">admin123</code>
+                    <div className="flex-1">
+                      <p className="text-sm font-semibold text-slate-700 mb-2">Development Mode - Demo Credentials:</p>
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between bg-white rounded px-3 py-2 border border-slate-200">
+                          <span className="text-xs text-slate-500 font-medium">Email:</span>
+                          <code className="text-sm text-blue-600 font-mono">admin@clinic.com</code>
+                        </div>
+                        <div className="flex items-center justify-between bg-white rounded px-3 py-2 border border-slate-200">
+                          <span className="text-xs text-slate-500 font-medium">Password:</span>
+                          <code className="text-sm text-purple-600 font-mono">admin123</code>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
-            </div>
+              </>
+            )}
           </div>
         </div>
 

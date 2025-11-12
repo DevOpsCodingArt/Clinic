@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Modal, useToast } from '@/shared/components/ui';
 import { db } from '@/lib/supabase';
+import { logger } from '@/lib/logger';
 import { DollarSign, Save } from 'lucide-react';
 
 export default function AddPaymentModal({ isOpen, onClose, onSuccess, invoiceId }) {
@@ -46,7 +47,7 @@ export default function AddPaymentModal({ isOpen, onClose, onSuccess, invoiceId 
         payment_amount: outstanding > 0 ? outstanding : ''
       }));
     } catch (err) {
-      console.error('Error loading invoice:', err);
+      logger.error('Error loading invoice in payment modal', err);
       setError('Failed to load invoice data');
     } finally {
       setLoadingData(false);
@@ -110,7 +111,7 @@ export default function AddPaymentModal({ isOpen, onClose, onSuccess, invoiceId 
       if (onSuccess) onSuccess();
       onClose();
     } catch (err) {
-      console.error('Error adding payment:', err);
+      logger.error('Error adding payment to invoice', err);
       toast.error('Failed to add payment. Please try again.');
       setError('Failed to add payment. Please try again.');
     } finally {

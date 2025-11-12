@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react';
 import { Modal } from '@/shared/components/ui';
 import { db } from '@/lib/supabase';
-import { FileText, User, Stethoscope, Calendar, CreditCard, Package, DollarSign } from 'lucide-react';
+import { FileText, User, Calendar, CreditCard, Package, DollarSign, Stethoscope } from 'lucide-react';
+import { logger } from '@/lib/logger';
 
 export default function ViewInvoiceModal({ isOpen, onClose, invoiceId }) {
   const [loading, setLoading] = useState(false);
@@ -25,7 +26,7 @@ export default function ViewInvoiceModal({ isOpen, onClose, invoiceId }) {
       const invoiceData = await db.invoices.getById(invoiceId);
       setInvoice(invoiceData);
     } catch (err) {
-      console.error('Error loading invoice:', err);
+      logger.error('Error loading invoice in view modal', err);
     } finally {
       setLoading(false);
     }
@@ -108,13 +109,19 @@ export default function ViewInvoiceModal({ isOpen, onClose, invoiceId }) {
                   <span className="text-slate-600">Email:</span>
                   <span className="font-medium text-slate-900 truncate">{invoice.patients?.email || 'N/A'}</span>
                 </div>
+                {invoice.patients?.address && (
+                  <div className="pt-2 border-t border-slate-200">
+                    <span className="text-slate-600 text-xs">Address:</span>
+                    <p className="font-medium text-slate-900 text-xs mt-1">{invoice.patients.address}</p>
+                  </div>
+                )}
               </div>
             </div>
 
             {/* Doctor Info */}
             <div className="bg-white border border-slate-200 rounded-lg p-4">
               <div className="flex items-center gap-2 mb-3">
-                <Stethoscope className="w-5 h-5 text-green-600" />
+                <Stethoscope className="w-5 h-5 text-purple-600" />
                 <h3 className="font-semibold text-slate-900">Doctor Information</h3>
               </div>
               <div className="space-y-2 text-sm">
@@ -125,14 +132,6 @@ export default function ViewInvoiceModal({ isOpen, onClose, invoiceId }) {
                 <div className="flex justify-between">
                   <span className="text-slate-600">Specialization:</span>
                   <span className="font-medium text-slate-900">{invoice.doctors?.specialization || 'N/A'}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-600">Phone:</span>
-                  <span className="font-medium text-slate-900">{invoice.doctors?.phone || 'N/A'}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-600">License:</span>
-                  <span className="font-medium text-slate-900">{invoice.doctors?.license_number || 'N/A'}</span>
                 </div>
               </div>
             </div>

@@ -1,46 +1,47 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import { Modal } from '@/shared/components/ui';
-import { SearchableSelect } from '@/shared/components/ui';
-import { db } from '@/lib/supabase';
-import { Plus, Trash2, FileText } from 'lucide-react';
+import { useState, useEffect } from "react";
+import { Modal } from "@/shared/components/ui";
+import { SearchableSelect } from "@/shared/components/ui";
+import { db } from "@/lib/supabase";
+import { Plus, Trash2, FileText } from "lucide-react";
 
 export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
   // Form state
   const [formData, setFormData] = useState({
-    patientId: '',
-    invoiceNumber: '',
-    invoiceDate: new Date().toISOString().split('T')[0],
-    dueDate: '',
+    appointmentId: "",
+    invoiceNumber: "",
+    invoiceDate: new Date().toISOString().split("T")[0],
+    dueDate: "",
     taxRate: 0,
     discount: 0,
     paidAmount: 0,
-    paymentMethod: 'Cash',
-    notes: ''
+    paymentMethod: "Cash",
+    notes: "",
   });
 
   // Line items state
   const [lineItems, setLineItems] = useState([
-    { serviceId: '', description: '', quantity: 1, unitPrice: 0, amount: 0 }
+    { serviceId: "", description: "", quantity: 1, unitPrice: 0, amount: 0 },
   ]);
 
   // Dropdown data
-  const [patients, setPatients] = useState([]);
+  const [appointments, setAppointments] = useState([]);
   const [services, setServices] = useState([]);
+  const [selectedAppointment, setSelectedAppointment] = useState(null);
 
   // UI state
   const [loading, setLoading] = useState(false);
   const [loadingData, setLoadingData] = useState(true);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
   // Calculations
   const [calculations, setCalculations] = useState({
     subtotal: 0,
     taxAmount: 0,
     total: 0,
-    outstanding: 0
+    outstanding: 0,
   });
 
   // Load patients and services when modal opens
@@ -62,15 +63,22 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
   const loadInitialData = async () => {
     try {
       setLoadingData(true);
-      const [patientsData, servicesData] = await Promise.all([
-        db.patients.getAll(),
-        db.services.getAll({ status: 'Active' })
+      const [appointmentsResponse, servicesResponse] = await Promise.all([
+        db.appointments.getAll(),
+        db.services.getAll({ status: "Active" }),
       ]);
-      setPatients(patientsData);
-      setServices(servicesData);
+      // Extract data array from responses (getAll returns {data, count, page...})
+      const appointmentsData = appointmentsResponse?.data || [];
+      const servicesData = servicesResponse?.data || [];
+      // Ensure data is always an array
+      setAppointments(Array.isArray(appointmentsData) ? appointmentsData : []);
+      setServices(Array.isArray(servicesData) ? servicesData : []);
     } catch (error) {
-      console.error('Error loading data:', error);
-      setError('Failed to load patients and services');
+      console.error("Error loading data:", error);
+      setError("Failed to load appointments and services");
+      // Set empty arrays on error
+      setAppointments([]);
+      setServices([]);
     } finally {
       setLoadingData(false);
     }
@@ -79,16 +87,19 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
   const generateInvoiceNumber = () => {
     const date = new Date();
     const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
     const random = Math.floor(1000 + Math.random() * 9000);
     const invoiceNumber = `INV-${year}${month}${day}-${random}`;
-    setFormData(prev => ({ ...prev, invoiceNumber }));
+    setFormData((prev) => ({ ...prev, invoiceNumber }));
   };
 
   const calculateTotals = () => {
     // Calculate subtotal from line items
-    const subtotal = lineItems.reduce((sum, item) => sum + (parseFloat(item.amount) || 0), 0);
+    const subtotal = lineItems.reduce(
+      (sum, item) => sum + (parseFloat(item.amount) || 0),
+      0
+    );
 
     // Calculate tax
     const taxRate = parseFloat(formData.taxRate) || 0;
@@ -106,41 +117,113 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
       subtotal,
       taxAmount,
       total,
-      outstanding
+      outstanding,
     });
   };
 
   const handleFormChange = async (field, value) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
+    setFormData((prev) => ({ ...prev, [field]: value }));
 
-    // When patient is selected, auto-fetch unpaid dues
-    if (field === 'patientId' && value) {
-      await fetchUnpaidDues(value);
-    }
-  };
+    // When appointment is selected, load appointment details and charges
+    if (field === "appointmentId" && value) {
+      const appointment = appointments.find((apt) => apt.id === value);
+      setSelectedAppointment(appointment);
 
-  const fetchUnpaidDues = async (patientId) => {
-    try {
-      setLoadingData(true);
-      const unpaidDues = await db.invoices.getUnpaidDuesByPatient(patientId);
+      try {
+        // Fetch unpaid charges for this appointment
+        const allCharges = await db.patientCharges.getAll({
+          patient_id: appointment?.patient_id,
+        });
 
-      // If there are unpaid dues, populate line items
-      if (unpaidDues.lineItems && unpaidDues.lineItems.length > 0) {
-        setLineItems(unpaidDues.lineItems);
+        console.log("All charges for patient:", allCharges);
+        console.log("Selected appointment ID:", value);
 
-        // Show success message
-        setSuccess(`Found ${unpaidDues.lineItems.length} unpaid item(s) totaling PKR ${unpaidDues.totalOutstanding.toFixed(2)}`);
-        setTimeout(() => setSuccess(''), 5000);
-      } else {
-        // No unpaid dues, reset to one empty line item
-        setLineItems([{ serviceId: '', description: '', quantity: 1, unitPrice: 0, amount: 0 }]);
+        // Filter charges for this specific appointment that are unpaid
+        const appointmentCharges = (allCharges || []).filter(
+          (charge) =>
+            charge.appointment_id === value && charge.outstanding_amount > 0
+        );
+
+        console.log("Filtered appointment charges:", appointmentCharges);
+
+        const lineItemsArray = [];
+
+        // Add unpaid charges from this appointment
+        appointmentCharges.forEach((charge) => {
+          lineItemsArray.push({
+            charge_id: charge.id, // Track the charge ID for later updates
+            serviceId: charge.service_id || "",
+            description: charge.description || "Service",
+            quantity: charge.quantity || 1,
+            unitPrice: charge.unit_price || 0,
+            amount: charge.outstanding_amount || 0,
+          });
+        });
+
+        // Always add consultation fee (show full amount, not just outstanding)
+        const consultationFee = appointment?.consultation_fee || 0;
+        const appointmentPaid = appointment?.paid_amount || 0;
+        const consultationOutstanding = consultationFee - appointmentPaid;
+
+        console.log("Consultation fee:", consultationFee, "Paid:", appointmentPaid, "Outstanding:", consultationOutstanding);
+
+        // Add consultation fee as line item (full amount)
+        if (consultationFee > 0) {
+          const consultationService = services.find(
+            (s) =>
+              s.service_type === "Consultation" ||
+              s.name?.toLowerCase().includes("consultation")
+          );
+
+          lineItemsArray.push({
+            appointment_id: appointment.id, // Track for updating appointment later
+            serviceId: consultationService?.id || "",
+            description: `Consultation Fee - ${appointment.doctors?.name || "Doctor"}`,
+            quantity: 1,
+            unitPrice: consultationFee, // Show FULL fee, not outstanding
+            amount: consultationFee, // Show FULL amount
+            alreadyPaid: appointmentPaid, // Track what's already been paid
+          });
+        }
+
+        console.log("Final line items array:", lineItemsArray);
+
+        // Set the paid amount to what has already been paid for this appointment
+        setFormData((prev) => ({
+          ...prev,
+          paidAmount: appointmentPaid
+        }));
+
+        if (lineItemsArray.length > 0) {
+          setLineItems(lineItemsArray);
+        } else {
+          // Reset to empty line item
+          setLineItems([{ serviceId: "", description: "", quantity: 1, unitPrice: 0, amount: 0 }]);
+        }
+      } catch (error) {
+        console.error("Error loading appointment charges:", error);
+        // Fallback to just consultation fee
+        const consultationFee = appointment?.consultation_fee || 0;
+        if (consultationFee > 0) {
+          const consultationService = services.find(
+            (s) =>
+              s.service_type === "Consultation" ||
+              s.name?.toLowerCase().includes("consultation")
+          );
+
+          setLineItems([
+            {
+              serviceId: consultationService?.id || "",
+              description: `Consultation with ${
+                appointment.doctors?.name || "Doctor"
+              }`,
+              quantity: 1,
+              unitPrice: consultationFee,
+              amount: consultationFee,
+            },
+          ]);
+        }
       }
-    } catch (error) {
-      console.error('Error fetching unpaid dues:', error);
-      setError('Failed to fetch unpaid dues');
-      setTimeout(() => setError(''), 5000);
-    } finally {
-      setLoadingData(false);
     }
   };
 
@@ -149,15 +232,15 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
     updatedItems[index][field] = value;
 
     // Auto-calculate amount when quantity or unit price changes
-    if (field === 'quantity' || field === 'unitPrice') {
+    if (field === "quantity" || field === "unitPrice") {
       const quantity = parseFloat(updatedItems[index].quantity) || 0;
       const unitPrice = parseFloat(updatedItems[index].unitPrice) || 0;
       updatedItems[index].amount = quantity * unitPrice;
     }
 
     // Auto-fill description and price when service is selected
-    if (field === 'serviceId' && value) {
-      const service = services.find(s => s.id === value);
+    if (field === "serviceId" && value) {
+      const service = services.find((s) => s.id === value);
       if (service) {
         updatedItems[index].description = service.name;
         updatedItems[index].unitPrice = service.fee;
@@ -169,7 +252,10 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
   };
 
   const addLineItem = () => {
-    setLineItems([...lineItems, { serviceId: '', description: '', quantity: 1, unitPrice: 0, amount: 0 }]);
+    setLineItems([
+      ...lineItems,
+      { serviceId: "", description: "", quantity: 1, unitPrice: 0, amount: 0 },
+    ]);
   };
 
   const removeLineItem = (index) => {
@@ -183,26 +269,26 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
     const total = calculations.total;
     const paid = parseFloat(formData.paidAmount) || 0;
 
-    if (paid === 0) return 'Pending';
-    if (paid >= total) return 'Paid';
-    return 'Partially Paid';
+    if (paid === 0) return "Pending";
+    if (paid >= total) return "Paid";
+    return "Partially Paid";
   };
 
   const validateForm = () => {
-    if (!formData.patientId) {
-      setError('Please select a patient');
+    if (!formData.appointmentId) {
+      setError("Please select an appointment");
       return false;
     }
 
     if (!formData.dueDate) {
-      setError('Please select a due date');
+      setError("Please select a due date");
       return false;
     }
 
     // Check if at least one line item has a description
-    const hasValidItem = lineItems.some(item => item.description.trim());
+    const hasValidItem = lineItems.some((item) => item.description.trim());
     if (!hasValidItem) {
-      setError('Please add at least one line item with a description');
+      setError("Please add at least one line item with a description");
       return false;
     }
 
@@ -211,8 +297,8 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
-    setSuccess('');
+    setError("");
+    setSuccess("");
 
     if (!validateForm()) {
       return;
@@ -221,10 +307,21 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
     try {
       setLoading(true);
 
+      // Get patient_id and doctor_id from selected appointment
+      const patient_id = selectedAppointment?.patient_id;
+      const doctor_id = selectedAppointment?.doctor_id;
+
+      if (!patient_id) {
+        setError("Invalid appointment: missing patient information");
+        setLoading(false);
+        return;
+      }
+
       // Prepare invoice data
       const invoiceData = {
         invoice_number: formData.invoiceNumber,
-        patient_id: formData.patientId,
+        patient_id: patient_id,
+        doctor_id: doctor_id,
         invoice_date: formData.invoiceDate,
         due_date: formData.dueDate,
         subtotal: calculations.subtotal,
@@ -236,50 +333,50 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
         outstanding: calculations.outstanding,
         status: determineStatus(),
         payment_method: formData.paymentMethod,
-        notes: formData.notes
+        notes: formData.notes,
       };
 
       // Prepare line items (filter out empty ones)
       const validLineItems = lineItems
-        .filter(item => item.description.trim())
-        .map(item => ({
+        .filter((item) => item.description.trim())
+        .map((item) => ({
           service_id: item.serviceId || null,
           charge_id: item.charge_id || null,
           appointment_id: item.appointment_id || null,
           description: item.description,
           quantity: parseInt(item.quantity) || 1,
           unit_price: parseFloat(item.unitPrice) || 0,
-          amount: parseFloat(item.amount) || 0
+          amount: parseFloat(item.amount) || 0,
         }));
 
       // Create invoice with items
       await db.invoices.create(invoiceData, validLineItems);
 
       // Update payment status for linked appointments and charges
-      for (const item of lineItems.filter(item => item.description.trim())) {
+      for (const item of lineItems.filter((item) => item.description.trim())) {
         // Update appointment payment status if applicable
         if (item.appointment_id) {
           await db.appointments.update(item.appointment_id, {
-            payment_status: 'Paid',
+            payment_status: "Paid",
             paid_amount: parseFloat(item.unitPrice) || 0,
             payment_method: formData.paymentMethod,
-            payment_date: new Date().toISOString()
+            payment_date: new Date().toISOString(),
           });
         }
 
         // Update charge payment status if applicable
         if (item.charge_id) {
           await db.patientCharges.update(item.charge_id, {
-            payment_status: 'Paid',
+            payment_status: "Paid",
             paid_amount: parseFloat(item.amount) || 0,
             outstanding_amount: 0,
             payment_method: formData.paymentMethod,
-            payment_date: new Date().toISOString()
+            payment_date: new Date().toISOString(),
           });
         }
       }
 
-      setSuccess('Invoice created successfully!');
+      setSuccess("Invoice created successfully!");
 
       // Call success callback to refresh list
       if (onSuccess) {
@@ -290,10 +387,9 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
       setTimeout(() => {
         onClose();
       }, 1500);
-
     } catch (error) {
-      console.error('Error creating invoice:', error);
-      setError('Failed to create invoice. Please try again.');
+      console.error("Error creating invoice:", error);
+      setError("Failed to create invoice. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -301,23 +397,32 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
 
   const resetForm = () => {
     setFormData({
-      patientId: '',
-      invoiceNumber: '',
-      invoiceDate: new Date().toISOString().split('T')[0],
-      dueDate: '',
+      appointmentId: "",
+      invoiceNumber: "",
+      invoiceDate: new Date().toISOString().split("T")[0],
+      dueDate: "",
       taxRate: 0,
       discount: 0,
       paidAmount: 0,
-      paymentMethod: 'Cash',
-      notes: ''
+      paymentMethod: "Cash",
+      notes: "",
     });
-    setLineItems([{ serviceId: '', description: '', quantity: 1, unitPrice: 0, amount: 0 }]);
-    setError('');
-    setSuccess('');
+    setLineItems([
+      { serviceId: "", description: "", quantity: 1, unitPrice: 0, amount: 0 },
+    ]);
+    setSelectedAppointment(null);
+    setError("");
+    setSuccess("");
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Create New Invoice" size="2xl" closeOnBackdropClick={false}>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Create New Invoice"
+      size="2xl"
+      closeOnBackdropClick={false}
+    >
       {loadingData ? (
         <div className="flex justify-center py-12">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
@@ -338,22 +443,48 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
 
           {/* Basic Information - 2 Column Layout */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Patient Selection */}
+            {/* Appointment Selection */}
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-2">
-                Patient <span className="text-red-500">*</span>
+                Appointment <span className="text-red-500">*</span>
               </label>
               <SearchableSelect
-                options={patients}
-                value={formData.patientId}
-                onChange={(value) => handleFormChange('patientId', value)}
-                placeholder="Select Patient"
-                searchPlaceholder="Search patients..."
-                displayKey="name"
+                options={appointments.map((apt) => ({
+                  ...apt,
+                  displayName: `${apt.patients?.name} - ${
+                    apt.doctors?.name
+                  } (${new Date(apt.appointment_date).toLocaleDateString()})`,
+                  secondaryText: apt.patients?.mr_number,
+                }))}
+                value={formData.appointmentId}
+                onChange={(value) => handleFormChange("appointmentId", value)}
+                placeholder="Select Appointment"
+                searchPlaceholder="Search appointments..."
+                displayKey="displayName"
                 valueKey="id"
-                secondaryKey="mr_number"
+                secondaryKey="secondaryText"
                 required={true}
               />
+              {selectedAppointment && (
+                <div className="mt-2 p-2 bg-blue-50 rounded-lg border border-blue-200">
+                  <div className="text-xs text-slate-600">
+                    <div>
+                      <strong>Patient:</strong>{" "}
+                      {selectedAppointment.patients?.name}
+                    </div>
+                    <div>
+                      <strong>Doctor:</strong>{" "}
+                      {selectedAppointment.doctors?.name}
+                    </div>
+                    <div>
+                      <strong>Date:</strong>{" "}
+                      {new Date(
+                        selectedAppointment.appointment_date
+                      ).toLocaleString()}
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Invoice Number */}
@@ -364,7 +495,9 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
               <input
                 type="text"
                 value={formData.invoiceNumber}
-                onChange={(e) => handleFormChange('invoiceNumber', e.target.value)}
+                onChange={(e) =>
+                  handleFormChange("invoiceNumber", e.target.value)
+                }
                 className="w-full px-4 py-2.5 border border-slate-300 rounded-lg bg-slate-50 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
                 readOnly
               />
@@ -378,7 +511,9 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
               <input
                 type="date"
                 value={formData.invoiceDate}
-                onChange={(e) => handleFormChange('invoiceDate', e.target.value)}
+                onChange={(e) =>
+                  handleFormChange("invoiceDate", e.target.value)
+                }
                 className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
                 required
               />
@@ -392,7 +527,7 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
               <input
                 type="date"
                 value={formData.dueDate}
-                onChange={(e) => handleFormChange('dueDate', e.target.value)}
+                onChange={(e) => handleFormChange("dueDate", e.target.value)}
                 className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
                 required
               />
@@ -420,12 +555,24 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
               <table className="w-full">
                 <thead className="bg-slate-50 border-b border-slate-200">
                   <tr>
-                    <th className="px-3 py-2 text-left text-xs font-medium text-slate-600 uppercase">Service</th>
-                    <th className="px-3 py-2 text-left text-xs font-medium text-slate-600 uppercase">Description</th>
-                    <th className="px-3 py-2 text-left text-xs font-medium text-slate-600 uppercase w-20">Qty</th>
-                    <th className="px-3 py-2 text-left text-xs font-medium text-slate-600 uppercase w-28">Unit Price</th>
-                    <th className="px-3 py-2 text-left text-xs font-medium text-slate-600 uppercase w-28">Amount</th>
-                    <th className="px-3 py-2 text-center text-xs font-medium text-slate-600 uppercase w-16">Action</th>
+                    <th className="px-3 py-2 text-left text-xs font-medium text-slate-600 uppercase">
+                      Service
+                    </th>
+                    <th className="px-3 py-2 text-left text-xs font-medium text-slate-600 uppercase">
+                      Description
+                    </th>
+                    <th className="px-3 py-2 text-left text-xs font-medium text-slate-600 uppercase w-20">
+                      Qty
+                    </th>
+                    <th className="px-3 py-2 text-left text-xs font-medium text-slate-600 uppercase w-28">
+                      Unit Price
+                    </th>
+                    <th className="px-3 py-2 text-left text-xs font-medium text-slate-600 uppercase w-28">
+                      Amount
+                    </th>
+                    <th className="px-3 py-2 text-center text-xs font-medium text-slate-600 uppercase w-16">
+                      Action
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
@@ -434,11 +581,17 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
                       <td className="px-3 py-3">
                         <select
                           value={item.serviceId}
-                          onChange={(e) => handleLineItemChange(index, 'serviceId', e.target.value)}
+                          onChange={(e) =>
+                            handleLineItemChange(
+                              index,
+                              "serviceId",
+                              e.target.value
+                            )
+                          }
                           className="w-full px-2 py-1.5 border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm"
                         >
                           <option value="">Select Service</option>
-                          {services.map(service => (
+                          {services.map((service) => (
                             <option key={service.id} value={service.id}>
                               {service.name}
                             </option>
@@ -449,7 +602,13 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
                         <input
                           type="text"
                           value={item.description}
-                          onChange={(e) => handleLineItemChange(index, 'description', e.target.value)}
+                          onChange={(e) =>
+                            handleLineItemChange(
+                              index,
+                              "description",
+                              e.target.value
+                            )
+                          }
                           placeholder="Description"
                           className="w-full px-2 py-1.5 border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm"
                         />
@@ -458,7 +617,13 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
                         <input
                           type="number"
                           value={item.quantity}
-                          onChange={(e) => handleLineItemChange(index, 'quantity', e.target.value)}
+                          onChange={(e) =>
+                            handleLineItemChange(
+                              index,
+                              "quantity",
+                              e.target.value
+                            )
+                          }
                           min="1"
                           className="w-full px-2 py-1.5 border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm"
                         />
@@ -467,7 +632,13 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
                         <input
                           type="number"
                           value={item.unitPrice}
-                          onChange={(e) => handleLineItemChange(index, 'unitPrice', e.target.value)}
+                          onChange={(e) =>
+                            handleLineItemChange(
+                              index,
+                              "unitPrice",
+                              e.target.value
+                            )
+                          }
                           min="0"
                           step="0.01"
                           className="w-full px-2 py-1.5 border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm"
@@ -507,7 +678,7 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
                 <input
                   type="number"
                   value={formData.taxRate}
-                  onChange={(e) => handleFormChange('taxRate', e.target.value)}
+                  onChange={(e) => handleFormChange("taxRate", e.target.value)}
                   min="0"
                   step="0.01"
                   className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
@@ -521,7 +692,7 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
                 <input
                   type="number"
                   value={formData.discount}
-                  onChange={(e) => handleFormChange('discount', e.target.value)}
+                  onChange={(e) => handleFormChange("discount", e.target.value)}
                   min="0"
                   step="0.01"
                   className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
@@ -534,7 +705,9 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
                 </label>
                 <select
                   value={formData.paymentMethod}
-                  onChange={(e) => handleFormChange('paymentMethod', e.target.value)}
+                  onChange={(e) =>
+                    handleFormChange("paymentMethod", e.target.value)
+                  }
                   className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
                 >
                   <option value="Cash">Cash</option>
@@ -552,7 +725,9 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
                 <input
                   type="number"
                   value={formData.paidAmount}
-                  onChange={(e) => handleFormChange('paidAmount', e.target.value)}
+                  onChange={(e) =>
+                    handleFormChange("paidAmount", e.target.value)
+                  }
                   min="0"
                   step="0.01"
                   className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
@@ -562,21 +737,31 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
 
             {/* Right Column - Summary */}
             <div className="bg-gradient-to-br from-blue-50 to-purple-50 rounded-xl p-6 space-y-3">
-              <h3 className="text-lg font-semibold text-slate-900 mb-4">Invoice Summary</h3>
+              <h3 className="text-lg font-semibold text-slate-900 mb-4">
+                Invoice Summary
+              </h3>
 
               <div className="flex justify-between items-center py-2 border-b border-slate-200">
                 <span className="text-slate-600">Subtotal:</span>
-                <span className="font-semibold text-slate-900">Rs {calculations.subtotal.toFixed(2)}</span>
+                <span className="font-semibold text-slate-900">
+                  Rs {calculations.subtotal.toFixed(2)}
+                </span>
               </div>
 
               <div className="flex justify-between items-center py-2 border-b border-slate-200">
-                <span className="text-slate-600">Tax ({formData.taxRate}%):</span>
-                <span className="font-semibold text-slate-900">Rs {calculations.taxAmount.toFixed(2)}</span>
+                <span className="text-slate-600">
+                  Tax ({formData.taxRate}%):
+                </span>
+                <span className="font-semibold text-slate-900">
+                  Rs {calculations.taxAmount.toFixed(2)}
+                </span>
               </div>
 
               <div className="flex justify-between items-center py-2 border-b border-slate-200">
                 <span className="text-slate-600">Discount:</span>
-                <span className="font-semibold text-red-600">- Rs {parseFloat(formData.discount || 0).toFixed(2)}</span>
+                <span className="font-semibold text-red-600">
+                  - Rs {parseFloat(formData.discount || 0).toFixed(2)}
+                </span>
               </div>
 
               <div className="flex justify-between items-center py-3 border-t-2 border-slate-300 mt-2">
@@ -588,12 +773,20 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
 
               <div className="flex justify-between items-center py-2 border-t border-slate-200">
                 <span className="text-slate-600">Paid:</span>
-                <span className="font-semibold text-green-600">Rs {parseFloat(formData.paidAmount || 0).toFixed(2)}</span>
+                <span className="font-semibold text-green-600">
+                  Rs {parseFloat(formData.paidAmount || 0).toFixed(2)}
+                </span>
               </div>
 
               <div className="flex justify-between items-center py-2">
                 <span className="text-slate-600">Outstanding:</span>
-                <span className={`font-semibold ${calculations.outstanding > 0 ? 'text-red-600' : 'text-green-600'}`}>
+                <span
+                  className={`font-semibold ${
+                    calculations.outstanding > 0
+                      ? "text-red-600"
+                      : "text-green-600"
+                  }`}
+                >
                   Rs {calculations.outstanding.toFixed(2)}
                 </span>
               </div>
@@ -601,11 +794,15 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
               <div className="pt-3 border-t border-slate-200">
                 <div className="flex justify-between items-center">
                   <span className="text-slate-600">Status:</span>
-                  <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-                    determineStatus() === 'Paid' ? 'bg-green-100 text-green-800' :
-                    determineStatus() === 'Partially Paid' ? 'bg-yellow-100 text-yellow-800' :
-                    'bg-red-100 text-red-800'
-                  }`}>
+                  <span
+                    className={`px-3 py-1 rounded-full text-xs font-medium ${
+                      determineStatus() === "Paid"
+                        ? "bg-green-100 text-green-800"
+                        : determineStatus() === "Partially Paid"
+                        ? "bg-yellow-100 text-yellow-800"
+                        : "bg-red-100 text-red-800"
+                    }`}
+                  >
                     {determineStatus()}
                   </span>
                 </div>
@@ -620,7 +817,7 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
             </label>
             <textarea
               value={formData.notes}
-              onChange={(e) => handleFormChange('notes', e.target.value)}
+              onChange={(e) => handleFormChange("notes", e.target.value)}
               rows="3"
               placeholder="Add any additional notes or comments..."
               className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all resize-none"

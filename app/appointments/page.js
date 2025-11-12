@@ -3,10 +3,10 @@
 import { useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { db } from '@/lib/supabase'
-import { Calendar, Search, Plus, X, CheckCircle, XCircle, Clock, UserX, Eye, Ban } from 'lucide-react'
-import { format } from 'date-fns'
+import { Calendar, Search, Plus, X, CheckCircle, XCircle, Clock, UserX, Eye, Ban, List } from 'lucide-react'
+import { format, isWithinInterval, startOfDay, endOfDay } from 'date-fns'
 import { AddAppointmentModal, ViewAppointmentModal } from '@/features/appointments/components'
-import { useToast, ConfirmDialog, Pagination } from '@/shared/components/ui'
+import { useToast, ConfirmDialog, Pagination, DateRangePicker, CalendarView } from '@/shared/components/ui'
 
 export default function AppointmentsPage() {
   const router = useRouter()
@@ -26,6 +26,26 @@ export default function AppointmentsPage() {
   const [searchPatient, setSearchPatient] = useState('')
   const [searchDoctor, setSearchDoctor] = useState('')
 
+  // Custom date range states
+  const [showDatePicker, setShowDatePicker] = useState(false)
+  const [customStartDate, setCustomStartDate] = useState(null)
+  const [customEndDate, setCustomEndDate] = useState(null)
+
+  // View mode state
+  const [viewMode, setViewMode] = useState('list') // 'list' or 'calendar'
+
+  // Handle view mode change with automatic date filter adjustment
+  const handleViewModeChange = (newViewMode) => {
+    setViewMode(newViewMode)
+
+    // Automatically adjust date filter based on view mode
+    if (newViewMode === 'list' && dateFilter === 'All Dates') {
+      setDateFilter('Today')
+    } else if (newViewMode === 'calendar' && (dateFilter === 'Today' || dateFilter === 'Tomorrow')) {
+      setDateFilter('All Dates')
+    }
+  }
+
   // Modal states
   const [showAddModal, setShowAddModal] = useState(false)
   const [showViewModal, setShowViewModal] = useState(false)
@@ -38,6 +58,7 @@ export default function AppointmentsPage() {
   // Confirm dialog states
   const [showCancelConfirm, setShowCancelConfirm] = useState(false)
   const [appointmentToCancel, setAppointmentToCancel] = useState(null)
+  const [cancelLoading, setCancelLoading] = useState(false)
 
   useEffect(() => {
     loadAppointments()
@@ -64,12 +85,12 @@ export default function AppointmentsPage() {
 
   useEffect(() => {
     applyFilters()
-  }, [appointments, dateFilter, statusFilter, searchPatient, searchDoctor])
+  }, [appointments, dateFilter, statusFilter, searchPatient, searchDoctor, customStartDate, customEndDate])
 
   const loadAppointments = async () => {
     try {
       setLoading(true)
-      const appointmentsData = await db.appointments.getAll()
+      const { data: appointmentsData } = await db.appointments.getAll({ page: 1, limit: 1000 })
       setAppointments(appointmentsData)
 
       // Calculate stats
@@ -133,6 +154,14 @@ export default function AppointmentsPage() {
         const appDate = new Date(a.appointment_date)
         return appDate >= today && appDate < monthEnd
       })
+    } else if (dateFilter === 'Custom' && customStartDate && customEndDate) {
+      filtered = filtered.filter(a => {
+        const appDate = new Date(a.appointment_date)
+        return isWithinInterval(appDate, {
+          start: startOfDay(customStartDate),
+          end: endOfDay(customEndDate)
+        })
+      })
     }
 
     // Apply status filter
@@ -157,11 +186,31 @@ export default function AppointmentsPage() {
     setFilteredAppointments(filtered)
   }
 
+  const handleDateFilterChange = (option) => {
+    setDateFilter(option)
+    if (option === 'Custom') {
+      setShowDatePicker(true)
+    } else {
+      setShowDatePicker(false)
+      setCustomStartDate(null)
+      setCustomEndDate(null)
+    }
+  }
+
+  const handleCustomDateChange = (startDate, endDate) => {
+    setCustomStartDate(startDate)
+    setCustomEndDate(endDate)
+    setShowDatePicker(false)
+  }
+
   const handleClearFilters = () => {
     setDateFilter('All Dates')
     setStatusFilter('All')
     setSearchPatient('')
     setSearchDoctor('')
+    setCustomStartDate(null)
+    setCustomEndDate(null)
+    setShowDatePicker(false)
   }
 
   const dateFilterOptions = ['All Dates', 'Today', 'Tomorrow', 'This Week', 'This Month', 'Custom']
@@ -179,6 +228,7 @@ export default function AppointmentsPage() {
 
   const confirmCancelAppointment = async () => {
     try {
+      setCancelLoading(true)
       await db.appointments.update(appointmentToCancel, { status: 'Cancelled' })
       toast.success('Appointment cancelled successfully')
       setShowCancelConfirm(false)
@@ -187,12 +237,15 @@ export default function AppointmentsPage() {
     } catch (error) {
       console.error('Error cancelling appointment:', error)
       toast.error('Failed to cancel appointment. Please try again.')
+    } finally {
+      setCancelLoading(false)
     }
   }
 
   const handleStatusChange = async (appointmentId, newStatus) => {
     try {
       await db.appointments.update(appointmentId, { status: newStatus })
+      toast.success(`Appointment status updated to ${newStatus}`)
       loadAppointments()
     } catch (error) {
       console.error('Error updating appointment status:', error)
@@ -203,7 +256,6 @@ export default function AppointmentsPage() {
   const getStatusBadge = (status) => {
     const statusStyles = {
       Scheduled: 'bg-blue-100 text-blue-800 hover:bg-blue-200',
-      Confirmed: 'bg-green-100 text-green-800 hover:bg-green-200',
       Completed: 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200',
       Cancelled: 'bg-red-100 text-red-800 hover:bg-red-200',
       'No Show': 'bg-orange-100 text-orange-800 hover:bg-orange-200'
@@ -279,22 +331,67 @@ export default function AppointmentsPage() {
 
       {/* Filters */}
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-4">
+        {/* View Toggle and Date Filter */}
+        <div className="flex items-center justify-between">
+          <div className="flex-1">
+            <label className="block text-sm font-medium text-slate-700 mb-2">Date Filter</label>
+          </div>
+          {/* View Mode Toggle */}
+          <div className="flex items-center gap-2 bg-slate-100 p-1 rounded-lg">
+            <button
+              onClick={() => handleViewModeChange('list')}
+              className={`flex items-center gap-2 px-4 py-2 rounded-md font-medium transition-all ${
+                viewMode === 'list'
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <List className="w-4 h-4" />
+              List
+            </button>
+            <button
+              onClick={() => handleViewModeChange('calendar')}
+              className={`flex items-center gap-2 px-4 py-2 rounded-md font-medium transition-all ${
+                viewMode === 'calendar'
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Calendar className="w-4 h-4" />
+              Calendar
+            </button>
+          </div>
+        </div>
+
         {/* Date Filter Tabs */}
         <div>
-          <label className="block text-sm font-medium text-slate-700 mb-2">Date Filter</label>
           <div className="flex flex-wrap gap-2">
             {dateFilterOptions.map((option) => (
-              <button
-                key={option}
-                onClick={() => setDateFilter(option)}
-                className={`px-4 py-2 rounded-lg font-medium transition-all ${
-                  dateFilter === option
-                    ? 'bg-gradient-to-r from-blue-600 to-blue-700 text-white shadow-md'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                }`}
-              >
-                {option}
-              </button>
+              <div key={option} className="relative">
+                <button
+                  onClick={() => handleDateFilterChange(option)}
+                  className={`px-4 py-2 rounded-lg font-medium transition-all ${
+                    dateFilter === option
+                      ? 'bg-gradient-to-r from-blue-600 to-blue-700 text-white shadow-md'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  {option}
+                  {option === 'Custom' && customStartDate && customEndDate && (
+                    <span className="ml-2 text-xs opacity-90">
+                      ({format(customStartDate, 'MMM dd')} - {format(customEndDate, 'MMM dd')})
+                    </span>
+                  )}
+                </button>
+                {option === 'Custom' && showDatePicker && (
+                  <DateRangePicker
+                    startDate={customStartDate}
+                    endDate={customEndDate}
+                    onDateChange={handleCustomDateChange}
+                    onClose={() => setShowDatePicker(false)}
+                  />
+                )}
+              </div>
             ))}
           </div>
         </div>
@@ -359,13 +456,20 @@ export default function AppointmentsPage() {
         </div>
       </div>
 
-      {/* Appointments Table */}
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-        {loading ? (
-          <div className="flex justify-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-          </div>
-        ) : filteredAppointments.length > 0 ? (
+      {/* Appointments List or Calendar View */}
+      {viewMode === 'calendar' ? (
+        <CalendarView
+          items={filteredAppointments}
+          onItemClick={handleViewAppointment}
+          onStatusChange={handleStatusChange}
+        />
+      ) : (
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          {loading ? (
+            <div className="flex justify-center py-12">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+            </div>
+          ) : filteredAppointments.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="bg-slate-50 border-b border-slate-200">
@@ -404,7 +508,6 @@ export default function AppointmentsPage() {
                         className={`px-3 py-1 rounded-lg text-xs font-medium border-0 outline-none cursor-pointer transition-colors ${getStatusBadge(appointment.status)}`}
                       >
                         <option value="Scheduled">Scheduled</option>
-                        <option value="Confirmed">Confirmed</option>
                         <option value="Completed">Completed</option>
                         <option value="Cancelled">Cancelled</option>
                         <option value="No Show">No Show</option>
@@ -454,6 +557,7 @@ export default function AppointmentsPage() {
           />
         )}
       </div>
+      )}
 
       {/* Modals */}
       <AddAppointmentModal
@@ -475,15 +579,32 @@ export default function AppointmentsPage() {
       <ConfirmDialog
         isOpen={showCancelConfirm}
         onClose={() => {
-          setShowCancelConfirm(false)
-          setAppointmentToCancel(null)
+          if (!cancelLoading) {
+            setShowCancelConfirm(false)
+            setAppointmentToCancel(null)
+          }
         }}
         onConfirm={confirmCancelAppointment}
         title="Cancel Appointment"
-        message="Are you sure you want to cancel this appointment? The patient will need to reschedule."
-        confirmText="Cancel Appointment"
-        cancelText="Keep Appointment"
+        message={(() => {
+          const appointment = appointments.find(apt => apt.id === appointmentToCancel)
+          if (appointment) {
+            const dateTime = new Date(appointment.appointment_date).toLocaleString('en-US', {
+              month: 'short',
+              day: 'numeric',
+              year: 'numeric',
+              hour: 'numeric',
+              minute: '2-digit',
+              hour12: true
+            })
+            return `Are you sure you want to cancel the appointment for ${appointment.patients?.name || 'this patient'} with ${appointment.doctors?.name || 'the doctor'} scheduled on ${dateTime}? The patient will need to reschedule.`
+          }
+          return "Are you sure you want to cancel this appointment? The patient will need to reschedule."
+        })()}
+        confirmText="Yes, Cancel Appointment"
+        cancelText="No, Keep It"
         type="danger"
+        loading={cancelLoading}
       />
     </div>
   )

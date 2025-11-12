@@ -48,8 +48,8 @@ export default function DashboardPage() {
       // Get today's appointments
       const today = await db.appointments.getToday();
 
-      // Get all appointments to calculate stats
-      const allAppointments = await db.appointments.getAll({});
+      // Get all appointments to calculate stats (fetch larger batch for stats)
+      const { data: allAppointments } = await db.appointments.getAll({ page: 1, limit: 1000 });
       const completed = allAppointments.filter(
         (a) => a.status === "Completed"
       ).length;
@@ -216,7 +216,9 @@ export default function DashboardPage() {
                         {/* Avatar */}
                         <div className="relative">
                           <div className="bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-full w-14 h-14 flex items-center justify-center font-bold text-xl shadow-lg group-hover:scale-110 transition-transform duration-300">
-                            {appointment.patients?.name?.charAt(0)?.toUpperCase() || "P"}
+                            {appointment.patients?.name
+                              ?.charAt(0)
+                              ?.toUpperCase() || "P"}
                           </div>
                           <div className="absolute -bottom-1 -right-1 bg-green-500 w-4 h-4 rounded-full border-2 border-white"></div>
                         </div>
@@ -229,7 +231,7 @@ export default function DashboardPage() {
                           <div className="flex items-center gap-2 mt-1">
                             <Stethoscope className="w-4 h-4 text-slate-400" />
                             <p className="text-sm text-slate-600 font-medium">
-                              Dr. {appointment.doctors?.name || "Unknown"}
+                              {appointment.doctors?.name || "Unknown"}
                             </p>
                           </div>
                         </div>
@@ -239,13 +241,23 @@ export default function DashboardPage() {
                       <div className="flex flex-col items-end gap-2">
                         <div className="text-right">
                           <p className="font-bold text-lg text-slate-900">
-                            {format(new Date(appointment.appointment_date), "hh:mm a")}
+                            {format(
+                              new Date(appointment.appointment_date),
+                              "hh:mm a"
+                            )}
                           </p>
                           <p className="text-xs text-slate-500 font-medium">
-                            {format(new Date(appointment.appointment_date), "MMM dd, yyyy")}
+                            {format(
+                              new Date(appointment.appointment_date),
+                              "MMM dd, yyyy"
+                            )}
                           </p>
                         </div>
-                        <span className={`px-3 py-1 rounded-full text-xs font-semibold border ${getStatusColor(appointment.status)}`}>
+                        <span
+                          className={`px-3 py-1 rounded-full text-xs font-semibold border ${getStatusColor(
+                            appointment.status
+                          )}`}
+                        >
                           {appointment.status || "Scheduled"}
                         </span>
                       </div>
@@ -263,8 +275,12 @@ export default function DashboardPage() {
                 <div className="bg-gradient-to-br from-slate-100 to-slate-200 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4">
                   <Calendar className="w-10 h-10 text-slate-400" />
                 </div>
-                <p className="text-slate-600 font-medium">No appointments for today</p>
-                <p className="text-sm text-slate-500 mt-1">Check back later or schedule a new appointment</p>
+                <p className="text-slate-600 font-medium">
+                  No appointments for today
+                </p>
+                <p className="text-sm text-slate-500 mt-1">
+                  Check back later or schedule a new appointment
+                </p>
               </div>
             )}
           </div>
@@ -346,7 +362,9 @@ export default function DashboardPage() {
             <div className="flex items-center gap-6 pb-6 border-b border-slate-200">
               <div className="relative">
                 <div className="bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-full w-20 h-20 flex items-center justify-center font-bold text-3xl shadow-xl">
-                  {selectedAppointment.patients?.name?.charAt(0)?.toUpperCase() || "P"}
+                  {selectedAppointment.patients?.name
+                    ?.charAt(0)
+                    ?.toUpperCase() || "P"}
                 </div>
                 <div className="absolute -bottom-2 -right-2 bg-green-500 w-6 h-6 rounded-full border-4 border-white"></div>
               </div>
@@ -428,7 +446,12 @@ export default function DashboardPage() {
                     <span className="text-slate-600">Date of Birth:</span>
                     <span className="font-semibold text-slate-900">
                       {selectedAppointment.patients?.date_of_birth
-                        ? format(new Date(selectedAppointment.patients.date_of_birth), "MMM dd, yyyy")
+                        ? format(
+                            new Date(
+                              selectedAppointment.patients.date_of_birth
+                            ),
+                            "MMM dd, yyyy"
+                          )
                         : "N/A"}
                     </span>
                   </div>
@@ -446,18 +469,25 @@ export default function DashboardPage() {
                 <div>
                   <span className="text-slate-600">Doctor:</span>
                   <p className="font-semibold text-slate-900">
-                    Dr. {selectedAppointment.doctors?.name || "Unknown"}
+                    {selectedAppointment.doctors?.name || "Unknown"}
                   </p>
                 </div>
                 <div>
                   <span className="text-slate-600">Date & Time:</span>
                   <p className="font-semibold text-slate-900">
-                    {format(new Date(selectedAppointment.appointment_date), "MMM dd, yyyy 'at' hh:mm a")}
+                    {format(
+                      new Date(selectedAppointment.appointment_date),
+                      "MMM dd, yyyy 'at' hh:mm a"
+                    )}
                   </p>
                 </div>
                 <div>
                   <span className="text-slate-600">Status:</span>
-                  <span className={`inline-block mt-1 px-3 py-1 rounded-full text-xs font-semibold border ${getStatusColor(selectedAppointment.status)}`}>
+                  <span
+                    className={`inline-block mt-1 px-3 py-1 rounded-full text-xs font-semibold border ${getStatusColor(
+                      selectedAppointment.status
+                    )}`}
+                  >
                     {selectedAppointment.status || "Scheduled"}
                   </span>
                 </div>

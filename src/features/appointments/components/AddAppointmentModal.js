@@ -1,16 +1,19 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Modal } from "@/shared/components/ui";
+import { Modal, useToast } from "@/shared/components/ui";
 import { SearchableSelect } from "@/shared/components/ui";
 import { db } from "@/lib/supabase";
-import { Calendar, Save } from "lucide-react";
+import { Calendar, Save, AlertCircle } from "lucide-react";
 
 export default function AddAppointmentModal({ isOpen, onClose, onSuccess }) {
+  const toast = useToast();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [patients, setPatients] = useState([]);
   const [doctors, setDoctors] = useState([]);
+  const [timeConflictWarning, setTimeConflictWarning] = useState("");
+  const [appointmentGapMinutes, setAppointmentGapMinutes] = useState(15); // Default 15 minutes
   const [formData, setFormData] = useState({
     patient_id: "",
     doctor_id: "",
@@ -26,6 +29,7 @@ export default function AddAppointmentModal({ isOpen, onClose, onSuccess }) {
   useEffect(() => {
     if (isOpen) {
       loadData();
+      loadSettings();
     } else {
       setTimeout(() => {
         setFormData({
@@ -40,20 +44,74 @@ export default function AddAppointmentModal({ isOpen, onClose, onSuccess }) {
           payment_method: "",
         });
         setError("");
+        setTimeConflictWarning("");
       }, 300);
     }
   }, [isOpen]);
 
+  const loadSettings = async () => {
+    try {
+      const gapMinutes = await db.settings.getValue('appointments', 'appointment_gap_minutes', 15);
+      setAppointmentGapMinutes(gapMinutes);
+    } catch (err) {
+      console.error('Error loading settings:', err);
+      setAppointmentGapMinutes(15); // Fallback to default
+    }
+  };
+
   const loadData = async () => {
     try {
-      const [patientsData, doctorsData] = await Promise.all([
-        db.patients.getAll(),
-        db.doctors.getAll(),
+      const [patientsResult, doctorsResult] = await Promise.all([
+        db.patients.getAll({ page: 1, limit: 500 }),
+        db.doctors.getAll({ page: 1, limit: 500 }),
       ]);
-      setPatients(patientsData);
-      setDoctors(doctorsData);
+      setPatients(patientsResult.data);
+      setDoctors(doctorsResult.data);
     } catch (err) {
       console.error("Error loading data:", err);
+    }
+  };
+
+  const checkTimeConflictRealtime = async (appointmentDateTime, doctorId) => {
+    if (!appointmentDateTime || !doctorId) {
+      setTimeConflictWarning("");
+      return;
+    }
+
+    try {
+      const { data: allAppointments } = await db.appointments.getAll({ page: 1, limit: 1000 });
+      const doctorAppointments = allAppointments.filter(
+        apt => apt.doctor_id === doctorId && apt.status !== 'Cancelled'
+      );
+
+      const newAppointmentTime = new Date(appointmentDateTime);
+      const newAppointmentTimeMs = newAppointmentTime.getTime();
+      const BUFFER_MS = appointmentGapMinutes * 60 * 1000; // Use dynamic gap setting
+
+      for (const appointment of doctorAppointments) {
+        const existingTime = new Date(appointment.appointment_date);
+        const existingTimeMs = existingTime.getTime();
+        const timeDiff = Math.abs(newAppointmentTimeMs - existingTimeMs);
+
+        if (timeDiff < BUFFER_MS) {
+          const existingTimeFormatted = new Date(appointment.appointment_date).toLocaleString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit',
+            hour12: true
+          });
+
+          setTimeConflictWarning(`This time slot conflicts with an existing appointment at ${existingTimeFormatted}. Please select a time at least ${appointmentGapMinutes} minutes apart.`);
+          return;
+        }
+      }
+
+      setTimeConflictWarning("");
+    } catch (error) {
+      console.error('Error checking time conflict:', error);
+      setTimeConflictWarning("");
     }
   };
 
@@ -72,6 +130,16 @@ export default function AddAppointmentModal({ isOpen, onClose, onSuccess }) {
       } else {
         setFormData((prev) => ({ ...prev, [name]: value }));
       }
+      // Check for conflicts if appointment date is already set
+      if (formData.appointment_date) {
+        checkTimeConflictRealtime(formData.appointment_date, value);
+      }
+    } else if (name === "appointment_date" && value) {
+      // Check for conflicts when date/time changes
+      if (formData.doctor_id) {
+        checkTimeConflictRealtime(value, formData.doctor_id);
+      }
+      setFormData((prev) => ({ ...prev, [name]: value }));
     } else if (name === "paid_amount") {
       // Auto-update payment status based on paid amount
       const paidAmount = parseFloat(value) || 0;
@@ -115,6 +183,51 @@ export default function AddAppointmentModal({ isOpen, onClose, onSuccess }) {
     setError("");
   };
 
+  const checkTimeConflict = async (appointmentDateTime, doctorId) => {
+    try {
+      // Get all appointments for the selected doctor
+      const { data: allAppointments } = await db.appointments.getAll({ page: 1, limit: 1000 });
+      const doctorAppointments = allAppointments.filter(
+        apt => apt.doctor_id === doctorId && apt.status !== 'Cancelled'
+      );
+
+      const newAppointmentTime = new Date(appointmentDateTime);
+      const newAppointmentTimeMs = newAppointmentTime.getTime();
+
+      // Check for conflicts using dynamic gap setting
+      const BUFFER_MS = appointmentGapMinutes * 60 * 1000; // Use dynamic gap setting
+
+      for (const appointment of doctorAppointments) {
+        const existingTime = new Date(appointment.appointment_date);
+        const existingTimeMs = existingTime.getTime();
+
+        // Check if appointments are within the specified gap of each other
+        const timeDiff = Math.abs(newAppointmentTimeMs - existingTimeMs);
+
+        if (timeDiff < BUFFER_MS) {
+          const existingTimeFormatted = new Date(appointment.appointment_date).toLocaleString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit',
+            hour12: true
+          });
+
+          return {
+            hasConflict: true,
+            message: `Time conflict! ${doctors.find(d => d.id === doctorId)?.name || 'This doctor'} already has an appointment with ${appointment.patients?.name || 'another patient'} at ${existingTimeFormatted}. Please schedule at least ${appointmentGapMinutes} minutes apart.`
+          };
+        }
+      }
+
+      return { hasConflict: false };
+    } catch (error) {
+      console.error('Error checking time conflict:', error);
+      return { hasConflict: false }; // Allow booking if check fails
+    }
+  };
+
   const validateForm = () => {
     if (!formData.patient_id) {
       setError("Patient is required");
@@ -128,6 +241,10 @@ export default function AddAppointmentModal({ isOpen, onClose, onSuccess }) {
       setError("Appointment date is required");
       return false;
     }
+    if (timeConflictWarning) {
+      setError("Please resolve the time conflict before scheduling");
+      return false;
+    }
     return true;
   };
 
@@ -138,6 +255,14 @@ export default function AddAppointmentModal({ isOpen, onClose, onSuccess }) {
     try {
       setLoading(true);
       setError("");
+
+      // Check for time conflicts
+      const conflictCheck = await checkTimeConflict(formData.appointment_date, formData.doctor_id);
+      if (conflictCheck.hasConflict) {
+        toast.error(conflictCheck.message);
+        setLoading(false);
+        return;
+      }
 
       // Fix timezone issue: append local timezone to the datetime value
       const appointmentData = { ...formData };
@@ -238,9 +363,21 @@ export default function AddAppointmentModal({ isOpen, onClose, onSuccess }) {
             name="appointment_date"
             value={formData.appointment_date}
             onChange={handleChange}
-            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all"
+            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:border-transparent outline-none transition-all ${
+              timeConflictWarning
+                ? 'border-amber-400 focus:ring-amber-500'
+                : 'border-slate-300 focus:ring-green-500'
+            }`}
             disabled={loading}
           />
+          {timeConflictWarning && (
+            <div className="mt-2 flex items-start gap-2 p-3 bg-amber-50 border border-amber-200 rounded-lg">
+              <AlertCircle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+              <p className="text-sm text-amber-800 leading-relaxed">
+                {timeConflictWarning}
+              </p>
+            </div>
+          )}
         </div>
 
         <div>

@@ -220,6 +220,7 @@ CREATE TABLE invoices (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     invoice_number VARCHAR(50) UNIQUE NOT NULL,
     patient_id UUID NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
+    doctor_id UUID REFERENCES doctors(id) ON DELETE SET NULL,
     invoice_date TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     due_date DATE,
     subtotal DECIMAL(10,2) NOT NULL DEFAULT 0,
@@ -237,6 +238,7 @@ CREATE TABLE invoices (
 );
 
 CREATE INDEX idx_invoices_patient ON invoices(patient_id);
+CREATE INDEX idx_invoices_doctor ON invoices(doctor_id);
 CREATE INDEX idx_invoices_status ON invoices(status);
 CREATE INDEX idx_invoices_date ON invoices(invoice_date);
 CREATE INDEX idx_invoices_number ON invoices(invoice_number);
@@ -379,3 +381,8 @@ CREATE TRIGGER trigger_set_patient_mr_number
     BEFORE INSERT ON patients
     FOR EACH ROW
     EXECUTE FUNCTION set_patient_mr_number();
+
+-- ============================================
+-- END OF SCHEMA
+-- ============================================
+-- Run seed.sql separately to populate with sample data

@@ -48,7 +48,7 @@ export default function ServicesPage() {
   const loadServices = async () => {
     try {
       setLoading(true)
-      const servicesData = await db.services.getAll()
+      const { data: servicesData } = await db.services.getAll({ page: 1, limit: 200 })
 
       setServices(servicesData)
 

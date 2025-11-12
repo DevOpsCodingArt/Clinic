@@ -17,6 +17,36 @@ supabase db push
 
 ## Migration Files
 
+### `fix_doctors_varchar_lengths.sql` ⚠️ **NEW - NEEDS TO BE RUN**
+**Date:** 2025-01-12
+**Purpose:** Fix VARCHAR length constraints in doctors table to prevent "value too long for type character varying(50)" errors
+
+**What it does:**
+- Increases `license_number` from VARCHAR(50) to VARCHAR(100)
+- Ensures all other columns match the schema.sql definitions
+- Adds documentation comment
+- Non-breaking change (only increases column sizes, no data loss)
+
+**Why it's needed:**
+Fixes the error: `value too long for type character varying(50)` when adding doctors with longer field values.
+
+**How to apply:**
+```sql
+-- Copy and paste this in Supabase SQL Editor:
+ALTER TABLE doctors ALTER COLUMN license_number TYPE VARCHAR(100);
+ALTER TABLE doctors ALTER COLUMN name TYPE VARCHAR(255);
+ALTER TABLE doctors ALTER COLUMN email TYPE VARCHAR(255);
+ALTER TABLE doctors ALTER COLUMN phone TYPE VARCHAR(20);
+ALTER TABLE doctors ALTER COLUMN gender TYPE VARCHAR(20);
+ALTER TABLE doctors ALTER COLUMN specialization TYPE VARCHAR(100);
+ALTER TABLE doctors ALTER COLUMN qualification TYPE VARCHAR(255);
+ALTER TABLE doctors ALTER COLUMN department TYPE VARCHAR(100);
+ALTER TABLE doctors ALTER COLUMN city TYPE VARCHAR(100);
+ALTER TABLE doctors ALTER COLUMN status TYPE VARCHAR(20);
+```
+
+---
+
 ### `add_mr_number_autoincrement.sql`
 **Purpose:** Implements auto-increment MR (Medical Record) Number for patients
 

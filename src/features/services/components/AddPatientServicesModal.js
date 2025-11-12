@@ -4,16 +4,19 @@ import { useState, useEffect } from 'react';
 import { Modal, useToast } from '@/shared/components/ui';
 import { SearchableSelect } from '@/shared/components/ui';
 import { db } from '@/lib/supabase';
+import { logger } from '@/lib/logger';
 import { ShoppingCart, Package, DollarSign, Hash, Trash2, Plus } from 'lucide-react';
 
 export default function AddPatientServicesModal({ isOpen, onClose, onSuccess, preSelectedService = null }) {
   const toast = useToast();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [patients, setPatients] = useState([]);
+  const [appointments, setAppointments] = useState([]);
   const [services, setServices] = useState([]);
-  const [selectedPatient, setSelectedPatient] = useState('');
+  const [selectedAppointment, setSelectedAppointment] = useState('');
+  const [selectedAppointmentData, setSelectedAppointmentData] = useState(null);
   const [selectedServices, setSelectedServices] = useState([]);
+  const [paymentStatus, setPaymentStatus] = useState('Pending');
   const [paymentAmount, setPaymentAmount] = useState(0);
   const [paymentMethod, setPaymentMethod] = useState('Cash');
 
@@ -32,8 +35,10 @@ export default function AddPatientServicesModal({ isOpen, onClose, onSuccess, pr
       }
     } else {
       setTimeout(() => {
-        setSelectedPatient('');
+        setSelectedAppointment('');
+        setSelectedAppointmentData(null);
         setSelectedServices([]);
+        setPaymentStatus('Pending');
         setPaymentAmount(0);
         setPaymentMethod('Cash');
         setError('');
@@ -43,15 +48,22 @@ export default function AddPatientServicesModal({ isOpen, onClose, onSuccess, pr
 
   const loadData = async () => {
     try {
-      const [patientsData, servicesData] = await Promise.all([
-        db.patients.getAll(),
+      const [appointmentsResponse, servicesResponse] = await Promise.all([
+        db.appointments.getAll(),
         db.services.getAll()
       ]);
-      setPatients(patientsData);
-      setServices(servicesData);
+      // Extract data array from responses (getAll returns {data, count, page...})
+      const appointmentsData = appointmentsResponse?.data || [];
+      const servicesData = servicesResponse?.data || [];
+      // Ensure data is always an array
+      setAppointments(Array.isArray(appointmentsData) ? appointmentsData : []);
+      setServices(Array.isArray(servicesData) ? servicesData : []);
     } catch (err) {
-      console.error('Error loading data:', err);
+      logger.error('Error loading patient services modal data', err);
       setError('Failed to load data');
+      // Set empty arrays on error
+      setAppointments([]);
+      setServices([]);
     }
   };
 
@@ -97,9 +109,21 @@ export default function AddPatientServicesModal({ isOpen, onClose, onSuccess, pr
     }));
   };
 
+  const handlePaymentStatusChange = (status) => {
+    setPaymentStatus(status);
+
+    // Auto-fill payment amount based on status
+    if (status === 'Paid') {
+      setPaymentAmount(grandTotal);
+    } else if (status === 'Pending') {
+      setPaymentAmount(0);
+    }
+    // For 'Partially Paid', keep current paymentAmount (allow manual entry)
+  };
+
   const validateForm = () => {
-    if (!selectedPatient) {
-      setError('Please select a patient');
+    if (!selectedAppointment) {
+      setError('Please select an appointment');
       return false;
     }
     if (selectedServices.length === 0) {
@@ -127,6 +151,16 @@ export default function AddPatientServicesModal({ isOpen, onClose, onSuccess, pr
       setLoading(true);
       setError('');
 
+      // Get patient_id from selected appointment
+      const patient_id = selectedAppointmentData?.patient_id;
+      const appointment_id = selectedAppointment;
+
+      if (!patient_id) {
+        setError('Invalid appointment: missing patient information');
+        setLoading(false);
+        return;
+      }
+
       const grandTotal = selectedServices.reduce((sum, s) => sum + (parseFloat(s.total_amount) || 0), 0);
       const paidAmount = parseFloat(paymentAmount) || 0;
       const outstanding = grandTotal - paidAmount;
@@ -139,6 +173,23 @@ export default function AddPatientServicesModal({ isOpen, onClose, onSuccess, pr
         paymentStatus = 'Partially Paid';
       }
 
+      // Map service type to valid charge type
+      const mapServiceTypeToChargeType = (serviceType) => {
+        const mapping = {
+          'Consultation': 'Service',
+          'Diagnostic': 'Imaging',
+          'Laboratory': 'Lab Test',
+          'Treatment': 'Procedure',
+          'Procedure': 'Procedure',
+          'Lab Test': 'Lab Test',
+          'Imaging': 'Imaging',
+          'Therapy': 'Procedure',
+          'Operation': 'Procedure',
+          'Other': 'Other'
+        };
+        return mapping[serviceType] || 'Service';
+      };
+
       // Create patient charges for each service with proportional payment
       for (const serviceItem of selectedServices) {
         const service = services.find(s => s.id === serviceItem.service_id);
@@ -149,9 +200,10 @@ export default function AddPatientServicesModal({ isOpen, onClose, onSuccess, pr
         const itemOutstanding = itemTotal - itemPaidAmount;
 
         await db.patientCharges.create({
-          patient_id: selectedPatient,
+          patient_id: patient_id,
+          appointment_id: appointment_id,
           service_id: serviceItem.service_id,
-          charge_type: service?.service_type || 'Service',
+          charge_type: mapServiceTypeToChargeType(service?.service_type) || 'Service',
           description: service?.name || 'Service',
           quantity: parseInt(serviceItem.quantity),
           unit_price: parseFloat(serviceItem.unit_price),
@@ -168,9 +220,10 @@ export default function AddPatientServicesModal({ isOpen, onClose, onSuccess, pr
       if (onSuccess) onSuccess();
       onClose();
     } catch (err) {
-      console.error('Error adding services:', err);
-      toast.error('Failed to add services. Please try again.');
-      setError('Failed to add services. Please try again.');
+      logger.error('Error adding patient services', err);
+      const errorMessage = err?.message || 'Failed to add services. Please try again.';
+      toast.error(errorMessage);
+      setError(errorMessage);
     } finally {
       setLoading(false);
     }
@@ -179,8 +232,12 @@ export default function AddPatientServicesModal({ isOpen, onClose, onSuccess, pr
   // Calculate grand total
   const grandTotal = selectedServices.reduce((sum, s) => sum + (parseFloat(s.total_amount) || 0), 0);
 
-  // Get selected patient details
-  const selectedPatientData = patients.find(p => p.id === selectedPatient);
+  // Handle appointment selection
+  const handleAppointmentChange = (value) => {
+    setSelectedAppointment(value);
+    const appointment = appointments.find(apt => apt.id === value);
+    setSelectedAppointmentData(appointment);
+  };
 
   // Get service name and type
   const getServiceInfo = (serviceId) => {
@@ -203,7 +260,7 @@ export default function AddPatientServicesModal({ isOpen, onClose, onSuccess, pr
             <ShoppingCart className="w-5 h-5 text-white" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-slate-900">Add Services for Patient</h2>
+            <h2 className="text-lg font-bold text-slate-900">Add Service</h2>
             <p className="text-xs text-slate-600">Select patient and add services</p>
           </div>
         </div>
@@ -214,24 +271,37 @@ export default function AddPatientServicesModal({ isOpen, onClose, onSuccess, pr
           </div>
         )}
 
-        {/* Select Patient Section */}
+        {/* Select Appointment Section */}
         <div className="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 rounded-xl p-3.5">
           <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 mb-2">
             <Package className="w-3.5 h-3.5 text-blue-600" />
-            Select Patient <span className="text-red-500">*</span>
+            Select Appointment <span className="text-red-500">*</span>
           </label>
           <SearchableSelect
-            options={patients}
-            value={selectedPatient}
-            onChange={(value) => setSelectedPatient(value)}
-            placeholder="Search and select patient..."
-            searchPlaceholder="Search patients..."
-            displayKey="name"
+            options={appointments.map(apt => ({
+              ...apt,
+              displayName: `${apt.patients?.name} - ${apt.doctors?.name} (${new Date(apt.appointment_date).toLocaleDateString()})`,
+              secondaryText: apt.patients?.mr_number
+            }))}
+            value={selectedAppointment}
+            onChange={handleAppointmentChange}
+            placeholder="Search and select appointment..."
+            searchPlaceholder="Search appointments..."
+            displayKey="displayName"
             valueKey="id"
-            secondaryKey="mr_number"
+            secondaryKey="secondaryText"
             disabled={loading}
             required={true}
           />
+          {selectedAppointmentData && (
+            <div className="mt-2 p-2 bg-white rounded-lg border border-blue-200">
+              <div className="text-xs text-slate-600">
+                <div><strong>Patient:</strong> {selectedAppointmentData.patients?.name}</div>
+                <div><strong>Doctor:</strong> {selectedAppointmentData.doctors?.name}</div>
+                <div><strong>Date:</strong> {new Date(selectedAppointmentData.appointment_date).toLocaleString()}</div>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Services Section */}
@@ -372,43 +442,66 @@ export default function AddPatientServicesModal({ isOpen, onClose, onSuccess, pr
             <span className="text-xs text-slate-500">- Add payment if paid at service time</span>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-3 gap-3">
+            {/* Payment Status */}
             <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">Payment Amount</label>
-              <input
-                type="number"
-                value={paymentAmount}
-                onChange={(e) => setPaymentAmount(e.target.value)}
-                className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all text-xs"
-                placeholder="0"
-                min="0"
-                max={grandTotal}
-                step="0.01"
-                disabled={loading}
-              />
-              <div className="mt-1 text-xs text-slate-500">
-                Max: Rs {grandTotal.toFixed(0)}
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">Payment Method</label>
+              <label className="block text-xs font-medium text-slate-600 mb-1">Payment Status</label>
               <select
-                value={paymentMethod}
-                onChange={(e) => setPaymentMethod(e.target.value)}
+                value={paymentStatus}
+                onChange={(e) => handlePaymentStatusChange(e.target.value)}
                 className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all text-xs"
                 disabled={loading}
               >
-                <option value="Cash">Cash</option>
-                <option value="Card">Card</option>
-                <option value="Bank Transfer">Bank Transfer</option>
-                <option value="Insurance">Insurance</option>
-                <option value="Other">Other</option>
+                <option value="Pending">Pending</option>
+                <option value="Partially Paid">Partially Paid</option>
+                <option value="Paid">Paid</option>
               </select>
             </div>
+
+            {/* Payment Amount - Show only if not Pending */}
+            {paymentStatus !== 'Pending' && (
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Payment Amount</label>
+                <input
+                  type="number"
+                  value={paymentAmount}
+                  onChange={(e) => setPaymentAmount(e.target.value)}
+                  className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all text-xs"
+                  placeholder="0"
+                  min="0"
+                  max={grandTotal}
+                  step="0.01"
+                  disabled={loading || paymentStatus === 'Paid'}
+                  readOnly={paymentStatus === 'Paid'}
+                />
+                <div className="mt-1 text-xs text-slate-500">
+                  Max: Rs {grandTotal.toFixed(0)}
+                </div>
+              </div>
+            )}
+
+            {/* Payment Method - Show only if not Pending */}
+            {paymentStatus !== 'Pending' && (
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Payment Method</label>
+                <select
+                  value={paymentMethod}
+                  onChange={(e) => setPaymentMethod(e.target.value)}
+                  className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all text-xs"
+                  disabled={loading}
+                >
+                  <option value="Cash">Cash</option>
+                  <option value="Card">Card</option>
+                  <option value="Bank Transfer">Bank Transfer</option>
+                  <option value="Insurance">Insurance</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+            )}
           </div>
 
-          {paymentAmount > 0 && (
+          {/* Payment Summary - Show only if not Pending */}
+          {paymentStatus !== 'Pending' && paymentAmount > 0 && (
             <div className="mt-3 p-2 bg-white rounded-lg border border-purple-200">
               <div className="flex justify-between text-xs">
                 <span className="text-slate-600">Total Amount:</span>
@@ -475,7 +568,7 @@ export default function AddPatientServicesModal({ isOpen, onClose, onSuccess, pr
             ) : (
               <>
                 <ShoppingCart className="w-4 h-4" />
-                <span>Add Services ({selectedServices.length})</span>
+                <span>Add to Appointment</span>
               </>
             )}
           </button>

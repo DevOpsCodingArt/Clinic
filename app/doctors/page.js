@@ -43,7 +43,7 @@ export default function DoctorsPage() {
   const loadDoctors = async () => {
     try {
       setLoading(true)
-      const doctorsData = await db.doctors.getAll()
+      const { data: doctorsData } = await db.doctors.getAll({ page: 1, limit: 200 })
       setDoctors(doctorsData)
 
       // Calculate stats
@@ -390,7 +390,7 @@ export default function DoctorsPage() {
             itemsPerPage={itemsPerPage}
             onPageChange={setCurrentPage}
             onItemsPerPageChange={setItemsPerPage}
-            itemsPerPageOptions={[6, 9, 12, 18, 24]}
+            itemsPerPageOptions={[6, 9, 12, 18, 24, 50, 100]}
           />
         </div>
         </>

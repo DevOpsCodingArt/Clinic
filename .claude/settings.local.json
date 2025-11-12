@@ -18,7 +18,13 @@
       "Bash(del \".\\?\\C:\\Users\\moizs\\Music\\Airosoft\\practice\\clinical\\NUL\")",
       "Bash(cmd /c \"del /F /Q \\\\?\\C:\\Users\\moizs\\Music\\Airosoft\\practice\\clinical\\NUL\")",
       "Bash(npm uninstall:*)",
-      "Bash(powershell -Command \"Stop-Process -Id 25736 -Force\")"
+      "Bash(powershell -Command \"Stop-Process -Id 25736 -Force\")",
+      "Bash(npm outdated:*)",
+      "Bash(npm audit:*)",
+      "Bash(npm update:*)",
+      "Bash(powershell -Command \"[Convert]::ToBase64String((1..32|ForEach-Object{Get-Random -Maximum 256}))\")",
+      "Bash(psql:*)",
+      "Bash(README.md)"
     ],
     "deny": [],
     "ask": []

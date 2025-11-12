@@ -2,10 +2,16 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import { logger } from '@/lib/logger';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production-' + Date.now();
+
+// Require JWT_SECRET to be set - fail fast if missing
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) {
+  throw new Error('SECURITY ERROR: JWT_SECRET environment variable must be set. Please add JWT_SECRET to your .env.local file.');
+}
 
 const supabase = createClient(supabaseUrl, supabaseKey);
 
@@ -135,7 +141,7 @@ export async function POST(request) {
     });
 
   } catch (error) {
-    console.error('Login error:', error);
+    logger.error('Login error', error);
     return NextResponse.json(
       { success: false, error: 'An error occurred during login. Please try again.' },
       { status: 500 }

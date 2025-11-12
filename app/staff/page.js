@@ -41,7 +41,7 @@ export default function StaffPage() {
   const loadStaff = async () => {
     try {
       setLoading(true)
-      const staffData = await db.staff.getAll()
+      const { data: staffData } = await db.staff.getAll({ page: 1, limit: 200 })
       setStaff(staffData)
 
       // Calculate stats
