@@ -3,9 +3,11 @@
 import { useEffect, useState } from 'react'
 import { db } from '@/lib/supabase'
 import { logger } from '@/lib/logger'
-import { FileText, Search, Eye, DollarSign, Printer, Plus, CheckCircle, Trash2 } from 'lucide-react'
+import { FileText, Search, Eye, DollarSign, Printer, Plus, CheckCircle, Trash2, Download } from 'lucide-react'
 import { AddInvoiceModal, ViewInvoiceModal, AddPaymentModal, AddChargeModal } from '@/features/invoices/components'
 import { useToast, ConfirmDialog, Pagination } from '@/shared/components/ui'
+import jsPDF from 'jspdf'
+import html2canvas from 'html2canvas'
 
 export default function InvoicesPage() {
   const toast = useToast()
@@ -150,10 +152,12 @@ export default function InvoicesPage() {
 
   const handlePrint = async (id) => {
     try {
+      toast.info('Generating PDF...')
+
       // Get invoice details
       const invoice = await db.invoices.getById(id)
 
-      // Get current date for print timestamp
+      // Get current date for PDF generation timestamp
       const printDate = new Date().toLocaleString('en-GB', {
         day: '2-digit',
         month: '2-digit',
@@ -162,9 +166,18 @@ export default function InvoicesPage() {
         minute: '2-digit'
       })
 
-      // Create print window
-      const printWindow = window.open('', '_blank')
-      printWindow.document.write(`
+      // Create a temporary container for PDF generation (hidden, won't affect UI)
+      const container = document.createElement('div')
+      container.style.position = 'absolute'
+      container.style.left = '-9999px'
+      container.style.top = '0'
+      container.style.width = '794px' // A4 width in pixels (210mm)
+      container.style.backgroundColor = 'white'
+      container.style.padding = '0'
+      container.style.margin = '0'
+      document.body.appendChild(container)
+
+      container.innerHTML = `
         <!DOCTYPE html>
         <html>
         <head>
@@ -179,27 +192,25 @@ export default function InvoicesPage() {
 
             body {
               font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-              padding: 40px;
-              background: #f8f9fa;
+              padding: 20px;
+              background: white;
               color: #333;
             }
 
             .invoice-container {
-              max-width: 900px;
+              max-width: 100%;
               margin: 0 auto;
               background: white;
-              padding: 50px;
-              border-radius: 10px;
-              box-shadow: 0 0 20px rgba(0,0,0,0.1);
+              padding: 25px;
             }
 
             .header {
               display: flex;
               justify-content: space-between;
               align-items: flex-start;
-              margin-bottom: 40px;
-              padding-bottom: 30px;
-              border-bottom: 3px solid #059669;
+              margin-bottom: 20px;
+              padding-bottom: 15px;
+              border-bottom: 2px solid #059669;
             }
 
             .clinic-info {
@@ -208,16 +219,16 @@ export default function InvoicesPage() {
 
             .clinic-info h1 {
               color: #059669;
-              font-size: 32px;
+              font-size: 22px;
               font-weight: 700;
-              margin-bottom: 10px;
+              margin-bottom: 5px;
             }
 
             .clinic-info p {
               color: #666;
-              font-size: 14px;
-              line-height: 1.6;
-              margin: 3px 0;
+              font-size: 11px;
+              line-height: 1.4;
+              margin: 2px 0;
             }
 
             .invoice-meta {
@@ -225,30 +236,30 @@ export default function InvoicesPage() {
             }
 
             .invoice-title {
-              font-size: 28px;
+              font-size: 20px;
               font-weight: 700;
               color: #1e293b;
-              margin-bottom: 10px;
-            }
-
-            .invoice-number {
-              font-size: 16px;
-              color: #666;
               margin-bottom: 5px;
             }
 
+            .invoice-number {
+              font-size: 13px;
+              color: #666;
+              margin-bottom: 3px;
+            }
+
             .invoice-date {
-              font-size: 14px;
+              font-size: 11px;
               color: #666;
             }
 
             .status-badge {
               display: inline-block;
-              padding: 6px 16px;
-              border-radius: 20px;
-              font-size: 12px;
+              padding: 4px 12px;
+              border-radius: 15px;
+              font-size: 10px;
               font-weight: 600;
-              margin-top: 10px;
+              margin-top: 5px;
             }
 
             .status-paid {
@@ -269,31 +280,31 @@ export default function InvoicesPage() {
             .details-section {
               display: grid;
               grid-template-columns: 1fr 1fr;
-              gap: 40px;
-              margin-bottom: 40px;
+              gap: 15px;
+              margin-bottom: 20px;
             }
 
             .detail-box {
               background: #f8fafc;
-              padding: 25px;
-              border-radius: 8px;
-              border-left: 4px solid #059669;
+              padding: 12px;
+              border-radius: 6px;
+              border-left: 3px solid #059669;
             }
 
             .detail-box h3 {
               color: #059669;
-              font-size: 14px;
+              font-size: 11px;
               font-weight: 700;
               text-transform: uppercase;
-              letter-spacing: 0.5px;
-              margin-bottom: 15px;
+              letter-spacing: 0.3px;
+              margin-bottom: 8px;
             }
 
             .detail-row {
               display: flex;
               justify-content: space-between;
-              margin-bottom: 8px;
-              font-size: 14px;
+              margin-bottom: 4px;
+              font-size: 10px;
             }
 
             .detail-label {
@@ -307,20 +318,20 @@ export default function InvoicesPage() {
             }
 
             .items-section {
-              margin-bottom: 40px;
+              margin-bottom: 15px;
             }
 
             .items-title {
-              font-size: 18px;
+              font-size: 13px;
               font-weight: 700;
               color: #1e293b;
-              margin-bottom: 20px;
+              margin-bottom: 10px;
             }
 
             table {
               width: 100%;
               border-collapse: collapse;
-              margin-bottom: 30px;
+              margin-bottom: 15px;
             }
 
             thead {
@@ -329,12 +340,12 @@ export default function InvoicesPage() {
 
             th {
               color: white;
-              padding: 15px;
+              padding: 8px;
               text-align: left;
-              font-size: 13px;
+              font-size: 10px;
               font-weight: 600;
               text-transform: uppercase;
-              letter-spacing: 0.5px;
+              letter-spacing: 0.3px;
             }
 
             th:last-child, td:last-child {
@@ -345,13 +356,9 @@ export default function InvoicesPage() {
               border-bottom: 1px solid #e2e8f0;
             }
 
-            tbody tr:hover {
-              background: #f8fafc;
-            }
-
             td {
-              padding: 15px;
-              font-size: 14px;
+              padding: 8px;
+              font-size: 10px;
               color: #475569;
             }
 
@@ -363,21 +370,21 @@ export default function InvoicesPage() {
             .totals-section {
               display: flex;
               justify-content: flex-end;
-              margin-top: 30px;
+              margin-top: 15px;
             }
 
             .totals-box {
-              width: 400px;
+              width: 300px;
               background: #f8fafc;
-              padding: 25px;
-              border-radius: 8px;
+              padding: 12px;
+              border-radius: 6px;
             }
 
             .total-row {
               display: flex;
               justify-content: space-between;
-              padding: 10px 0;
-              font-size: 15px;
+              padding: 5px 0;
+              font-size: 10px;
             }
 
             .total-row.subtotal {
@@ -386,9 +393,9 @@ export default function InvoicesPage() {
 
             .total-row.grand-total {
               border-top: 2px solid #059669;
-              margin-top: 10px;
-              padding-top: 15px;
-              font-size: 20px;
+              margin-top: 5px;
+              padding-top: 8px;
+              font-size: 13px;
               font-weight: 700;
               color: #059669;
             }
@@ -402,28 +409,28 @@ export default function InvoicesPage() {
               color: #dc2626;
               font-weight: 700;
               background: #fee2e2;
-              padding: 12px 15px;
-              border-radius: 6px;
-              margin-top: 10px;
+              padding: 8px 10px;
+              border-radius: 4px;
+              margin-top: 5px;
             }
 
             .footer {
-              margin-top: 50px;
-              padding-top: 30px;
-              border-top: 2px solid #e2e8f0;
+              margin-top: 20px;
+              padding-top: 15px;
+              border-top: 1px solid #e2e8f0;
               text-align: center;
             }
 
             .footer-notes {
               color: #64748b;
-              font-size: 13px;
-              margin-bottom: 15px;
-              line-height: 1.6;
+              font-size: 9px;
+              margin-bottom: 8px;
+              line-height: 1.4;
             }
 
             .print-info {
               color: #94a3b8;
-              font-size: 11px;
+              font-size: 8px;
             }
 
             @media print {
@@ -567,14 +574,42 @@ export default function InvoicesPage() {
               </div>
             </div>
           </div>
-        </body>
-        </html>
-      `)
-      printWindow.document.close()
-      printWindow.print()
+      `
+
+      // Wait a moment for styles to apply
+      await new Promise(resolve => setTimeout(resolve, 100))
+
+      // Generate PDF from HTML
+      const canvas = await html2canvas(container, {
+        scale: 2,
+        useCORS: true,
+        logging: false,
+        backgroundColor: '#ffffff'
+      })
+
+      const imgData = canvas.toDataURL('image/png')
+      const pdf = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: 'a4'
+      })
+
+      const imgWidth = 210 // A4 width in mm
+      const imgHeight = (canvas.height * imgWidth) / canvas.width
+
+      pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight)
+
+      // Download PDF
+      const fileName = `Invoice_${invoice.invoice_number}_${new Date().toISOString().split('T')[0]}.pdf`
+      pdf.save(fileName)
+
+      // Clean up
+      document.body.removeChild(container)
+
+      toast.success('PDF downloaded successfully!')
     } catch (error) {
-      logger.error('Error printing invoice', error)
-      toast.error('Failed to print invoice. Please try again.')
+      logger.error('Error downloading PDF', error)
+      toast.error('Failed to download PDF. Please try again.')
     }
   }
 
@@ -768,13 +803,13 @@ export default function InvoicesPage() {
                             </button>
                           )}
 
-                          {/* Print - Always visible */}
+                          {/* Download PDF - Always visible */}
                           <button
                             onClick={() => handlePrint(invoice.id)}
                             className="p-1.5 text-gray-600 hover:bg-gray-50 rounded transition-colors"
-                            title="Print Invoice"
+                            title="Download PDF"
                           >
-                            <Printer className="w-4 h-4" />
+                            <Download className="w-4 h-4" />
                           </button>
 
                           {/* Add Charge - Only show if not fully paid */}
