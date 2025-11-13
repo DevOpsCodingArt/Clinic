@@ -24,7 +24,10 @@
       "Bash(npm update:*)",
       "Bash(powershell -Command \"[Convert]::ToBase64String((1..32|ForEach-Object{Get-Random -Maximum 256}))\")",
       "Bash(psql:*)",
-      "Bash(README.md)"
+      "Bash(README.md)",
+      "Bash(powershell -Command \"Get-Process node -ErrorAction SilentlyContinue | Select-Object -Property Id, ProcessName, StartTime\")",
+      "Bash(node test-login.js:*)",
+      "Bash(node create-admin.js:*)"
     ],
     "deny": [],
     "ask": []

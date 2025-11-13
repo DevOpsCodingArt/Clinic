@@ -1,26 +1,23 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState, useMemo } from 'react'
 import { db } from '@/lib/supabase'
 import { logger } from '@/lib/logger'
-import { FileText, Search, Eye, DollarSign, Printer, Plus, CheckCircle, Trash2, Download } from 'lucide-react'
+import { FileText, Search, Eye, DollarSign, Plus, CheckCircle, Trash2, Download } from 'lucide-react'
 import { AddInvoiceModal, ViewInvoiceModal, AddPaymentModal, AddChargeModal } from '@/features/invoices/components'
 import { useToast, ConfirmDialog, Pagination } from '@/shared/components/ui'
+import { useInvoices, useDeleteInvoice, useInvalidateQueries } from '@/hooks/useData'
+import { useDebounce } from '@/hooks/useDebounce'
 import jsPDF from 'jspdf'
 import html2canvas from 'html2canvas'
 
 export default function InvoicesPage() {
   const toast = useToast()
-  const [invoices, setInvoices] = useState([])
-  const [filteredInvoices, setFilteredInvoices] = useState([])
-  const [stats, setStats] = useState({
-    totalRevenue: 0,
-    pending: 0,
-    paid: 0
-  })
-  const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState('All')
+
+  // Debounce search
+  const debouncedSearch = useDebounce(searchTerm, 300)
 
   // Pagination states
   const [currentPage, setCurrentPage] = useState(1)
@@ -40,36 +37,23 @@ export default function InvoicesPage() {
   const [invoiceToDelete, setInvoiceToDelete] = useState(null)
   const [invoiceToMarkPaid, setInvoiceToMarkPaid] = useState(null)
 
-  useEffect(() => {
-    loadInvoices()
-  }, [])
+  // Fetch invoices with React Query (cached)
+  const { data: invoicesData, isLoading } = useInvoices({ page: 1, limit: 500 })
+  const deleteMutation = useDeleteInvoice()
+  const { invalidateInvoices } = useInvalidateQueries()
 
-  useEffect(() => {
-    applyFilters()
-  }, [invoices, searchTerm, statusFilter])
+  const invoices = invoicesData?.data || []
 
-  const loadInvoices = async () => {
-    try {
-      setLoading(true)
-      const { data: invoicesData } = await db.invoices.getAll({ page: 1, limit: 500 })
+  // Calculate stats with memoization
+  const stats = useMemo(() => {
+    const totalRevenue = invoices.reduce((sum, inv) => sum + (parseFloat(inv.total) || 0), 0)
+    const pending = invoices.filter(inv => inv.status === 'pending' || inv.status === 'Pending').length
+    const paid = invoices.filter(inv => inv.status === 'paid' || inv.status === 'Paid').length
+    return { totalRevenue, pending, paid }
+  }, [invoices])
 
-      setInvoices(invoicesData)
-
-      // Calculate stats
-      const totalRevenue = invoicesData.reduce((sum, inv) => sum + (parseFloat(inv.total) || 0), 0)
-      const pending = invoicesData.filter(inv => inv.status === 'pending' || inv.status === 'Pending').length
-      const paid = invoicesData.filter(inv => inv.status === 'paid' || inv.status === 'Paid').length
-
-      setStats({ totalRevenue, pending, paid })
-    } catch (error) {
-      logger.error('Error loading invoices', error)
-      toast.error('Failed to load invoices. Please try again.')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const applyFilters = () => {
+  // Memoize filtered invoices
+  const filteredInvoices = useMemo(() => {
     let filtered = [...invoices]
 
     // Apply status filter
@@ -77,16 +61,16 @@ export default function InvoicesPage() {
       filtered = filtered.filter(inv => inv.status === statusFilter.toLowerCase())
     }
 
-    // Apply search
-    if (searchTerm.trim()) {
+    // Apply search (debounced)
+    if (debouncedSearch.trim()) {
       filtered = filtered.filter(inv =>
-        inv.invoice_number?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        inv.patients?.name?.toLowerCase().includes(searchTerm.toLowerCase())
+        inv.invoice_number?.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
+        inv.patients?.name?.toLowerCase().includes(debouncedSearch.toLowerCase())
       )
     }
 
-    setFilteredInvoices(filtered)
-  }
+    return filtered
+  }, [invoices, statusFilter, debouncedSearch])
 
   const handleDelete = (id) => {
     setInvoiceToDelete(id)
@@ -96,11 +80,10 @@ export default function InvoicesPage() {
   const confirmDelete = async () => {
     try {
       setConfirmLoading(true)
-      await db.invoices.delete(invoiceToDelete)
+      await deleteMutation.mutateAsync(invoiceToDelete)
       toast.success('Invoice deleted successfully!')
       setShowDeleteConfirm(false)
       setInvoiceToDelete(null)
-      loadInvoices()
     } catch (error) {
       logger.error('Error deleting invoice', error)
       toast.error('Failed to delete invoice. Please try again.')
@@ -126,7 +109,7 @@ export default function InvoicesPage() {
       toast.success('Invoice marked as paid successfully!')
       setShowMarkPaidConfirm(false)
       setInvoiceToMarkPaid(null)
-      loadInvoices()
+      invalidateInvoices()
     } catch (error) {
       logger.error('Error marking invoice as paid', error)
       toast.error('Failed to update invoice. Please try again.')
@@ -662,7 +645,7 @@ export default function InvoicesPage() {
             </div>
           </div>
           <h3 className="text-white/80 text-sm font-medium mb-2">Total Revenue</h3>
-          <p className="text-3xl font-bold">Rs {loading ? '...' : stats.totalRevenue.toLocaleString()}</p>
+          <p className="text-3xl font-bold">Rs {isLoading ? '...' : stats.totalRevenue.toLocaleString()}</p>
         </div>
 
         <div className="bg-gradient-to-br from-yellow-500 to-yellow-600 rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
@@ -672,7 +655,7 @@ export default function InvoicesPage() {
             </div>
           </div>
           <h3 className="text-white/80 text-sm font-medium mb-2">Pending</h3>
-          <p className="text-3xl font-bold">{loading ? '...' : stats.pending}</p>
+          <p className="text-3xl font-bold">{isLoading ? '...' : stats.pending}</p>
           <p className="text-white/80 text-xs mt-1">Awaiting payment</p>
         </div>
 
@@ -683,7 +666,7 @@ export default function InvoicesPage() {
             </div>
           </div>
           <h3 className="text-white/80 text-sm font-medium mb-2">Paid</h3>
-          <p className="text-3xl font-bold">{loading ? '...' : stats.paid}</p>
+          <p className="text-3xl font-bold">{isLoading ? '...' : stats.paid}</p>
           <p className="text-white/80 text-xs mt-1">Completed</p>
         </div>
       </div>
@@ -731,7 +714,7 @@ export default function InvoicesPage() {
           <h2 className="font-semibold text-slate-900">All Invoices ({filteredInvoices.length})</h2>
         </div>
 
-        {loading ? (
+        {isLoading ? (
           <div className="flex justify-center py-12">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
           </div>
@@ -859,7 +842,7 @@ export default function InvoicesPage() {
         )}
 
         {/* Pagination */}
-        {!loading && filteredInvoices.length > 0 && (
+        {!isLoading && filteredInvoices.length > 0 && (
           <Pagination
             currentPage={currentPage}
             totalPages={totalPages}
@@ -875,7 +858,7 @@ export default function InvoicesPage() {
       <AddInvoiceModal
         isOpen={showAddModal}
         onClose={() => setShowAddModal(false)}
-        onSuccess={loadInvoices}
+        onSuccess={invalidateInvoices}
       />
       <ViewInvoiceModal
         isOpen={showViewModal}
@@ -891,7 +874,7 @@ export default function InvoicesPage() {
           setShowPaymentModal(false)
           setSelectedInvoiceId(null)
         }}
-        onSuccess={loadInvoices}
+        onSuccess={invalidateInvoices}
         invoiceId={selectedInvoiceId}
       />
       <AddChargeModal
@@ -900,7 +883,7 @@ export default function InvoicesPage() {
           setShowAddChargeModal(false)
           setSelectedInvoiceId(null)
         }}
-        onSuccess={loadInvoices}
+        onSuccess={invalidateInvoices}
         invoiceId={selectedInvoiceId}
       />
 

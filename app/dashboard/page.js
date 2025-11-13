@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { db } from "@/lib/supabase";
 import { StatCard, Modal } from "@/shared/components/ui";
+import { useTodayAppointments, useAppointments } from "@/hooks/useData";
 import {
   Calendar,
   Users,
@@ -28,49 +28,33 @@ import { format } from "date-fns";
 
 export default function DashboardPage() {
   const router = useRouter();
-  const [stats, setStats] = useState({
-    todayAppointments: 0,
-    activeDoctors: 20,
-    completedAppointments: 0,
-    cancelledAppointments: 0,
-  });
-  const [recentAppointments, setRecentAppointments] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [selectedAppointment, setSelectedAppointment] = useState(null);
   const [showPatientModal, setShowPatientModal] = useState(false);
 
-  useEffect(() => {
-    loadDashboardData();
-  }, []);
+  // Fetch today's appointments with React Query (1min cache + auto-refetch)
+  const { data: todayAppointments = [], isLoading: loadingToday } = useTodayAppointments();
 
-  const loadDashboardData = async () => {
-    try {
-      // Get today's appointments
-      const today = await db.appointments.getToday();
+  // Fetch all appointments for stats (2min cache)
+  const { data: allAppointmentsData, isLoading: loadingAll } = useAppointments({ page: 1, limit: 1000 });
 
-      // Get all appointments to calculate stats (fetch larger batch for stats)
-      const { data: allAppointments } = await db.appointments.getAll({ page: 1, limit: 1000 });
-      const completed = allAppointments.filter(
-        (a) => a.status === "Completed"
-      ).length;
-      const cancelled = allAppointments.filter(
-        (a) => a.status === "Cancelled"
-      ).length;
+  const allAppointments = allAppointmentsData?.data || [];
+  const loading = loadingToday || loadingAll;
 
-      setStats({
-        todayAppointments: today.length,
-        activeDoctors: 20,
-        completedAppointments: completed,
-        cancelledAppointments: cancelled,
-      });
+  // Memoize stats calculation
+  const stats = useMemo(() => {
+    const completed = allAppointments.filter(a => a.status === "Completed").length;
+    const cancelled = allAppointments.filter(a => a.status === "Cancelled").length;
 
-      setRecentAppointments(today.slice(0, 5));
-    } catch (error) {
-      console.error("Error loading dashboard data:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
+    return {
+      todayAppointments: todayAppointments.length,
+      activeDoctors: 20,
+      completedAppointments: completed,
+      cancelledAppointments: cancelled,
+    };
+  }, [todayAppointments, allAppointments]);
+
+  // Memoize recent appointments (first 5)
+  const recentAppointments = useMemo(() => todayAppointments.slice(0, 5), [todayAppointments]);
 
   const handleAppointmentClick = (appointment) => {
     // Navigate to appointments page with the appointment ID

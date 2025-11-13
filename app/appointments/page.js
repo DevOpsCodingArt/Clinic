@@ -1,273 +1,321 @@
-'use client'
+"use client";
 
-import { useEffect, useState } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
-import { db } from '@/lib/supabase'
-import { Calendar, Search, Plus, X, CheckCircle, XCircle, Clock, UserX, Eye, Ban, List } from 'lucide-react'
-import { format, isWithinInterval, startOfDay, endOfDay } from 'date-fns'
-import { AddAppointmentModal, ViewAppointmentModal } from '@/features/appointments/components'
-import { useToast, ConfirmDialog, Pagination, DateRangePicker, CalendarView } from '@/shared/components/ui'
+import { Suspense, useEffect, useState, useMemo } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+  Calendar,
+  Search,
+  Plus,
+  X,
+  CheckCircle,
+  XCircle,
+  Clock,
+  UserX,
+  Eye,
+  Ban,
+  List,
+} from "lucide-react";
+import { format, isWithinInterval, startOfDay, endOfDay } from "date-fns";
+import {
+  AddAppointmentModal,
+  ViewAppointmentModal,
+} from "@/features/appointments/components";
+import {
+  useToast,
+  ConfirmDialog,
+  Pagination,
+  DateRangePicker,
+  CalendarView,
+} from "@/shared/components/ui";
+import { useAppointments, useInvalidateQueries } from "@/hooks/useData";
+import { useDebounce } from "@/hooks/useDebounce";
+import { db } from "@/lib/supabase";
 
-export default function AppointmentsPage() {
-  const router = useRouter()
-  const toast = useToast()
-  const searchParams = useSearchParams()
-  const [appointments, setAppointments] = useState([])
-  const [filteredAppointments, setFilteredAppointments] = useState([])
-  const [stats, setStats] = useState({
-    total: 1,
-    today: 0,
-    completed: 0,
-    cancelled: 0
-  })
-  const [loading, setLoading] = useState(true)
-  const [dateFilter, setDateFilter] = useState('Today')
-  const [statusFilter, setStatusFilter] = useState('All')
-  const [searchPatient, setSearchPatient] = useState('')
-  const [searchDoctor, setSearchDoctor] = useState('')
+function AppointmentsPageInner() {
+  const router = useRouter();
+  const toast = useToast();
+  const searchParams = useSearchParams();
+  const [dateFilter, setDateFilter] = useState("Today");
+  const [statusFilter, setStatusFilter] = useState("All");
+  const [searchPatient, setSearchPatient] = useState("");
+  const [searchDoctor, setSearchDoctor] = useState("");
+
+  // Debounce search inputs
+  const debouncedSearchPatient = useDebounce(searchPatient, 300);
+  const debouncedSearchDoctor = useDebounce(searchDoctor, 300);
 
   // Custom date range states
-  const [showDatePicker, setShowDatePicker] = useState(false)
-  const [customStartDate, setCustomStartDate] = useState(null)
-  const [customEndDate, setCustomEndDate] = useState(null)
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [customStartDate, setCustomStartDate] = useState(null);
+  const [customEndDate, setCustomEndDate] = useState(null);
 
   // View mode state
-  const [viewMode, setViewMode] = useState('list') // 'list' or 'calendar'
+  const [viewMode, setViewMode] = useState("list"); // 'list' or 'calendar'
 
   // Handle view mode change with automatic date filter adjustment
   const handleViewModeChange = (newViewMode) => {
-    setViewMode(newViewMode)
+    setViewMode(newViewMode);
 
     // Automatically adjust date filter based on view mode
-    if (newViewMode === 'list' && dateFilter === 'All Dates') {
-      setDateFilter('Today')
-    } else if (newViewMode === 'calendar' && (dateFilter === 'Today' || dateFilter === 'Tomorrow')) {
-      setDateFilter('All Dates')
+    if (newViewMode === "list" && dateFilter === "All Dates") {
+      setDateFilter("Today");
+    } else if (
+      newViewMode === "calendar" &&
+      (dateFilter === "Today" || dateFilter === "Tomorrow")
+    ) {
+      setDateFilter("All Dates");
     }
-  }
+  };
 
   // Modal states
-  const [showAddModal, setShowAddModal] = useState(false)
-  const [showViewModal, setShowViewModal] = useState(false)
-  const [selectedAppointmentId, setSelectedAppointmentId] = useState(null)
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [showViewModal, setShowViewModal] = useState(false);
+  const [selectedAppointmentId, setSelectedAppointmentId] = useState(null);
 
   // Pagination states
-  const [currentPage, setCurrentPage] = useState(1)
-  const [itemsPerPage, setItemsPerPage] = useState(10)
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
   // Confirm dialog states
-  const [showCancelConfirm, setShowCancelConfirm] = useState(false)
-  const [appointmentToCancel, setAppointmentToCancel] = useState(null)
-  const [cancelLoading, setCancelLoading] = useState(false)
+  const [showCancelConfirm, setShowCancelConfirm] = useState(false);
+  const [appointmentToCancel, setAppointmentToCancel] = useState(null);
+  const [cancelLoading, setCancelLoading] = useState(false);
 
-  useEffect(() => {
-    loadAppointments()
-  }, [])
+  // Fetch appointments with React Query (cached)
+  const { data: appointmentsData, isLoading } = useAppointments({
+    page: 1,
+    limit: 1000,
+  });
+  const { invalidateAppointments } = useInvalidateQueries();
+
+  const appointments = appointmentsData?.data || [];
+
+  // Calculate stats with memoization
+  const stats = useMemo(() => {
+    const total = appointments.length;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const todayAppointments = appointments.filter((a) => {
+      const appDate = new Date(a.appointment_date);
+      appDate.setHours(0, 0, 0, 0);
+      return appDate.getTime() === today.getTime();
+    }).length;
+
+    const completed = appointments.filter(
+      (a) => a.status === "Completed"
+    ).length;
+    const cancelled = appointments.filter(
+      (a) => a.status === "Cancelled"
+    ).length;
+
+    return { total, today: todayAppointments, completed, cancelled };
+  }, [appointments]);
 
   // Check for appointmentId in URL parameters and auto-open view modal
   useEffect(() => {
-    const appointmentId = searchParams.get('appointmentId')
+    const appointmentId = searchParams.get("appointmentId");
 
-    if (appointmentId && appointments.length > 0 && !loading) {
+    if (appointmentId && appointments.length > 0 && !isLoading) {
       // Verify the appointment exists (ID is a UUID string, not a number)
-      const appointmentExists = appointments.some(a => a.id === appointmentId)
+      const appointmentExists = appointments.some(
+        (a) => a.id === appointmentId
+      );
 
       if (appointmentExists) {
-        setSelectedAppointmentId(appointmentId)
-        setShowViewModal(true)
+        setSelectedAppointmentId(appointmentId);
+        setShowViewModal(true);
         // Clear the URL parameter after a small delay to ensure modal opens
         setTimeout(() => {
-          router.replace('/appointments', { scroll: false })
-        }, 100)
+          router.replace("/appointments", { scroll: false });
+        }, 100);
       }
     }
-  }, [searchParams, appointments, loading, router])
+  }, [searchParams, appointments, isLoading, router]);
 
-  useEffect(() => {
-    applyFilters()
-  }, [appointments, dateFilter, statusFilter, searchPatient, searchDoctor, customStartDate, customEndDate])
-
-  const loadAppointments = async () => {
-    try {
-      setLoading(true)
-      const { data: appointmentsData } = await db.appointments.getAll({ page: 1, limit: 1000 })
-      setAppointments(appointmentsData)
-
-      // Calculate stats
-      const total = appointmentsData.length
-      const today = new Date()
-      today.setHours(0, 0, 0, 0)
-      const tomorrow = new Date(today)
-      tomorrow.setDate(tomorrow.getDate() + 1)
-
-      const todayAppointments = appointmentsData.filter(a => {
-        const appDate = new Date(a.appointment_date)
-        appDate.setHours(0, 0, 0, 0)
-        return appDate.getTime() === today.getTime()
-      }).length
-
-      const completed = appointmentsData.filter(a => a.status === 'Completed').length
-      const cancelled = appointmentsData.filter(a => a.status === 'Cancelled').length
-
-      setStats({ total, today: todayAppointments, completed, cancelled })
-    } catch (error) {
-      console.error('Error loading appointments:', error)
-      toast.error('Failed to load appointments. Please try again.')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const applyFilters = () => {
-    let filtered = [...appointments]
+  // Memoize filtered appointments
+  const filteredAppointments = useMemo(() => {
+    let filtered = [...appointments];
 
     // Apply date filter
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
 
-    if (dateFilter === 'Today') {
-      const tomorrow = new Date(today)
-      tomorrow.setDate(tomorrow.getDate() + 1)
-      filtered = filtered.filter(a => {
-        const appDate = new Date(a.appointment_date)
-        return appDate >= today && appDate < tomorrow
-      })
-    } else if (dateFilter === 'Tomorrow') {
-      const tomorrow = new Date(today)
-      tomorrow.setDate(tomorrow.getDate() + 1)
-      const dayAfter = new Date(tomorrow)
-      dayAfter.setDate(dayAfter.getDate() + 1)
-      filtered = filtered.filter(a => {
-        const appDate = new Date(a.appointment_date)
-        return appDate >= tomorrow && appDate < dayAfter
-      })
-    } else if (dateFilter === 'This Week') {
-      const weekEnd = new Date(today)
-      weekEnd.setDate(weekEnd.getDate() + 7)
-      filtered = filtered.filter(a => {
-        const appDate = new Date(a.appointment_date)
-        return appDate >= today && appDate < weekEnd
-      })
-    } else if (dateFilter === 'This Month') {
-      const monthEnd = new Date(today.getFullYear(), today.getMonth() + 1, 1)
-      filtered = filtered.filter(a => {
-        const appDate = new Date(a.appointment_date)
-        return appDate >= today && appDate < monthEnd
-      })
-    } else if (dateFilter === 'Custom' && customStartDate && customEndDate) {
-      filtered = filtered.filter(a => {
-        const appDate = new Date(a.appointment_date)
+    if (dateFilter === "Today") {
+      const tomorrow = new Date(today);
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      filtered = filtered.filter((a) => {
+        const appDate = new Date(a.appointment_date);
+        return appDate >= today && appDate < tomorrow;
+      });
+    } else if (dateFilter === "Tomorrow") {
+      const tomorrow = new Date(today);
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      const dayAfter = new Date(tomorrow);
+      dayAfter.setDate(dayAfter.getDate() + 1);
+      filtered = filtered.filter((a) => {
+        const appDate = new Date(a.appointment_date);
+        return appDate >= tomorrow && appDate < dayAfter;
+      });
+    } else if (dateFilter === "This Week") {
+      const weekEnd = new Date(today);
+      weekEnd.setDate(weekEnd.getDate() + 7);
+      filtered = filtered.filter((a) => {
+        const appDate = new Date(a.appointment_date);
+        return appDate >= today && appDate < weekEnd;
+      });
+    } else if (dateFilter === "This Month") {
+      const monthEnd = new Date(today.getFullYear(), today.getMonth() + 1, 1);
+      filtered = filtered.filter((a) => {
+        const appDate = new Date(a.appointment_date);
+        return appDate >= today && appDate < monthEnd;
+      });
+    } else if (dateFilter === "Custom" && customStartDate && customEndDate) {
+      filtered = filtered.filter((a) => {
+        const appDate = new Date(a.appointment_date);
         return isWithinInterval(appDate, {
           start: startOfDay(customStartDate),
-          end: endOfDay(customEndDate)
-        })
-      })
+          end: endOfDay(customEndDate),
+        });
+      });
     }
 
     // Apply status filter
-    if (statusFilter !== 'All') {
-      filtered = filtered.filter(a => a.status === statusFilter)
+    if (statusFilter !== "All") {
+      filtered = filtered.filter((a) => a.status === statusFilter);
     }
 
-    // Apply patient search
-    if (searchPatient.trim()) {
-      filtered = filtered.filter(a =>
-        a.patients?.name?.toLowerCase().includes(searchPatient.toLowerCase())
-      )
+    // Apply patient search (debounced)
+    if (debouncedSearchPatient.trim()) {
+      filtered = filtered.filter((a) =>
+        a.patients?.name
+          ?.toLowerCase()
+          .includes(debouncedSearchPatient.toLowerCase())
+      );
     }
 
-    // Apply doctor search
-    if (searchDoctor.trim()) {
-      filtered = filtered.filter(a =>
-        a.doctors?.name?.toLowerCase().includes(searchDoctor.toLowerCase())
-      )
+    // Apply doctor search (debounced)
+    if (debouncedSearchDoctor.trim()) {
+      filtered = filtered.filter((a) =>
+        a.doctors?.name
+          ?.toLowerCase()
+          .includes(debouncedSearchDoctor.toLowerCase())
+      );
     }
 
-    setFilteredAppointments(filtered)
-  }
+    return filtered;
+  }, [
+    appointments,
+    dateFilter,
+    statusFilter,
+    debouncedSearchPatient,
+    debouncedSearchDoctor,
+    customStartDate,
+    customEndDate,
+  ]);
 
   const handleDateFilterChange = (option) => {
-    setDateFilter(option)
-    if (option === 'Custom') {
-      setShowDatePicker(true)
+    setDateFilter(option);
+    if (option === "Custom") {
+      setShowDatePicker(true);
     } else {
-      setShowDatePicker(false)
-      setCustomStartDate(null)
-      setCustomEndDate(null)
+      setShowDatePicker(false);
+      setCustomStartDate(null);
+      setCustomEndDate(null);
     }
-  }
+  };
 
   const handleCustomDateChange = (startDate, endDate) => {
-    setCustomStartDate(startDate)
-    setCustomEndDate(endDate)
-    setShowDatePicker(false)
-  }
+    setCustomStartDate(startDate);
+    setCustomEndDate(endDate);
+    setShowDatePicker(false);
+  };
 
   const handleClearFilters = () => {
-    setDateFilter('All Dates')
-    setStatusFilter('All')
-    setSearchPatient('')
-    setSearchDoctor('')
-    setCustomStartDate(null)
-    setCustomEndDate(null)
-    setShowDatePicker(false)
-  }
+    setDateFilter("All Dates");
+    setStatusFilter("All");
+    setSearchPatient("");
+    setSearchDoctor("");
+    setCustomStartDate(null);
+    setCustomEndDate(null);
+    setShowDatePicker(false);
+  };
 
-  const dateFilterOptions = ['All Dates', 'Today', 'Tomorrow', 'This Week', 'This Month', 'Custom']
-  const statusFilterOptions = ['All', 'Scheduled', 'Completed', 'Cancelled', 'No Show']
+  const dateFilterOptions = [
+    "All Dates",
+    "Today",
+    "Tomorrow",
+    "This Week",
+    "This Month",
+    "Custom",
+  ];
+  const statusFilterOptions = [
+    "All",
+    "Scheduled",
+    "Completed",
+    "Cancelled",
+    "No Show",
+  ];
 
   const handleViewAppointment = (appointmentId) => {
-    setSelectedAppointmentId(appointmentId)
-    setShowViewModal(true)
-  }
+    setSelectedAppointmentId(appointmentId);
+    setShowViewModal(true);
+  };
 
   const handleCancelAppointment = (appointmentId) => {
-    setAppointmentToCancel(appointmentId)
-    setShowCancelConfirm(true)
-  }
+    setAppointmentToCancel(appointmentId);
+    setShowCancelConfirm(true);
+  };
 
   const confirmCancelAppointment = async () => {
     try {
-      setCancelLoading(true)
-      await db.appointments.update(appointmentToCancel, { status: 'Cancelled' })
-      toast.success('Appointment cancelled successfully')
-      setShowCancelConfirm(false)
-      setAppointmentToCancel(null)
-      loadAppointments()
+      setCancelLoading(true);
+      await db.appointments.update(appointmentToCancel, {
+        status: "Cancelled",
+      });
+      toast.success("Appointment cancelled successfully");
+      setShowCancelConfirm(false);
+      setAppointmentToCancel(null);
+      invalidateAppointments();
     } catch (error) {
-      console.error('Error cancelling appointment:', error)
-      toast.error('Failed to cancel appointment. Please try again.')
+      console.error("Error cancelling appointment:", error);
+      toast.error("Failed to cancel appointment. Please try again.");
     } finally {
-      setCancelLoading(false)
+      setCancelLoading(false);
     }
-  }
+  };
 
   const handleStatusChange = async (appointmentId, newStatus) => {
     try {
-      await db.appointments.update(appointmentId, { status: newStatus })
-      toast.success(`Appointment status updated to ${newStatus}`)
-      loadAppointments()
+      await db.appointments.update(appointmentId, { status: newStatus });
+      toast.success(`Appointment status updated to ${newStatus}`);
+      invalidateAppointments();
     } catch (error) {
-      console.error('Error updating appointment status:', error)
-      toast.error('Failed to update appointment status. Please try again.')
+      console.error("Error updating appointment status:", error);
+      toast.error("Failed to update appointment status. Please try again.");
     }
-  }
+  };
 
   const getStatusBadge = (status) => {
     const statusStyles = {
-      Scheduled: 'bg-blue-100 text-blue-800 hover:bg-blue-200',
-      Completed: 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200',
-      Cancelled: 'bg-red-100 text-red-800 hover:bg-red-200',
-      'No Show': 'bg-orange-100 text-orange-800 hover:bg-orange-200'
-    }
-    return statusStyles[status] || 'bg-slate-100 text-slate-800 hover:bg-slate-200'
-  }
+      Scheduled: "bg-blue-100 text-blue-800 hover:bg-blue-200",
+      Completed: "bg-emerald-100 text-emerald-800 hover:bg-emerald-200",
+      Cancelled: "bg-red-100 text-red-800 hover:bg-red-200",
+      "No Show": "bg-orange-100 text-orange-800 hover:bg-orange-200",
+    };
+    return (
+      statusStyles[status] || "bg-slate-100 text-slate-800 hover:bg-slate-200"
+    );
+  };
 
   // Calculate pagination
-  const totalPages = Math.ceil(filteredAppointments.length / itemsPerPage)
-  const startIndex = (currentPage - 1) * itemsPerPage
-  const endIndex = startIndex + itemsPerPage
-  const paginatedAppointments = filteredAppointments.slice(startIndex, endIndex)
+  const totalPages = Math.ceil(filteredAppointments.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const paginatedAppointments = filteredAppointments.slice(
+    startIndex,
+    endIndex
+  );
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -294,8 +342,12 @@ export default function AppointmentsPage() {
               <Calendar className="w-6 h-6" />
             </div>
           </div>
-          <h3 className="text-white/80 text-sm font-medium mb-2">Total Appointments</h3>
-          <p className="text-3xl font-bold">{loading ? '...' : stats.total}</p>
+          <h3 className="text-white/80 text-sm font-medium mb-2">
+            Total Appointments
+          </h3>
+          <p className="text-3xl font-bold">
+            {isLoading ? "..." : stats.total}
+          </p>
         </div>
 
         <div className="bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
@@ -304,8 +356,12 @@ export default function AppointmentsPage() {
               <Clock className="w-6 h-6" />
             </div>
           </div>
-          <h3 className="text-white/80 text-sm font-medium mb-2">Today's Appointments</h3>
-          <p className="text-3xl font-bold">{loading ? '...' : stats.today}</p>
+          <h3 className="text-white/80 text-sm font-medium mb-2">
+            Today's Appointments
+          </h3>
+          <p className="text-3xl font-bold">
+            {isLoading ? "..." : stats.today}
+          </p>
         </div>
 
         <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
@@ -315,7 +371,9 @@ export default function AppointmentsPage() {
             </div>
           </div>
           <h3 className="text-white/80 text-sm font-medium mb-2">Completed</h3>
-          <p className="text-3xl font-bold">{loading ? '...' : stats.completed}</p>
+          <p className="text-3xl font-bold">
+            {isLoading ? "..." : stats.completed}
+          </p>
         </div>
 
         <div className="bg-gradient-to-br from-red-500 to-red-600 rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
@@ -325,7 +383,9 @@ export default function AppointmentsPage() {
             </div>
           </div>
           <h3 className="text-white/80 text-sm font-medium mb-2">Cancelled</h3>
-          <p className="text-3xl font-bold">{loading ? '...' : stats.cancelled}</p>
+          <p className="text-3xl font-bold">
+            {isLoading ? "..." : stats.cancelled}
+          </p>
         </div>
       </div>
 
@@ -334,27 +394,29 @@ export default function AppointmentsPage() {
         {/* View Toggle and Date Filter */}
         <div className="flex items-center justify-between">
           <div className="flex-1">
-            <label className="block text-sm font-medium text-slate-700 mb-2">Date Filter</label>
+            <label className="block text-sm font-medium text-slate-700 mb-2">
+              Date Filter
+            </label>
           </div>
           {/* View Mode Toggle */}
           <div className="flex items-center gap-2 bg-slate-100 p-1 rounded-lg">
             <button
-              onClick={() => handleViewModeChange('list')}
+              onClick={() => handleViewModeChange("list")}
               className={`flex items-center gap-2 px-4 py-2 rounded-md font-medium transition-all ${
-                viewMode === 'list'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+                viewMode === "list"
+                  ? "bg-white text-slate-900 shadow-sm"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
               <List className="w-4 h-4" />
               List
             </button>
             <button
-              onClick={() => handleViewModeChange('calendar')}
+              onClick={() => handleViewModeChange("calendar")}
               className={`flex items-center gap-2 px-4 py-2 rounded-md font-medium transition-all ${
-                viewMode === 'calendar'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+                viewMode === "calendar"
+                  ? "bg-white text-slate-900 shadow-sm"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
               <Calendar className="w-4 h-4" />
@@ -372,18 +434,19 @@ export default function AppointmentsPage() {
                   onClick={() => handleDateFilterChange(option)}
                   className={`px-4 py-2 rounded-lg font-medium transition-all ${
                     dateFilter === option
-                      ? 'bg-gradient-to-r from-blue-600 to-blue-700 text-white shadow-md'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                      ? "bg-gradient-to-r from-blue-600 to-blue-700 text-white shadow-md"
+                      : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                   }`}
                 >
                   {option}
-                  {option === 'Custom' && customStartDate && customEndDate && (
+                  {option === "Custom" && customStartDate && customEndDate && (
                     <span className="ml-2 text-xs opacity-90">
-                      ({format(customStartDate, 'MMM dd')} - {format(customEndDate, 'MMM dd')})
+                      ({format(customStartDate, "MMM dd")} -{" "}
+                      {format(customEndDate, "MMM dd")})
                     </span>
                   )}
                 </button>
-                {option === 'Custom' && showDatePicker && (
+                {option === "Custom" && showDatePicker && (
                   <DateRangePicker
                     startDate={customStartDate}
                     endDate={customEndDate}
@@ -423,7 +486,9 @@ export default function AppointmentsPage() {
 
         {/* Status Filter */}
         <div>
-          <label className="block text-sm font-medium text-slate-700 mb-2">Status</label>
+          <label className="block text-sm font-medium text-slate-700 mb-2">
+            Status
+          </label>
           <div className="flex flex-wrap gap-2">
             {statusFilterOptions.map((status) => (
               <button
@@ -431,8 +496,8 @@ export default function AppointmentsPage() {
                 onClick={() => setStatusFilter(status)}
                 className={`px-4 py-2 rounded-lg font-medium transition-all ${
                   statusFilter === status
-                    ? 'bg-gradient-to-r from-blue-600 to-blue-700 text-white shadow-md'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    ? "bg-gradient-to-r from-blue-600 to-blue-700 text-white shadow-md"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                 }`}
               >
                 {status}
@@ -457,7 +522,7 @@ export default function AppointmentsPage() {
       </div>
 
       {/* Appointments List or Calendar View */}
-      {viewMode === 'calendar' ? (
+      {viewMode === "calendar" ? (
         <CalendarView
           items={filteredAppointments}
           onItemClick={handleViewAppointment}
@@ -465,114 +530,149 @@ export default function AppointmentsPage() {
         />
       ) : (
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-          {loading ? (
+          {isLoading ? (
             <div className="flex justify-center py-12">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
             </div>
           ) : filteredAppointments.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-slate-50 border-b border-slate-200">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">SR</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">DATE & TIME</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">PATIENT</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">DOCTOR</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">REASON</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">STATUS</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">ACTIONS</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200">
-                {paginatedAppointments.map((appointment, index) => (
-                  <tr key={appointment.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{startIndex + index + 1}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">
-                      {appointment.appointment_date
-                        ? format(new Date(appointment.appointment_date), 'MMM dd, yyyy HH:mm')
-                        : 'N/A'}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">
-                      {appointment.patients?.name || 'N/A'}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">
-                      {appointment.doctors?.name || 'N/A'}
-                    </td>
-                    <td className="px-6 py-4 text-sm text-slate-600">
-                      {appointment.reason || 'N/A'}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm">
-                      <select
-                        value={appointment.status || 'Scheduled'}
-                        onChange={(e) => handleStatusChange(appointment.id, e.target.value)}
-                        className={`px-3 py-1 rounded-lg text-xs font-medium border-0 outline-none cursor-pointer transition-colors ${getStatusBadge(appointment.status)}`}
-                      >
-                        <option value="Scheduled">Scheduled</option>
-                        <option value="Completed">Completed</option>
-                        <option value="Cancelled">Cancelled</option>
-                        <option value="No Show">No Show</option>
-                      </select>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm">
-                      <div className="flex gap-2">
-                        <button
-                          onClick={() => handleViewAppointment(appointment.id)}
-                          className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                          title="View Details"
-                        >
-                          <Eye className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => handleCancelAppointment(appointment.id)}
-                          className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                          title="Cancel Appointment"
-                          disabled={appointment.status === 'Cancelled' || appointment.status === 'Completed'}
-                        >
-                          <Ban className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </td>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead className="bg-slate-50 border-b border-slate-200">
+                  <tr>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">
+                      SR
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">
+                      DATE & TIME
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">
+                      PATIENT
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">
+                      DOCTOR
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">
+                      REASON
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">
+                      STATUS
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">
+                      ACTIONS
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="text-center py-12 text-slate-500">
-            <Calendar className="w-16 h-16 mx-auto mb-4 opacity-50" />
-            <p className="text-lg font-medium">No appointments found matching the filters</p>
-            <p className="text-sm">Try adjusting your search criteria</p>
-          </div>
-        )}
+                </thead>
+                <tbody className="divide-y divide-slate-200">
+                  {paginatedAppointments.map((appointment, index) => (
+                    <tr
+                      key={appointment.id}
+                      className="hover:bg-slate-50 transition-colors"
+                    >
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">
+                        {startIndex + index + 1}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">
+                        {appointment.appointment_date
+                          ? format(
+                              new Date(appointment.appointment_date),
+                              "MMM dd, yyyy HH:mm"
+                            )
+                          : "N/A"}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">
+                        {appointment.patients?.name || "N/A"}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">
+                        {appointment.doctors?.name || "N/A"}
+                      </td>
+                      <td className="px-6 py-4 text-sm text-slate-600">
+                        {appointment.reason || "N/A"}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm">
+                        <select
+                          value={appointment.status || "Scheduled"}
+                          onChange={(e) =>
+                            handleStatusChange(appointment.id, e.target.value)
+                          }
+                          className={`px-3 py-1 rounded-lg text-xs font-medium border-0 outline-none cursor-pointer transition-colors ${getStatusBadge(
+                            appointment.status
+                          )}`}
+                        >
+                          <option value="Scheduled">Scheduled</option>
+                          <option value="Completed">Completed</option>
+                          <option value="Cancelled">Cancelled</option>
+                          <option value="No Show">No Show</option>
+                        </select>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm">
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() =>
+                              handleViewAppointment(appointment.id)
+                            }
+                            className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                            title="View Details"
+                          >
+                            <Eye className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() =>
+                              handleCancelAppointment(appointment.id)
+                            }
+                            className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                            title="Cancel Appointment"
+                            disabled={
+                              appointment.status === "Cancelled" ||
+                              appointment.status === "Completed"
+                            }
+                          >
+                            <Ban className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="text-center py-12 text-slate-500">
+              <Calendar className="w-16 h-16 mx-auto mb-4 opacity-50" />
+              <p className="text-lg font-medium">
+                No appointments found matching the filters
+              </p>
+              <p className="text-sm">Try adjusting your search criteria</p>
+            </div>
+          )}
 
-        {/* Pagination */}
-        {!loading && filteredAppointments.length > 0 && (
-          <Pagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            totalItems={filteredAppointments.length}
-            itemsPerPage={itemsPerPage}
-            onPageChange={setCurrentPage}
-            onItemsPerPageChange={setItemsPerPage}
-          />
-        )}
-      </div>
+          {/* Pagination */}
+          {!isLoading && filteredAppointments.length > 0 && (
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              totalItems={filteredAppointments.length}
+              itemsPerPage={itemsPerPage}
+              onPageChange={setCurrentPage}
+              onItemsPerPageChange={setItemsPerPage}
+            />
+          )}
+        </div>
       )}
 
       {/* Modals */}
       <AddAppointmentModal
         isOpen={showAddModal}
         onClose={() => setShowAddModal(false)}
-        onSuccess={loadAppointments}
+        onSuccess={invalidateAppointments}
       />
       <ViewAppointmentModal
         isOpen={showViewModal}
         onClose={() => {
-          setShowViewModal(false)
-          setSelectedAppointmentId(null)
+          setShowViewModal(false);
+          setSelectedAppointmentId(null);
         }}
         appointmentId={selectedAppointmentId}
-        onUpdate={loadAppointments}
+        onUpdate={invalidateAppointments}
       />
 
       {/* Confirm Cancel Dialog */}
@@ -580,26 +680,34 @@ export default function AppointmentsPage() {
         isOpen={showCancelConfirm}
         onClose={() => {
           if (!cancelLoading) {
-            setShowCancelConfirm(false)
-            setAppointmentToCancel(null)
+            setShowCancelConfirm(false);
+            setAppointmentToCancel(null);
           }
         }}
         onConfirm={confirmCancelAppointment}
         title="Cancel Appointment"
         message={(() => {
-          const appointment = appointments.find(apt => apt.id === appointmentToCancel)
+          const appointment = appointments.find(
+            (apt) => apt.id === appointmentToCancel
+          );
           if (appointment) {
-            const dateTime = new Date(appointment.appointment_date).toLocaleString('en-US', {
-              month: 'short',
-              day: 'numeric',
-              year: 'numeric',
-              hour: 'numeric',
-              minute: '2-digit',
-              hour12: true
-            })
-            return `Are you sure you want to cancel the appointment for ${appointment.patients?.name || 'this patient'} with ${appointment.doctors?.name || 'the doctor'} scheduled on ${dateTime}? The patient will need to reschedule.`
+            const dateTime = new Date(
+              appointment.appointment_date
+            ).toLocaleString("en-US", {
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+              hour: "numeric",
+              minute: "2-digit",
+              hour12: true,
+            });
+            return `Are you sure you want to cancel the appointment for ${
+              appointment.patients?.name || "this patient"
+            } with ${
+              appointment.doctors?.name || "the doctor"
+            } scheduled on ${dateTime}? The patient will need to reschedule.`;
           }
-          return "Are you sure you want to cancel this appointment? The patient will need to reschedule."
+          return "Are you sure you want to cancel this appointment? The patient will need to reschedule.";
         })()}
         confirmText="Yes, Cancel Appointment"
         cancelText="No, Keep It"
@@ -607,5 +715,15 @@ export default function AppointmentsPage() {
         loading={cancelLoading}
       />
     </div>
-  )
+  );
+}
+
+export default function AppointmentsPage() {
+  // Wrap the component that uses useSearchParams in a Suspense boundary per Next.js guidance
+  // https://nextjs.org/docs/messages/missing-suspense-with-csr-bailout
+  return (
+    <Suspense fallback={<div className="p-6">Loading...</div>}>
+      <AppointmentsPageInner />
+    </Suspense>
+  );
 }

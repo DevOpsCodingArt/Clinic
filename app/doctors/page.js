@@ -1,26 +1,24 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { db } from '@/lib/supabase'
+import { useState, useMemo } from 'react'
 import { Stethoscope, Search, Phone, UserPlus, Briefcase, DollarSign, Building2, Calendar, Edit, Clock, Eye } from 'lucide-react'
 import { AddDoctorModal, EditDoctorModal, ViewDoctorModal } from '@/features/doctors/components'
 import { useToast, Pagination } from '@/shared/components/ui'
+import { useDoctors, useInvalidateQueries } from '@/hooks/useData'
+import { useDebounce } from '@/hooks/useDebounce'
 
 export default function DoctorsPage() {
   const toast = useToast()
-  const [doctors, setDoctors] = useState([])
-  const [filteredDoctors, setFilteredDoctors] = useState([])
-  const [stats, setStats] = useState({
-    total: 20,
-    specialists: 20,
-    newThisMonth: 20,
-    available: 20
-  })
-  const [loading, setLoading] = useState(true)
   const [searchName, setSearchName] = useState('')
   const [searchPhone, setSearchPhone] = useState('')
   const [searchSpecialization, setSearchSpecialization] = useState('')
   const [searchDepartment, setSearchDepartment] = useState('')
+
+  // Debounce search inputs
+  const debouncedSearchName = useDebounce(searchName, 300)
+  const debouncedSearchPhone = useDebounce(searchPhone, 300)
+  const debouncedSearchSpecialization = useDebounce(searchSpecialization, 300)
+  const debouncedSearchDepartment = useDebounce(searchDepartment, 300)
 
   // Modal states
   const [showAddModal, setShowAddModal] = useState(false)
@@ -32,68 +30,69 @@ export default function DoctorsPage() {
   const [currentPage, setCurrentPage] = useState(1)
   const [itemsPerPage, setItemsPerPage] = useState(9)
 
-  useEffect(() => {
-    loadDoctors()
-  }, [])
+  // Fetch doctors with React Query (cached)
+  const { data: doctorsData, isLoading: loading } = useDoctors({ page: 1, limit: 200 })
+  const { invalidateDoctors } = useInvalidateQueries()
 
-  useEffect(() => {
-    applyFilters()
-  }, [doctors, searchName, searchPhone, searchSpecialization, searchDepartment])
+  const doctors = doctorsData?.data || []
 
-  const loadDoctors = async () => {
-    try {
-      setLoading(true)
-      const { data: doctorsData } = await db.doctors.getAll({ page: 1, limit: 200 })
-      setDoctors(doctorsData)
+  // Memoize stats calculation
+  const stats = useMemo(() => {
+    const total = doctors.length
+    const specialists = doctors.filter(d => d.specialization).length
+    const now = new Date()
+    const newThisMonth = doctors.filter(d => {
+      const joined = new Date(d.date_of_joining)
+      return joined.getMonth() === now.getMonth() && joined.getFullYear() === now.getFullYear()
+    }).length
+    const available = doctors.filter(d => d.status === 'Active').length
 
-      // Calculate stats
-      const total = doctorsData.length
-      const specialists = doctorsData.filter(d => d.specialization).length
-      const now = new Date()
-      const newThisMonth = doctorsData.filter(d => {
-        const joined = new Date(d.date_of_joining)
-        return joined.getMonth() === now.getMonth() && joined.getFullYear() === now.getFullYear()
-      }).length
-      const available = doctorsData.filter(d => d.status === 'Active').length
+    return { total, specialists, newThisMonth, available }
+  }, [doctors])
 
-      setStats({ total, specialists, newThisMonth, available })
-    } catch (error) {
-      console.error('Error loading doctors:', error)
-      toast.error('Failed to load doctors. Please try again.')
-    } finally{
-      setLoading(false)
-    }
-  }
-
-  const applyFilters = () => {
+  // Memoize filtered doctors
+  const filteredDoctors = useMemo(() => {
     let filtered = [...doctors]
 
-    if (searchName.trim()) {
+    if (debouncedSearchName.trim()) {
       filtered = filtered.filter(d =>
-        d.name?.toLowerCase().includes(searchName.toLowerCase())
+        d.name?.toLowerCase().includes(debouncedSearchName.toLowerCase())
       )
     }
 
-    if (searchPhone.trim()) {
+    if (debouncedSearchPhone.trim()) {
       filtered = filtered.filter(d =>
-        d.phone?.includes(searchPhone)
+        d.phone?.includes(debouncedSearchPhone)
       )
     }
 
-    if (searchSpecialization.trim()) {
+    if (debouncedSearchSpecialization.trim()) {
       filtered = filtered.filter(d =>
-        d.specialization?.toLowerCase().includes(searchSpecialization.toLowerCase())
+        d.specialization?.toLowerCase().includes(debouncedSearchSpecialization.toLowerCase())
       )
     }
 
-    if (searchDepartment.trim()) {
+    if (debouncedSearchDepartment.trim()) {
       filtered = filtered.filter(d =>
-        d.department?.toLowerCase().includes(searchDepartment.toLowerCase())
+        d.department?.toLowerCase().includes(debouncedSearchDepartment.toLowerCase())
       )
     }
 
-    setFilteredDoctors(filtered)
+    return filtered
+  }, [doctors, debouncedSearchName, debouncedSearchPhone, debouncedSearchSpecialization, debouncedSearchDepartment])
+
+  const handleDoctorAdded = () => {
+    setShowAddModal(false)
+    invalidateDoctors()
+    toast.success('Doctor added successfully')
   }
+
+  const handleDoctorUpdated = () => {
+    setShowEditModal(false)
+    invalidateDoctors()
+    toast.success('Doctor updated successfully')
+  }
+
 
   const getInitials = (name) => {
     if (!name) return 'DR'
@@ -406,7 +405,7 @@ export default function DoctorsPage() {
       <AddDoctorModal
         isOpen={showAddModal}
         onClose={() => setShowAddModal(false)}
-        onSuccess={loadDoctors}
+        onSuccess={handleDoctorAdded}
       />
       <EditDoctorModal
         isOpen={showEditModal}
@@ -414,7 +413,7 @@ export default function DoctorsPage() {
           setShowEditModal(false)
           setSelectedDoctorId(null)
         }}
-        onSuccess={loadDoctors}
+        onSuccess={handleDoctorAdded}
         doctorId={selectedDoctorId}
       />
       <ViewDoctorModal

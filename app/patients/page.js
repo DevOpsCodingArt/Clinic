@@ -1,22 +1,14 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { db } from '@/lib/supabase'
+import { useState, useMemo } from 'react'
 import { Users, Search, Phone, Trash2, Eye } from 'lucide-react'
 import { ViewPatientModal } from '@/features/patients/components'
 import { useToast, ConfirmDialog, Pagination } from '@/shared/components/ui'
+import { usePatients, usePatientStats, useDeletePatient, useInvalidateQueries } from '@/hooks/useData'
+import { useDebounce } from '@/hooks/useDebounce'
 
 export default function PatientsPage() {
   const toast = useToast()
-  const [patients, setPatients] = useState([])
-  const [filteredPatients, setFilteredPatients] = useState([])
-  const [stats, setStats] = useState({
-    total: 0,
-    male: 0,
-    female: 0,
-    thisMonth: 0
-  })
-  const [loading, setLoading] = useState(true)
   const [searchName, setSearchName] = useState('')
   const [searchMR, setSearchMR] = useState('')
   const [searchPhone, setSearchPhone] = useState('')
@@ -32,34 +24,22 @@ export default function PatientsPage() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [patientToDelete, setPatientToDelete] = useState(null)
 
-  useEffect(() => {
-    loadPatients()
-  }, [])
+  // Debounce search inputs for better performance
+  const debouncedSearchName = useDebounce(searchName, 300)
+  const debouncedSearchMR = useDebounce(searchMR, 300)
+  const debouncedSearchPhone = useDebounce(searchPhone, 300)
 
-  useEffect(() => {
-    applyFilters()
-  }, [patients, searchName, searchMR, searchPhone, genderFilter])
+  // Fetch patients with React Query (cached automatically)
+  const { data: patientsData, isLoading } = usePatients({ page: 1, limit: 500 })
+  const { data: stats } = usePatientStats()
 
-  const loadPatients = async () => {
-    try {
-      setLoading(true)
-      const [patientsResult, statsData] = await Promise.all([
-        db.patients.getAll({ page: 1, limit: 500 }),
-        db.patients.getStats()
-      ])
+  // Delete mutation with optimistic updates
+  const deleteMutation = useDeletePatient()
+  const { invalidatePatients } = useInvalidateQueries()
 
-      setPatients(patientsResult.data)
-      setStats(statsData)
-    } catch (error) {
-      console.error('Error loading patients:', error)
-      toast.error('Failed to load patients. Please try again.')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const applyFilters = () => {
-    let filtered = [...patients]
+  // Memoize filtered patients to avoid unnecessary recalculations
+  const filteredPatients = useMemo(() => {
+    let filtered = patientsData?.data || []
 
     // Apply gender filter
     if (genderFilter !== 'All') {
@@ -67,28 +47,28 @@ export default function PatientsPage() {
     }
 
     // Apply name search
-    if (searchName.trim()) {
+    if (debouncedSearchName.trim()) {
       filtered = filtered.filter(p =>
-        p.name?.toLowerCase().includes(searchName.toLowerCase())
+        p.name?.toLowerCase().includes(debouncedSearchName.toLowerCase())
       )
     }
 
     // Apply MR number search
-    if (searchMR.trim()) {
+    if (debouncedSearchMR.trim()) {
       filtered = filtered.filter(p =>
-        p.mr_number?.toLowerCase().includes(searchMR.toLowerCase())
+        p.mr_number?.toLowerCase().includes(debouncedSearchMR.toLowerCase())
       )
     }
 
     // Apply phone search
-    if (searchPhone.trim()) {
+    if (debouncedSearchPhone.trim()) {
       filtered = filtered.filter(p =>
-        p.phone?.includes(searchPhone)
+        p.phone?.includes(debouncedSearchPhone)
       )
     }
 
-    setFilteredPatients(filtered)
-  }
+    return filtered
+  }, [patientsData, genderFilter, debouncedSearchName, debouncedSearchMR, debouncedSearchPhone])
 
   const handleDelete = (id) => {
     setPatientToDelete(id)
@@ -97,11 +77,10 @@ export default function PatientsPage() {
 
   const confirmDelete = async () => {
     try {
-      await db.patients.delete(patientToDelete)
+      await deleteMutation.mutateAsync(patientToDelete)
       toast.success('Patient deleted successfully')
       setShowDeleteConfirm(false)
       setPatientToDelete(null)
-      loadPatients()
     } catch (error) {
       console.error('Error deleting patient:', error)
       toast.error('Failed to delete patient. Please try again.')
@@ -114,10 +93,8 @@ export default function PatientsPage() {
   }
 
   const handlePatientUpdate = (updatedPatient) => {
-    // Update the patient in the local state
-    setPatients(prev => prev.map(p => p.id === updatedPatient.id ? updatedPatient : p))
     setSelectedPatient(updatedPatient)
-    loadPatients() // Reload to refresh stats
+    invalidatePatients() // Refresh patients and stats
   }
 
   const genderButtons = ['All', 'Male', 'Female', 'Other']
@@ -154,7 +131,7 @@ export default function PatientsPage() {
             </div>
           </div>
           <h3 className="text-white/80 text-sm font-medium mb-2">Total Patients</h3>
-          <p className="text-3xl font-bold">{loading ? '...' : stats.total}</p>
+          <p className="text-3xl font-bold">{isLoading ? '...' : stats?.total || 0}</p>
         </div>
 
         <div className="bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
@@ -164,7 +141,7 @@ export default function PatientsPage() {
             </div>
           </div>
           <h3 className="text-white/80 text-sm font-medium mb-2">Male Patients</h3>
-          <p className="text-3xl font-bold">{loading ? '...' : stats.male}</p>
+          <p className="text-3xl font-bold">{isLoading ? '...' : stats?.male || 0}</p>
         </div>
 
         <div className="bg-gradient-to-br from-pink-500 to-pink-600 rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
@@ -174,7 +151,7 @@ export default function PatientsPage() {
             </div>
           </div>
           <h3 className="text-white/80 text-sm font-medium mb-2">Female Patients</h3>
-          <p className="text-3xl font-bold">{loading ? '...' : stats.female}</p>
+          <p className="text-3xl font-bold">{isLoading ? '...' : stats?.female || 0}</p>
         </div>
 
         <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
@@ -184,7 +161,7 @@ export default function PatientsPage() {
             </div>
           </div>
           <h3 className="text-white/80 text-sm font-medium mb-2">New This Month</h3>
-          <p className="text-3xl font-bold">{loading ? '...' : stats.thisMonth}</p>
+          <p className="text-3xl font-bold">{isLoading ? '...' : stats?.thisMonth || 0}</p>
         </div>
       </div>
 
@@ -249,7 +226,7 @@ export default function PatientsPage() {
           <h2 className="font-semibold text-slate-900">All Patients ({filteredPatients.length})</h2>
         </div>
 
-        {loading ? (
+        {isLoading ? (
           <div className="flex justify-center py-12">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
           </div>
@@ -310,7 +287,7 @@ export default function PatientsPage() {
         )}
 
         {/* Pagination */}
-        {!loading && filteredPatients.length > 0 && (
+        {!isLoading && filteredPatients.length > 0 && (
           <Pagination
             currentPage={currentPage}
             totalPages={totalPages}

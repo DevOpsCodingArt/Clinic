@@ -139,13 +139,11 @@ export default function Sidebar() {
             className="flex items-center justify-center w-full group"
           >
             <div className="relative w-10 h-10 flex-shrink-0">
-              useMemo(
               <img
                 src="/icon.svg"
                 alt="Clinical MS"
                 className="w-full h-full drop-shadow-lg group-hover:scale-110 transition-transform duration-300"
               />
-              , [])
             </div>
           </Link>
         ) : (
