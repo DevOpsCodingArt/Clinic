@@ -32,7 +32,13 @@
       "Bash(powershell -Command:*)",
       "Bash(node test-suite.js:*)",
       "Bash(del TEST_REPORT.md TESTSPRITE_TESTING_GUIDE.md MODALS_MODERNIZATION_SUMMARY.md test-suite.js testsprite-tests.js test-results.json testsprite-results.json code-analysis-results.json final-test-report.json)",
-      "Bash(npx playwright install:*)"
+      "Bash(npx playwright install:*)",
+      "Bash(python generate_seed_data.py:*)",
+      "Bash(node scripts/hash-password.js:*)",
+      "Bash(node scripts/fix-admin-password.js:*)",
+      "Bash(del scriptshash-password.js scriptsfix-admin-password.js)",
+      "Bash(node scripts/create-admin.js:*)",
+      "Bash(git add:*)"
     ],
     "deny": [],
     "ask": []

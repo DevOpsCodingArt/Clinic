@@ -2,7 +2,7 @@
 
 import { Suspense, useState, useMemo, useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { Stethoscope, Search, Phone, UserPlus, Briefcase, DollarSign, Building2, Calendar, Edit, Clock, Eye } from 'lucide-react'
+import { Stethoscope, Search, Phone, UserPlus, Briefcase, DollarSign, Building2, Calendar, Edit, Clock, Eye, LayoutGrid, List } from 'lucide-react'
 import { AddDoctorModal, EditDoctorModal, ViewDoctorModal } from '@/features/doctors/components'
 import { useToast, Pagination } from '@/shared/components/ui'
 import { useDoctors, useInvalidateQueries } from '@/hooks/useData'
@@ -15,6 +15,7 @@ function DoctorsPageInner() {
   const [searchPhone, setSearchPhone] = useState('')
   const [searchSpecialization, setSearchSpecialization] = useState('')
   const [searchDepartment, setSearchDepartment] = useState('')
+  const [viewMode, setViewMode] = useState('card') // 'list' or 'card'
 
   // Debounce search inputs
   const debouncedSearchName = useDebounce(searchName, 300)
@@ -231,17 +232,44 @@ function DoctorsPageInner() {
           <span className="inline-block px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm font-medium">
             {filteredDoctors.length} Results
           </span>
+          {/* View Toggle */}
+          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg">
+            <button
+              onClick={() => setViewMode('list')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md font-medium text-sm transition-all ${
+                viewMode === 'list'
+                  ? 'bg-white text-blue-600 shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <List className="w-4 h-4" />
+              List
+            </button>
+            <button
+              onClick={() => setViewMode('card')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md font-medium text-sm transition-all ${
+                viewMode === 'card'
+                  ? 'bg-white text-blue-600 shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <LayoutGrid className="w-4 h-4" />
+              Card
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Doctors Grid - Modern Cards */}
+      {/* Doctors List/Cards */}
       {loading ? (
         <div className="flex justify-center py-12">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
         </div>
       ) : filteredDoctors.length > 0 ? (
         <>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {viewMode === 'card' ? (
+          /* Card View - Grid */
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {paginatedDoctors.map((doctor) => {
             const getStatusColor = (status) => {
               switch(status) {
@@ -388,7 +416,81 @@ function DoctorsPageInner() {
               </div>
             )
           })}
-        </div>
+          </div>
+        ) : (
+          /* List View - Table */
+          <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead className="bg-slate-50 border-b border-slate-200">
+                  <tr>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">SR</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">NAME</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">SPECIALIZATION</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">DEPARTMENT</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">PHONE</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">STATUS</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">FEE</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">RATING</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">ACTIONS</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200">
+                  {paginatedDoctors.map((doctor, index) => (
+                    <tr key={doctor.id} className="hover:bg-slate-50 transition-colors">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{startIndex + index + 1}</td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-900">{doctor.name || 'N/A'}</td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
+                        <span className="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-medium">
+                          {doctor.specialization || 'General'}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">{doctor.department || 'N/A'}</td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">{doctor.phone || 'N/A'}</td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm">
+                        <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                          doctor.status === 'Active' ? 'bg-green-100 text-green-700' :
+                          doctor.status === 'On Leave' ? 'bg-yellow-100 text-yellow-700' :
+                          'bg-gray-100 text-gray-700'
+                        }`}>
+                          {doctor.status || 'Active'}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
+                        PKR {(doctor.consultation_fee || 0).toLocaleString()}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
+                        ⭐ {parseFloat(doctor.rating || 0).toFixed(1)}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm">
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => {
+                              setSelectedDoctorId(doctor.id)
+                              setShowViewModal(true)
+                            }}
+                            className="text-purple-600 hover:text-purple-800 font-medium"
+                          >
+                            View
+                          </button>
+                          <button
+                            onClick={() => {
+                              setSelectedDoctorId(doctor.id)
+                              setShowEditModal(true)
+                            }}
+                            className="text-blue-600 hover:text-blue-800 font-medium"
+                          >
+                            Edit
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
 
         {/* Pagination */}
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">

@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { db } from '@/lib/supabase'
-import { Briefcase, Search, Edit, DollarSign, Trash2, Stethoscope, TestTube, Scissors, Activity, Heart, Zap, Clock, Eye, UserPlus } from 'lucide-react'
+import { Briefcase, Search, Edit, DollarSign, Trash2, Stethoscope, TestTube, Scissors, Activity, Heart, Zap, Clock, Eye, UserPlus, LayoutGrid, List } from 'lucide-react'
 import { AddServiceModal, EditServiceModal, ViewServiceModal, AddPatientServicesModal } from '@/features/services/components'
 import { useToast, ConfirmDialog, Pagination } from '@/shared/components/ui'
 
@@ -21,6 +21,7 @@ function ServicesPageInner() {
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
   const [typeFilter, setTypeFilter] = useState('All Services')
+  const [viewMode, setViewMode] = useState('card') // 'list' or 'card'
 
   // Pagination states
   const [currentPage, setCurrentPage] = useState(1)
@@ -267,21 +268,48 @@ function ServicesPageInner() {
           </div>
         </div>
 
-        {/* Type Filter Buttons */}
-        <div className="flex gap-2 flex-wrap">
-          {typeFilters.map((type) => (
+        {/* Type Filter Buttons and View Toggle */}
+        <div className="flex items-center justify-between">
+          <div className="flex gap-2 flex-wrap">
+            {typeFilters.map((type) => (
+              <button
+                key={type}
+                onClick={() => setTypeFilter(type)}
+                className={`px-4 py-2 rounded-lg font-medium transition-all ${
+                  typeFilter === type
+                    ? 'bg-gradient-to-r from-primary-600 to-primary-700 text-white shadow-md'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                {type}
+              </button>
+            ))}
+          </div>
+          {/* View Toggle */}
+          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg">
             <button
-              key={type}
-              onClick={() => setTypeFilter(type)}
-              className={`px-4 py-2 rounded-lg font-medium transition-all ${
-                typeFilter === type
-                  ? 'bg-gradient-to-r from-primary-600 to-primary-700 text-white shadow-md'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              onClick={() => setViewMode('list')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md font-medium text-sm transition-all ${
+                viewMode === 'list'
+                  ? 'bg-white text-primary-600 shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              {type}
+              <List className="w-4 h-4" />
+              List
             </button>
-          ))}
+            <button
+              onClick={() => setViewMode('card')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md font-medium text-sm transition-all ${
+                viewMode === 'card'
+                  ? 'bg-white text-primary-600 shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <LayoutGrid className="w-4 h-4" />
+              Card
+            </button>
+          </div>
         </div>
       </div>
 
@@ -290,14 +318,15 @@ function ServicesPageInner() {
         {filteredServices.length} result{filteredServices.length !== 1 ? 's' : ''}
       </div>
 
-      {/* Services Grid - Modern Cards */}
-      <div className="space-y-6">
-        {loading ? (
-          <div className="flex justify-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-          </div>
-        ) : filteredServices.length > 0 ? (
-          <>
+      {/* Services List/Cards */}
+      {loading ? (
+        <div className="flex justify-center py-12">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+        </div>
+      ) : filteredServices.length > 0 ? (
+        <>
+          {viewMode === 'card' ? (
+            /* Card View - Grid */
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {paginatedServices.map((service) => {
             const colors = getServiceTypeColor(service.service_type)
@@ -423,25 +452,110 @@ function ServicesPageInner() {
             )
           })}
             </div>
+          ) : (
+            /* List View - Table */
+            <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead className="bg-slate-50 border-b border-slate-200">
+                    <tr>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">SR</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">SERVICE NAME</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">TYPE</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">DEPARTMENT</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">FEE</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">DURATION</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">STATUS</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">ACTIONS</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200">
+                    {paginatedServices.map((service, index) => {
+                      const colors = getServiceTypeColor(service.service_type)
+                      return (
+                        <tr key={service.id} className="hover:bg-slate-50 transition-colors">
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{startIndex + index + 1}</td>
+                          <td className="px-6 py-4 text-sm font-medium text-slate-900">{service.name || service.service_name || 'Service'}</td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm">
+                            <span className={`px-3 py-1 ${colors.badge} rounded-full text-xs font-medium border`}>
+                              {service.service_type || 'General'}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">{service.department || 'N/A'}</td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-green-600">
+                            Rs {parseFloat(service.fee || service.fees || 0).toLocaleString()}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
+                            {service.duration ? `${service.duration} min` : 'N/A'}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm">
+                            <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                              service.status === 'Active' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700'
+                            }`}>
+                              {service.status || 'Active'}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm">
+                            <div className="flex gap-2">
+                              <button
+                                onClick={() => handleAddServiceToPatient(service)}
+                                className="text-green-600 hover:text-green-800 font-medium"
+                                title="Add to Patient"
+                              >
+                                Add
+                              </button>
+                              <button
+                                onClick={() => {
+                                  setSelectedServiceId(service.id)
+                                  setShowViewModal(true)
+                                }}
+                                className="text-purple-600 hover:text-purple-800 font-medium"
+                              >
+                                View
+                              </button>
+                              <button
+                                onClick={() => {
+                                  setSelectedServiceId(service.id)
+                                  setShowEditModal(true)
+                                }}
+                                className="text-blue-600 hover:text-blue-800 font-medium"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                onClick={() => handleDelete(service.id)}
+                                className="text-red-600 hover:text-red-800 font-medium"
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
 
-            {/* Pagination */}
-            <Pagination
-              currentPage={currentPage}
-              totalPages={totalPages}
-              totalItems={filteredServices.length}
-              itemsPerPage={itemsPerPage}
-              onPageChange={setCurrentPage}
-              onItemsPerPageChange={setItemsPerPage}
-            />
-          </>
-        ) : (
-          <div className="text-center py-12 text-slate-500 bg-white rounded-xl border border-slate-200 shadow-sm">
-            <Briefcase className="w-16 h-16 mx-auto mb-4 opacity-50 text-slate-400" />
-            <p className="text-lg font-medium text-slate-900">No services found</p>
-            <p className="text-sm">Try adjusting your search filters or add a new service</p>
-          </div>
-        )}
-      </div>
+          {/* Pagination */}
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalItems={filteredServices.length}
+            itemsPerPage={itemsPerPage}
+            onPageChange={setCurrentPage}
+            onItemsPerPageChange={setItemsPerPage}
+          />
+        </>
+      ) : (
+        <div className="text-center py-12 text-slate-500 bg-white rounded-xl border border-slate-200 shadow-sm">
+          <Briefcase className="w-16 h-16 mx-auto mb-4 opacity-50 text-slate-400" />
+          <p className="text-lg font-medium text-slate-900">No services found</p>
+          <p className="text-sm">Try adjusting your search filters or add a new service</p>
+        </div>
+      )}
 
       {/* Modals */}
       <AddPatientServicesModal

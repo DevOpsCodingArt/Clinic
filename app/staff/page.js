@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { db } from '@/lib/supabase'
-import { UserCog, Search, Users, UserCheck, UserX, Briefcase, Plus, Edit, Eye } from 'lucide-react'
+import { UserCog, Search, Users, UserCheck, UserX, Briefcase, Plus, Edit, Eye, LayoutGrid, List } from 'lucide-react'
 import { AddStaffModal, EditStaffModal, ViewStaffModal } from '@/features/staff/components'
 import { useToast, Pagination } from '@/shared/components/ui'
 
@@ -19,6 +19,7 @@ export default function StaffPage() {
   const [loading, setLoading] = useState(true)
   const [searchName, setSearchName] = useState('')
   const [roleFilter, setRoleFilter] = useState('All Roles')
+  const [viewMode, setViewMode] = useState('list') // 'list' or 'card'
 
   // Pagination states
   const [currentPage, setCurrentPage] = useState(1)
@@ -163,9 +164,36 @@ export default function StaffPage() {
             </div>
           </div>
 
-          {/* Role Filter */}
+          {/* Role Filter and View Toggle */}
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-2">Role</label>
+            <div className="flex items-center justify-between mb-2">
+              <label className="block text-sm font-medium text-slate-700">Role</label>
+              {/* View Toggle */}
+              <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg">
+                <button
+                  onClick={() => setViewMode('list')}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md font-medium text-sm transition-all ${
+                    viewMode === 'list'
+                      ? 'bg-white text-indigo-600 shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <List className="w-4 h-4" />
+                  List
+                </button>
+                <button
+                  onClick={() => setViewMode('card')}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md font-medium text-sm transition-all ${
+                    viewMode === 'card'
+                      ? 'bg-white text-indigo-600 shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <LayoutGrid className="w-4 h-4" />
+                  Card
+                </button>
+              </div>
+            </div>
             <div className="flex flex-wrap gap-2">
               {roleOptions.map((role) => (
                 <button
@@ -190,60 +218,190 @@ export default function StaffPage() {
         </div>
       </div>
 
-      {/* Staff List/Table */}
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-        {loading ? (
-          <div className="flex justify-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
-          </div>
-        ) : filteredStaff.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-slate-50 border-b border-slate-200">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">SR</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">NAME</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">ROLE</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">EMAIL</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">PHONE</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">STATUS</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">SALARY</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">ACTIONS</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200">
-                {paginatedStaff.map((member, index) => (
-                  <tr key={member.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{startIndex + index + 1}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-900">{member.name || 'N/A'}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
-                      <span className="px-3 py-1 bg-indigo-100 text-indigo-700 rounded-full text-xs font-medium">
-                        {member.role || 'N/A'}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">{member.email || 'N/A'}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">{member.phone || 'N/A'}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm">
-                      <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-                        member.status === 'Active' ? 'bg-green-100 text-green-700' :
-                        member.status === 'On Leave' ? 'bg-orange-100 text-orange-700' :
-                        'bg-red-100 text-red-700'
-                      }`}>
-                        {member.status || 'N/A'}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
-                      {member.salary ? `PKR ${member.salary}` : 'N/A'}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm">
-                      <div className="flex gap-2">
+      {/* Staff List/Cards */}
+      {loading ? (
+        <div className="flex justify-center py-12">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
+        </div>
+      ) : filteredStaff.length > 0 ? (
+        <>
+          {viewMode === 'list' ? (
+            /* List View - Table */
+            <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead className="bg-slate-50 border-b border-slate-200">
+                    <tr>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">SR</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">NAME</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">ROLE</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">EMAIL</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">PHONE</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">STATUS</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">SALARY</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">ACTIONS</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200">
+                    {paginatedStaff.map((member, index) => (
+                      <tr key={member.id} className="hover:bg-slate-50 transition-colors">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{startIndex + index + 1}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-900">{member.name || 'N/A'}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
+                          <span className="px-3 py-1 bg-indigo-100 text-indigo-700 rounded-full text-xs font-medium">
+                            {member.role || 'N/A'}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">{member.email || 'N/A'}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">{member.phone || 'N/A'}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm">
+                          <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                            member.status === 'Active' ? 'bg-green-100 text-green-700' :
+                            member.status === 'On Leave' ? 'bg-orange-100 text-orange-700' :
+                            'bg-red-100 text-red-700'
+                          }`}>
+                            {member.status || 'N/A'}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
+                          {member.salary ? `PKR ${member.salary.toLocaleString()}` : 'N/A'}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm">
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() => {
+                                setSelectedStaffId(member.id)
+                                setShowViewModal(true)
+                              }}
+                              className="text-purple-600 hover:text-purple-800 font-medium"
+                            >
+                              View
+                            </button>
+                            <button
+                              onClick={() => {
+                                setSelectedStaffId(member.id)
+                                setShowEditModal(true)
+                              }}
+                              className="text-indigo-600 hover:text-indigo-800 font-medium"
+                            >
+                              Edit
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ) : (
+            /* Card View - Grid */
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {paginatedStaff.map((member) => {
+                const getInitials = (name) => {
+                  if (!name) return 'ST'
+                  const parts = name.split(' ')
+                  if (parts.length >= 2) {
+                    return parts[0][0] + parts[1][0]
+                  }
+                  return name.substring(0, 2).toUpperCase()
+                }
+
+                const getStatusColor = (status) => {
+                  switch(status) {
+                    case 'Active': return 'bg-green-500'
+                    case 'On Leave': return 'bg-orange-500'
+                    case 'Inactive': return 'bg-red-500'
+                    default: return 'bg-gray-500'
+                  }
+                }
+
+                const getStatusBadge = (status) => {
+                  switch(status) {
+                    case 'Active': return 'bg-green-100 text-green-700'
+                    case 'On Leave': return 'bg-orange-100 text-orange-700'
+                    case 'Inactive': return 'bg-red-100 text-red-700'
+                    default: return 'bg-gray-100 text-gray-700'
+                  }
+                }
+
+                return (
+                  <div
+                    key={member.id}
+                    className="group relative bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden transition-all duration-300 hover:shadow-2xl hover:scale-105"
+                  >
+                    <div className="relative bg-white rounded-2xl p-6">
+                      {/* Staff Photo/Avatar */}
+                      <div className="flex items-start justify-between mb-4">
+                        <div className="relative">
+                          <div className="w-20 h-20 rounded-full bg-gradient-to-br from-indigo-400 via-indigo-500 to-purple-600 flex items-center justify-center text-white text-2xl font-bold shadow-lg border-4 border-white">
+                            {getInitials(member.name)}
+                          </div>
+                          {/* Status Indicator */}
+                          <div className={`absolute -bottom-1 -right-1 w-6 h-6 ${getStatusColor(member.status)} border-4 border-white rounded-full shadow-md`}></div>
+                        </div>
+
+                        {/* Status Badge */}
+                        <span className={`px-3 py-1 ${getStatusBadge(member.status)} rounded-full text-xs font-semibold`}>
+                          {member.status || 'Active'}
+                        </span>
+                      </div>
+
+                      {/* Staff Name */}
+                      <h3 className="text-2xl font-bold text-slate-900 mb-2 group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-gradient-to-r group-hover:from-indigo-600 group-hover:to-purple-600 transition-all">
+                        {member.name || 'N/A'}
+                      </h3>
+
+                      {/* Role with Icon */}
+                      <div className="flex items-center gap-2 mb-3">
+                        <UserCog className="w-4 h-4 text-indigo-600" />
+                        <span className="inline-block px-3 py-1 bg-gradient-to-r from-indigo-50 to-purple-50 text-indigo-700 rounded-full text-sm font-semibold border border-indigo-200">
+                          {member.role || 'Staff'}
+                        </span>
+                      </div>
+
+                      {/* Details Grid */}
+                      <div className="space-y-3 mb-5">
+                        {/* Email */}
+                        <div className="flex items-center gap-2">
+                          <div className="w-4 h-4 text-slate-400">@</div>
+                          <span className="text-sm text-slate-700 truncate">{member.email || 'No email'}</span>
+                        </div>
+
+                        {/* Phone */}
+                        <div className="flex items-center gap-2">
+                          <div className="w-4 h-4 text-slate-400">📞</div>
+                          <span className="text-sm text-slate-700">{member.phone || 'No phone'}</span>
+                        </div>
+
+                        {/* Department */}
+                        {member.department && (
+                          <div className="flex items-center gap-2">
+                            <Briefcase className="w-4 h-4 text-purple-600" />
+                            <span className="text-sm text-slate-700 font-medium">{member.department}</span>
+                          </div>
+                        )}
+
+                        {/* Salary */}
+                        {member.salary && (
+                          <div className="flex items-center gap-2 p-2 bg-green-50 rounded-lg">
+                            <span className="text-sm text-slate-700">
+                              Salary: <span className="font-bold text-green-600">PKR {member.salary.toLocaleString()}</span>
+                            </span>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Actions */}
+                      <div className="flex gap-2 pt-4 border-t border-slate-200">
                         <button
                           onClick={() => {
                             setSelectedStaffId(member.id)
                             setShowViewModal(true)
                           }}
-                          className="text-purple-600 hover:text-purple-800 font-medium"
+                          className="flex-1 px-4 py-2.5 bg-gradient-to-r from-purple-500 to-purple-600 text-white rounded-lg hover:from-purple-600 hover:to-purple-700 transition-all font-medium text-sm shadow-md hover:shadow-lg flex items-center justify-center gap-2"
                         >
+                          <Eye className="w-4 h-4" />
                           View
                         </button>
                         <button
@@ -251,37 +409,38 @@ export default function StaffPage() {
                             setSelectedStaffId(member.id)
                             setShowEditModal(true)
                           }}
-                          className="text-indigo-600 hover:text-indigo-800 font-medium"
+                          className="flex-1 px-4 py-2.5 bg-gradient-to-r from-indigo-500 to-indigo-600 text-white rounded-lg hover:from-indigo-600 hover:to-indigo-700 transition-all font-medium text-sm shadow-md hover:shadow-lg flex items-center justify-center gap-2"
                         >
+                          <Edit className="w-4 h-4" />
                           Edit
                         </button>
                       </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="text-center py-12 text-slate-500">
-            <UserCog className="w-16 h-16 mx-auto mb-4 opacity-50" />
-            <p className="text-lg font-medium">No staff members found</p>
-            <p className="text-sm">Try adjusting your search filters or add new staff members</p>
-          </div>
-        )}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
 
-        {/* Pagination */}
-        {!loading && filteredStaff.length > 0 && (
-          <Pagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            totalItems={filteredStaff.length}
-            itemsPerPage={itemsPerPage}
-            onPageChange={setCurrentPage}
-            onItemsPerPageChange={setItemsPerPage}
-          />
-        )}
-      </div>
+          {/* Pagination */}
+          <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              totalItems={filteredStaff.length}
+              itemsPerPage={itemsPerPage}
+              onPageChange={setCurrentPage}
+              onItemsPerPageChange={setItemsPerPage}
+            />
+          </div>
+        </>
+      ) : (
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-12 text-center">
+          <UserCog className="w-16 h-16 mx-auto mb-4 opacity-50 text-slate-400" />
+          <p className="text-lg font-medium text-slate-900">No staff members found</p>
+          <p className="text-sm text-slate-500">Try adjusting your search filters or add new staff members</p>
+        </div>
+      )}
 
       {/* Modals */}
       <AddStaffModal
