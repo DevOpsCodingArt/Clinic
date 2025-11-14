@@ -18,6 +18,10 @@ import {
 } from "lucide-react";
 import { useToast, ConfirmDialog } from "@/shared/components/ui";
 import { useAuth } from "@/lib/AuthContext";
+import { ExportModal, ImportModal } from "@/features/settings/components";
+import * as XLSX from 'xlsx';
+import jsPDF from 'jspdf';
+import 'jspdf-autotable';
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -32,6 +36,23 @@ export default function SettingsPage() {
   const [adminPassword, setAdminPassword] = useState("");
   const [showPasswordDialog, setShowPasswordDialog] = useState(false);
   const [pendingAction, setPendingAction] = useState(null);
+
+  // Export modal state
+  const [showExportModal, setShowExportModal] = useState(false);
+  const [exportSelection, setExportSelection] = useState({
+    patients: true,
+    doctors: true,
+    staff: true,
+    appointments: true,
+    services: true,
+    invoices: true,
+  });
+  const [exportFormat, setExportFormat] = useState("json"); // json, excel, pdf
+
+  // Import modal state
+  const [showImportModal, setShowImportModal] = useState(false);
+  const [importPreviewData, setImportPreviewData] = useState(null);
+  const [importFile, setImportFile] = useState(null);
 
   // Settings State
   const [clinicSettings, setClinicSettings] = useState({});
@@ -244,7 +265,8 @@ export default function SettingsPage() {
     } else if (pendingAction === "import") {
       handleImportData();
     } else if (pendingAction === "export") {
-      handleExportData();
+      // Show export modal instead of directly exporting
+      setShowExportModal(true);
     } else if (pendingAction === "clear") {
       handleClearData();
     }
@@ -269,6 +291,7 @@ export default function SettingsPage() {
       const backupData = {
         created_at: new Date().toISOString(),
         version: "1.0",
+        clinic_name: clinicSettings.clinic_name || "Clinical Management System",
         settings: {
           clinicSettings,
           businessHours,
@@ -283,6 +306,14 @@ export default function SettingsPage() {
           services,
           invoices,
         },
+        statistics: {
+          total_patients: patients.length,
+          total_doctors: doctors.length,
+          total_staff: staff.length,
+          total_appointments: appointments.length,
+          total_services: services.length,
+          total_invoices: invoices.length,
+        },
       };
 
       // Save backup to localStorage
@@ -291,11 +322,22 @@ export default function SettingsPage() {
         JSON.stringify(backupData)
       );
 
+      // Download as JSON file
+      const blob = new Blob([JSON.stringify(backupData, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `clinical-backup-${new Date().toISOString().split("T")[0]}-${Date.now()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+
       const now = new Date().toLocaleString();
       setBackupSettings((prev) => ({ ...prev, last_backup: now }));
       await db.settings.upsert("backup", "last_backup", now, "string");
 
-      toast.success("Backup created and saved successfully!");
+      toast.success("Backup created and downloaded successfully!");
     } catch (error) {
       console.error("Backup error:", error);
       toast.error("Failed to create backup. Please try again.");
