@@ -1,92 +1,100 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import { Modal } from '@/shared/components/ui';
-import { db } from '@/lib/supabase';
-import { Save, User } from 'lucide-react';
+import { useState, useEffect } from "react";
+import { Modal } from "@/shared/components/ui";
+import { db } from "@/lib/supabase";
+import { Save, User, Heart, Shield, Phone } from "lucide-react";
 
-export default function EditPatientModal({ isOpen, onClose, patient, onSuccess }) {
+export default function EditPatientModal({
+  isOpen,
+  onClose,
+  patient,
+  onSuccess,
+}) {
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [formData, setFormData] = useState({
-    name: '',
-    cnic: '',
-    gender: '',
-    date_of_birth: '',
-    phone: '',
-    email: '',
-    blood_group: '',
-    address: '',
-    city: '',
-    height: '',
-    weight: '',
-    bmi: '',
-    emergency_contact_name: '',
-    emergency_contact_phone: '',
-    emergency_contact_relation: '',
-    medical_history: '',
-    current_medications: '',
-    allergies: '',
-    insurance_provider: '',
-    insurance_policy_number: '',
-    marital_status: '',
-    nationality: '',
-    profession: '',
-    reference: '',
-    tags: []
+    name: "",
+    cnic: "",
+    gender: "",
+    date_of_birth: "",
+    phone: "",
+    email: "",
+    blood_group: "",
+    address: "",
+    city: "",
+    height: "",
+    weight: "",
+    bmi: "",
+    emergency_contact_name: "",
+    emergency_contact_phone: "",
+    emergency_contact_relation: "",
+    medical_history: "",
+    current_medications: "",
+    allergies: "",
+    insurance_provider: "",
+    insurance_policy_number: "",
+    marital_status: "",
+    nationality: "",
+    profession: "",
+    reference: "",
+    tags: [],
   });
 
   useEffect(() => {
     if (isOpen && patient) {
       setFormData({
-        name: patient.name || '',
-        cnic: patient.cnic || '',
-        gender: patient.gender || '',
-        date_of_birth: patient.date_of_birth || '',
-        phone: patient.phone || '',
-        email: patient.email || '',
-        blood_group: patient.blood_group || '',
-        address: patient.address || '',
-        city: patient.city || '',
-        height: patient.height || '',
-        weight: patient.weight || '',
-        bmi: patient.bmi || '',
-        emergency_contact_name: patient.emergency_contact_name || '',
-        emergency_contact_phone: patient.emergency_contact_phone || '',
-        emergency_contact_relation: patient.emergency_contact_relation || '',
-        medical_history: patient.medical_history || '',
-        current_medications: patient.current_medications || '',
-        allergies: patient.allergies || '',
-        insurance_provider: patient.insurance_provider || '',
-        insurance_policy_number: patient.insurance_policy_number || '',
-        marital_status: patient.marital_status || '',
-        nationality: patient.nationality || '',
-        profession: patient.profession || '',
-        reference: patient.reference || '',
-        tags: patient.tags || []
+        name: patient.name || "",
+        cnic: patient.cnic || "",
+        gender: patient.gender || "",
+        date_of_birth: patient.date_of_birth || "",
+        phone: patient.phone || "",
+        email: patient.email || "",
+        blood_group: patient.blood_group || "",
+        address: patient.address || "",
+        city: patient.city || "",
+        height: patient.height || "",
+        weight: patient.weight || "",
+        bmi: patient.bmi || "",
+        emergency_contact_name: patient.emergency_contact_name || "",
+        emergency_contact_phone: patient.emergency_contact_phone || "",
+        emergency_contact_relation: patient.emergency_contact_relation || "",
+        medical_history: patient.medical_history || "",
+        current_medications: patient.current_medications || "",
+        allergies: patient.allergies || "",
+        insurance_provider: patient.insurance_provider || "",
+        insurance_policy_number: patient.insurance_policy_number || "",
+        marital_status: patient.marital_status || "",
+        nationality: patient.nationality || "",
+        profession: patient.profession || "",
+        reference: patient.reference || "",
+        tags: patient.tags || [],
       });
-      setError('');
+      setError("");
     }
   }, [isOpen, patient]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
-    setError('');
+    setFormData((prev) => ({ ...prev, [name]: value }));
+    setError("");
   };
 
   const handleTagsChange = (e) => {
-    const tags = e.target.value.split(',').map(tag => tag.trim()).filter(tag => tag);
-    setFormData(prev => ({ ...prev, tags }));
+    const tags = e.target.value
+      .split(",")
+      .map((tag) => tag.trim())
+      .filter((tag) => tag);
+    setFormData((prev) => ({ ...prev, tags }));
   };
 
   const validateForm = () => {
     if (!formData.name.trim()) {
-      setError('Name is required');
+      setError("Name is required");
       return false;
     }
     if (!formData.phone.trim()) {
-      setError('Phone is required');
+      setError("Phone is required");
       return false;
     }
     return true;
@@ -98,13 +106,13 @@ export default function EditPatientModal({ isOpen, onClose, patient, onSuccess }
 
     try {
       setLoading(true);
-      setError('');
+      setError("");
       const updatedPatient = await db.patients.update(patient.id, formData);
       if (onSuccess) onSuccess(updatedPatient);
       onClose();
     } catch (err) {
-      console.error('Error updating patient:', err);
-      setError('Failed to update patient. Please try again.');
+      console.error("Error updating patient:", err);
+      setError("Failed to update patient. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -113,7 +121,13 @@ export default function EditPatientModal({ isOpen, onClose, patient, onSuccess }
   if (!patient) return null;
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Edit Patient" size="3xl" closeOnBackdropClick={!loading}>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Edit Patient"
+      size="3xl"
+      closeOnBackdropClick={!loading}
+    >
       <form onSubmit={handleSubmit} className="space-y-6">
         {error && (
           <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
@@ -132,12 +146,16 @@ export default function EditPatientModal({ isOpen, onClose, patient, onSuccess }
             disabled
             className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-semibold cursor-not-allowed"
           />
-          <p className="text-xs text-slate-500 mt-2">MR Number cannot be changed</p>
+          <p className="text-xs text-slate-500 mt-2">
+            MR Number cannot be changed
+          </p>
         </div>
 
         {/* Personal Information */}
         <div className="space-y-4">
-          <h3 className="text-lg font-bold text-slate-800 border-b border-slate-200 pb-2">Personal Information</h3>
+          <h3 className="text-lg font-bold text-slate-800 border-b border-slate-200 pb-2">
+            Personal Information
+          </h3>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
@@ -277,7 +295,9 @@ export default function EditPatientModal({ isOpen, onClose, patient, onSuccess }
 
         {/* Contact Information */}
         <div className="space-y-4">
-          <h3 className="text-lg font-bold text-slate-800 border-b border-slate-200 pb-2">Contact Information</h3>
+          <h3 className="text-lg font-bold text-slate-800 border-b border-slate-200 pb-2">
+            Contact Information
+          </h3>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
@@ -344,7 +364,9 @@ export default function EditPatientModal({ isOpen, onClose, patient, onSuccess }
 
         {/* Physical Information */}
         <div className="space-y-4">
-          <h3 className="text-lg font-bold text-slate-800 border-b border-slate-200 pb-2">Physical Information</h3>
+          <h3 className="text-lg font-bold text-slate-800 border-b border-slate-200 pb-2">
+            Physical Information
+          </h3>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
@@ -399,7 +421,9 @@ export default function EditPatientModal({ isOpen, onClose, patient, onSuccess }
 
         {/* Emergency Contact */}
         <div className="space-y-4">
-          <h3 className="text-lg font-bold text-slate-800 border-b border-slate-200 pb-2">Emergency Contact</h3>
+          <h3 className="text-lg font-bold text-slate-800 border-b border-slate-200 pb-2">
+            Emergency Contact
+          </h3>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
@@ -451,7 +475,9 @@ export default function EditPatientModal({ isOpen, onClose, patient, onSuccess }
 
         {/* Medical Information */}
         <div className="space-y-4">
-          <h3 className="text-lg font-bold text-slate-800 border-b border-slate-200 pb-2">Medical Information</h3>
+          <h3 className="text-lg font-bold text-slate-800 border-b border-slate-200 pb-2">
+            Medical Information
+          </h3>
 
           <div className="grid grid-cols-1 gap-4">
             <div>
@@ -503,7 +529,9 @@ export default function EditPatientModal({ isOpen, onClose, patient, onSuccess }
 
         {/* Insurance Information */}
         <div className="space-y-4">
-          <h3 className="text-lg font-bold text-slate-800 border-b border-slate-200 pb-2">Insurance Information</h3>
+          <h3 className="text-lg font-bold text-slate-800 border-b border-slate-200 pb-2">
+            Insurance Information
+          </h3>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
@@ -540,7 +568,9 @@ export default function EditPatientModal({ isOpen, onClose, patient, onSuccess }
 
         {/* Additional Information */}
         <div className="space-y-4">
-          <h3 className="text-lg font-bold text-slate-800 border-b border-slate-200 pb-2">Additional Information</h3>
+          <h3 className="text-lg font-bold text-slate-800 border-b border-slate-200 pb-2">
+            Additional Information
+          </h3>
 
           <div className="grid grid-cols-1 gap-4">
             <div>
@@ -564,36 +594,38 @@ export default function EditPatientModal({ isOpen, onClose, patient, onSuccess }
               </label>
               <input
                 type="text"
-                value={formData.tags.join(', ')}
+                value={formData.tags.join(", ")}
                 onChange={handleTagsChange}
                 placeholder="Comma separated tags (e.g., VIP, Regular, Follow-up)"
                 className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition-all"
                 disabled={loading}
               />
-              <p className="text-xs text-slate-500 mt-1">Separate tags with commas</p>
+              <p className="text-xs text-slate-500 mt-1">
+                Separate tags with commas
+              </p>
             </div>
           </div>
         </div>
 
         {/* Form Actions */}
-        <div className="flex gap-3 pt-4 border-t border-slate-200">
+        <div className="flex gap-3 pt-6 border-t border-slate-200">
           <button
             type="button"
             onClick={onClose}
             disabled={loading}
-            className="flex-1 px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex-1 px-4 py-2.5 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 hover:border-slate-400 transition-all font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={loading}
-            className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-gradient-to-r from-primary-600 to-primary-700 text-white rounded-lg hover:from-primary-700 hover:to-primary-800 transition-all shadow-md hover:shadow-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-lg hover:from-green-700 hover:to-emerald-700 transition-all shadow-md hover:shadow-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-[1.02] active:scale-[0.98]"
           >
             {loading ? (
               <>
-                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
-                <span>Saving...</span>
+                <div className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent"></div>
+                <span>Saving Changes...</span>
               </>
             ) : (
               <>

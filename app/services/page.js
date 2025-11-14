@@ -1,13 +1,15 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { db } from '@/lib/supabase'
 import { Briefcase, Search, Edit, DollarSign, Trash2, Stethoscope, TestTube, Scissors, Activity, Heart, Zap, Clock, Eye, UserPlus } from 'lucide-react'
 import { AddServiceModal, EditServiceModal, ViewServiceModal, AddPatientServicesModal } from '@/features/services/components'
 import { useToast, ConfirmDialog, Pagination } from '@/shared/components/ui'
 
-export default function ServicesPage() {
+function ServicesPageInner() {
   const toast = useToast()
+  const searchParams = useSearchParams()
   const [services, setServices] = useState([])
   const [filteredServices, setFilteredServices] = useState([])
   const [stats, setStats] = useState({
@@ -44,6 +46,14 @@ export default function ServicesPage() {
   useEffect(() => {
     applyFilters()
   }, [services, searchTerm, typeFilter])
+
+  // Check for action parameter to open add modal
+  useEffect(() => {
+    const action = searchParams.get('action')
+    if (action === 'add') {
+      setShowAddModal(true)
+    }
+  }, [searchParams])
 
   const loadServices = async () => {
     try {
@@ -482,5 +492,15 @@ export default function ServicesPage() {
         loading={confirmLoading}
       />
     </div>
+  )
+}
+
+export default function ServicesPage() {
+  // Wrap the component that uses useSearchParams in a Suspense boundary per Next.js guidance
+  // https://nextjs.org/docs/messages/missing-suspense-with-csr-bailout
+  return (
+    <Suspense fallback={<div className="p-6">Loading...</div>}>
+      <ServicesPageInner />
+    </Suspense>
   )
 }

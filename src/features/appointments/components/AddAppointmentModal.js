@@ -51,10 +51,14 @@ export default function AddAppointmentModal({ isOpen, onClose, onSuccess }) {
 
   const loadSettings = async () => {
     try {
-      const gapMinutes = await db.settings.getValue('appointments', 'appointment_gap_minutes', 15);
+      const gapMinutes = await db.settings.getValue(
+        "appointments",
+        "appointment_gap_minutes",
+        15
+      );
       setAppointmentGapMinutes(gapMinutes);
     } catch (err) {
-      console.error('Error loading settings:', err);
+      console.error("Error loading settings:", err);
       setAppointmentGapMinutes(15); // Fallback to default
     }
   };
@@ -79,9 +83,12 @@ export default function AddAppointmentModal({ isOpen, onClose, onSuccess }) {
     }
 
     try {
-      const { data: allAppointments } = await db.appointments.getAll({ page: 1, limit: 1000 });
+      const { data: allAppointments } = await db.appointments.getAll({
+        page: 1,
+        limit: 1000,
+      });
       const doctorAppointments = allAppointments.filter(
-        apt => apt.doctor_id === doctorId && apt.status !== 'Cancelled'
+        (apt) => apt.doctor_id === doctorId && apt.status !== "Cancelled"
       );
 
       const newAppointmentTime = new Date(appointmentDateTime);
@@ -94,23 +101,27 @@ export default function AddAppointmentModal({ isOpen, onClose, onSuccess }) {
         const timeDiff = Math.abs(newAppointmentTimeMs - existingTimeMs);
 
         if (timeDiff < BUFFER_MS) {
-          const existingTimeFormatted = new Date(appointment.appointment_date).toLocaleString('en-US', {
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric',
-            hour: 'numeric',
-            minute: '2-digit',
-            hour12: true
+          const existingTimeFormatted = new Date(
+            appointment.appointment_date
+          ).toLocaleString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+            hour: "numeric",
+            minute: "2-digit",
+            hour12: true,
           });
 
-          setTimeConflictWarning(`This time slot conflicts with an existing appointment at ${existingTimeFormatted}. Please select a time at least ${appointmentGapMinutes} minutes apart.`);
+          setTimeConflictWarning(
+            `This time slot conflicts with an existing appointment at ${existingTimeFormatted}. Please select a time at least ${appointmentGapMinutes} minutes apart.`
+          );
           return;
         }
       }
 
       setTimeConflictWarning("");
     } catch (error) {
-      console.error('Error checking time conflict:', error);
+      console.error("Error checking time conflict:", error);
       setTimeConflictWarning("");
     }
   };
@@ -186,9 +197,12 @@ export default function AddAppointmentModal({ isOpen, onClose, onSuccess }) {
   const checkTimeConflict = async (appointmentDateTime, doctorId) => {
     try {
       // Get all appointments for the selected doctor
-      const { data: allAppointments } = await db.appointments.getAll({ page: 1, limit: 1000 });
+      const { data: allAppointments } = await db.appointments.getAll({
+        page: 1,
+        limit: 1000,
+      });
       const doctorAppointments = allAppointments.filter(
-        apt => apt.doctor_id === doctorId && apt.status !== 'Cancelled'
+        (apt) => apt.doctor_id === doctorId && apt.status !== "Cancelled"
       );
 
       const newAppointmentTime = new Date(appointmentDateTime);
@@ -205,25 +219,31 @@ export default function AddAppointmentModal({ isOpen, onClose, onSuccess }) {
         const timeDiff = Math.abs(newAppointmentTimeMs - existingTimeMs);
 
         if (timeDiff < BUFFER_MS) {
-          const existingTimeFormatted = new Date(appointment.appointment_date).toLocaleString('en-US', {
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric',
-            hour: 'numeric',
-            minute: '2-digit',
-            hour12: true
+          const existingTimeFormatted = new Date(
+            appointment.appointment_date
+          ).toLocaleString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+            hour: "numeric",
+            minute: "2-digit",
+            hour12: true,
           });
 
           return {
             hasConflict: true,
-            message: `Time conflict! ${doctors.find(d => d.id === doctorId)?.name || 'This doctor'} already has an appointment with ${appointment.patients?.name || 'another patient'} at ${existingTimeFormatted}. Please schedule at least ${appointmentGapMinutes} minutes apart.`
+            message: `Time conflict! ${
+              doctors.find((d) => d.id === doctorId)?.name || "This doctor"
+            } already has an appointment with ${
+              appointment.patients?.name || "another patient"
+            } at ${existingTimeFormatted}. Please schedule at least ${appointmentGapMinutes} minutes apart.`,
           };
         }
       }
 
       return { hasConflict: false };
     } catch (error) {
-      console.error('Error checking time conflict:', error);
+      console.error("Error checking time conflict:", error);
       return { hasConflict: false }; // Allow booking if check fails
     }
   };
@@ -257,7 +277,10 @@ export default function AddAppointmentModal({ isOpen, onClose, onSuccess }) {
       setError("");
 
       // Check for time conflicts
-      const conflictCheck = await checkTimeConflict(formData.appointment_date, formData.doctor_id);
+      const conflictCheck = await checkTimeConflict(
+        formData.appointment_date,
+        formData.doctor_id
+      );
       if (conflictCheck.hasConflict) {
         toast.error(conflictCheck.message);
         setLoading(false);
@@ -276,8 +299,11 @@ export default function AddAppointmentModal({ isOpen, onClose, onSuccess }) {
         const offset = -date.getTimezoneOffset();
         const offsetHours = Math.floor(Math.abs(offset) / 60);
         const offsetMinutes = Math.abs(offset) % 60;
-        const offsetSign = offset >= 0 ? '+' : '-';
-        const offsetString = `${offsetSign}${String(offsetHours).padStart(2, '0')}:${String(offsetMinutes).padStart(2, '0')}`;
+        const offsetSign = offset >= 0 ? "+" : "-";
+        const offsetString = `${offsetSign}${String(offsetHours).padStart(
+          2,
+          "0"
+        )}:${String(offsetMinutes).padStart(2, "0")}`;
 
         // Append timezone to create proper ISO 8601 format
         appointmentData.appointment_date = `${localDatetime}:00${offsetString}`;
@@ -307,228 +333,257 @@ export default function AddAppointmentModal({ isOpen, onClose, onSuccess }) {
       size="2xl"
       closeOnBackdropClick={!loading}
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-6">
         {error && (
-          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
+          <div className="bg-red-50 border-l-4 border-red-500 text-red-700 px-4 py-3 rounded-lg">
             {error}
           </div>
         )}
 
-        <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">
-            Patient <span className="text-red-500">*</span>
-          </label>
-          <SearchableSelect
-            options={patients}
-            value={formData.patient_id}
-            onChange={(value) =>
-              handleChange({ target: { name: "patient_id", value } })
-            }
-            placeholder="Select Patient"
-            searchPlaceholder="Search patients..."
-            displayKey="name"
-            valueKey="id"
-            secondaryKey="mr_number"
-            disabled={loading}
-            required={true}
-          />
+        {/* Appointment Selection Section */}
+        <div className="bg-gradient-to-br from-blue-50 via-cyan-50 to-blue-50 border border-blue-200 rounded-xl p-5 space-y-4">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="p-2 bg-blue-600 rounded-lg shadow-sm">
+              <Calendar className="w-5 h-5 text-white" />
+            </div>
+            <h3 className="font-bold text-slate-800">Appointment Details</h3>
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-2">
+              Patient <span className="text-red-500">*</span>
+            </label>
+            <SearchableSelect
+              options={patients}
+              value={formData.patient_id}
+              onChange={(value) =>
+                handleChange({ target: { name: "patient_id", value } })
+              }
+              placeholder="Select Patient"
+              searchPlaceholder="Search patients..."
+              displayKey="name"
+              valueKey="id"
+              secondaryKey="mr_number"
+              disabled={loading}
+              required={true}
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-2">
+              Doctor <span className="text-red-500">*</span>
+            </label>
+            <SearchableSelect
+              options={doctors}
+              value={formData.doctor_id}
+              onChange={(value) =>
+                handleChange({ target: { name: "doctor_id", value } })
+              }
+              placeholder="Select Doctor"
+              searchPlaceholder="Search doctors..."
+              displayKey="name"
+              valueKey="id"
+              secondaryKey="specialization"
+              disabled={loading}
+              required={true}
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-2">
+              Date & Time <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="datetime-local"
+              name="appointment_date"
+              value={formData.appointment_date}
+              onChange={handleChange}
+              className={`w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:border-transparent outline-none transition-all font-medium ${
+                timeConflictWarning
+                  ? "border-amber-400 focus:ring-amber-500 bg-amber-50"
+                  : "border-blue-300 focus:ring-blue-500 hover:border-blue-400"
+              }`}
+              disabled={loading}
+            />
+            {timeConflictWarning && (
+              <div className="mt-3 flex items-start gap-2 p-3 bg-amber-50 border border-amber-300 rounded-lg">
+                <AlertCircle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+                <p className="text-sm text-amber-800 font-medium leading-relaxed">
+                  {timeConflictWarning}
+                </p>
+              </div>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-2">
+              Reason for Visit
+            </label>
+            <textarea
+              name="reason"
+              value={formData.reason}
+              onChange={handleChange}
+              placeholder="Describe the reason for this appointment..."
+              rows="3"
+              className="w-full px-4 py-2.5 border border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all resize-none hover:border-blue-400"
+              disabled={loading}
+            />
+          </div>
         </div>
 
-        <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">
-            Doctor <span className="text-red-500">*</span>
-          </label>
-          <SearchableSelect
-            options={doctors}
-            value={formData.doctor_id}
-            onChange={(value) =>
-              handleChange({ target: { name: "doctor_id", value } })
-            }
-            placeholder="Select Doctor"
-            searchPlaceholder="Search doctors..."
-            displayKey="name"
-            valueKey="id"
-            secondaryKey="specialization"
-            disabled={loading}
-            required={true}
-          />
-        </div>
+        {/* Payment Section */}
+        <div className="bg-gradient-to-br from-purple-50 via-pink-50 to-purple-50 border border-purple-200 rounded-xl p-5 space-y-4">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="p-2 bg-purple-600 rounded-lg shadow-sm">
+              <Save className="w-5 h-5 text-white" />
+            </div>
+            <h3 className="font-bold text-slate-800">Payment Information</h3>
+          </div>
 
-        <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">
-            Appointment Date & Time <span className="text-red-500">*</span>
-          </label>
-          <input
-            type="datetime-local"
-            name="appointment_date"
-            value={formData.appointment_date}
-            onChange={handleChange}
-            className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:border-transparent outline-none transition-all ${
-              timeConflictWarning
-                ? 'border-amber-400 focus:ring-amber-500'
-                : 'border-slate-300 focus:ring-green-500'
-            }`}
-            disabled={loading}
-          />
-          {timeConflictWarning && (
-            <div className="mt-2 flex items-start gap-2 p-3 bg-amber-50 border border-amber-200 rounded-lg">
-              <AlertCircle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
-              <p className="text-sm text-amber-800 leading-relaxed">
-                {timeConflictWarning}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
+                Consultation Fee (PKR)
+              </label>
+              <input
+                type="number"
+                name="consultation_fee"
+                value={formData.consultation_fee}
+                onChange={handleChange}
+                min="0"
+                step="0.01"
+                placeholder="0.00"
+                className="w-full px-4 py-2.5 border border-purple-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all hover:border-purple-400"
+                disabled={loading}
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
+                Paid Amount (PKR)
+              </label>
+              <input
+                type="number"
+                name="paid_amount"
+                value={formData.paid_amount}
+                onChange={handleChange}
+                min="0"
+                step="0.01"
+                placeholder="0.00"
+                className="w-full px-4 py-2.5 border border-purple-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all hover:border-purple-400"
+                disabled={loading}
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
+                Payment Status
+              </label>
+              <select
+                name="payment_status"
+                value={formData.payment_status}
+                onChange={handleChange}
+                className="w-full px-4 py-2.5 border border-purple-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all hover:border-purple-400 bg-white"
+                disabled={loading}
+              >
+                <option value="Pending">Pending</option>
+                <option value="Paid">Paid</option>
+                <option value="Partially Paid">Partially Paid</option>
+                <option value="Not Applicable">Not Applicable</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
+                Payment Method
+              </label>
+              <select
+                name="payment_method"
+                value={formData.payment_method}
+                onChange={handleChange}
+                className="w-full px-4 py-2.5 border border-purple-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all hover:border-purple-400 bg-white"
+                disabled={loading}
+              >
+                <option value="">Not Paid</option>
+                <option value="Cash">Cash</option>
+                <option value="Card">Card</option>
+                <option value="Bank Transfer">Bank Transfer</option>
+                <option value="Insurance">Insurance</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Outstanding Amount Indicator */}
+          {outstandingAmount > 0 && (
+            <div className="bg-gradient-to-r from-amber-100 to-orange-100 border border-amber-400 border-l-4 border-l-amber-600 p-4 rounded-lg">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-bold text-amber-900">
+                  Outstanding Amount:
+                </span>
+                <span className="text-xl font-bold text-amber-950">
+                  PKR {outstandingAmount.toFixed(2)}
+                </span>
+              </div>
+              <p className="text-xs text-amber-800 mt-2 font-medium">
+                Will be collected at invoice creation
               </p>
             </div>
           )}
         </div>
 
-        <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">
-            Reason for Visit
-          </label>
-          <textarea
-            name="reason"
-            value={formData.reason}
-            onChange={handleChange}
-            placeholder="Enter reason for visit"
-            rows="3"
-            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all resize-none"
-            disabled={loading}
-          />
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              Consultation Fee (PKR)
-            </label>
-            <input
-              type="number"
-              name="consultation_fee"
-              value={formData.consultation_fee}
-              onChange={handleChange}
-              min="0"
-              step="0.01"
-              placeholder="0.00"
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all"
-              disabled={loading}
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              Paid Amount (PKR)
-            </label>
-            <input
-              type="number"
-              name="paid_amount"
-              value={formData.paid_amount}
-              onChange={handleChange}
-              min="0"
-              step="0.01"
-              placeholder="0.00"
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all"
-              disabled={loading}
-            />
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              Payment Status
-            </label>
-            <select
-              name="payment_status"
-              value={formData.payment_status}
-              onChange={handleChange}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all"
-              disabled={loading}
-            >
-              <option value="Pending">Pending</option>
-              <option value="Paid">Paid</option>
-              <option value="Partially Paid">Partially Paid</option>
-              <option value="Not Applicable">Not Applicable</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              Payment Method
-            </label>
-            <select
-              name="payment_method"
-              value={formData.payment_method}
-              onChange={handleChange}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all"
-              disabled={loading}
-            >
-              <option value="">Not Paid</option>
-              <option value="Cash">Cash</option>
-              <option value="Card">Card</option>
-              <option value="Bank Transfer">Bank Transfer</option>
-              <option value="Insurance">Insurance</option>
-              <option value="Other">Other</option>
-            </select>
-          </div>
-        </div>
-
-        {/* Outstanding Amount Indicator */}
-        {outstandingAmount > 0 && (
-          <div className="bg-gradient-to-r from-amber-50 to-orange-50 border-l-4 border-amber-500 p-4 rounded-lg">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-amber-800">
-                Outstanding Amount:
-              </span>
-              <span className="text-lg font-bold text-amber-900">
-                PKR {outstandingAmount.toFixed(2)}
-              </span>
+        {/* Status Section */}
+        <div className="bg-gradient-to-br from-teal-50 via-emerald-50 to-teal-50 border border-teal-200 rounded-xl p-5 space-y-4">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="p-2 bg-teal-600 rounded-lg shadow-sm">
+              <Calendar className="w-5 h-5 text-white" />
             </div>
-            <p className="text-xs text-amber-700 mt-1">
-              This amount will be tracked and can be collected later at invoice
-              creation.
-            </p>
+            <h3 className="font-bold text-slate-800">Status</h3>
           </div>
-        )}
 
-        <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">
-            Appointment Status
-          </label>
-          <select
-            name="status"
-            value={formData.status}
-            onChange={handleChange}
-            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all"
-            disabled={loading}
-          >
-            <option value="Scheduled">Scheduled</option>
-            <option value="Completed">Completed</option>
-            <option value="Cancelled">Cancelled</option>
-            <option value="No Show">No Show</option>
-          </select>
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-2">
+              Appointment Status
+            </label>
+            <select
+              name="status"
+              value={formData.status}
+              onChange={handleChange}
+              className="w-full px-4 py-2.5 border border-teal-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent outline-none transition-all hover:border-teal-400 bg-white"
+              disabled={loading}
+            >
+              <option value="Scheduled">Scheduled</option>
+              <option value="Completed">Completed</option>
+              <option value="Cancelled">Cancelled</option>
+              <option value="No Show">No Show</option>
+            </select>
+          </div>
         </div>
 
-        <div className="flex gap-3 pt-4 border-t border-slate-200">
+        <div className="flex gap-3 pt-6 border-t border-slate-200">
           <button
             type="button"
             onClick={onClose}
             disabled={loading}
-            className="flex-1 px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex-1 px-4 py-2.5 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-100 hover:border-slate-400 transition-all font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={loading}
-            className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-gradient-to-r from-green-600 to-green-700 text-white rounded-lg hover:from-green-700 hover:to-green-800 transition-all shadow-md hover:shadow-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-green-600 via-teal-600 to-cyan-600 text-white rounded-lg hover:from-green-700 hover:via-teal-700 hover:to-cyan-700 transition-all shadow-lg hover:shadow-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-[1.02] active:scale-[0.98]"
           >
             {loading ? (
               <>
-                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                <div className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent"></div>
                 <span>Scheduling...</span>
               </>
             ) : (
               <>
-                <Save className="w-5 h-5" />
+                <Calendar className="w-5 h-5" />
                 <span>Schedule</span>
               </>
             )}

@@ -1,35 +1,48 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import { Modal, useToast } from '@/shared/components/ui';
-import { SearchableSelect } from '@/shared/components/ui';
-import { db } from '@/lib/supabase';
+import { useState, useEffect } from "react";
+import { Modal, useToast } from "@/shared/components/ui";
+import { SearchableSelect } from "@/shared/components/ui";
+import { db } from "@/lib/supabase";
 import {
-  Calendar, User, Stethoscope, FileText, DollarSign,
-  CreditCard, Edit, Save, X, AlertCircle
-} from 'lucide-react';
-import { format } from 'date-fns';
+  Calendar,
+  User,
+  Stethoscope,
+  FileText,
+  DollarSign,
+  CreditCard,
+  Edit,
+  Save,
+  X,
+  AlertCircle,
+} from "lucide-react";
+import { format } from "date-fns";
 
-export default function ViewAppointmentModal({ isOpen, onClose, appointmentId, onUpdate }) {
+export default function ViewAppointmentModal({
+  isOpen,
+  onClose,
+  appointmentId,
+  onUpdate,
+}) {
   const toast = useToast();
   const [loading, setLoading] = useState(false);
   const [appointment, setAppointment] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
   const [patients, setPatients] = useState([]);
   const [doctors, setDoctors] = useState([]);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [appointmentGapMinutes, setAppointmentGapMinutes] = useState(15); // Default 15 minutes
 
   const [formData, setFormData] = useState({
-    patient_id: '',
-    doctor_id: '',
-    appointment_date: '',
-    reason: '',
-    status: '',
+    patient_id: "",
+    doctor_id: "",
+    appointment_date: "",
+    reason: "",
+    status: "",
     consultation_fee: 0,
     paid_amount: 0,
-    payment_status: '',
-    payment_method: ''
+    payment_status: "",
+    payment_method: "",
   });
 
   useEffect(() => {
@@ -41,17 +54,21 @@ export default function ViewAppointmentModal({ isOpen, onClose, appointmentId, o
       setTimeout(() => {
         setAppointment(null);
         setIsEditing(false);
-        setError('');
+        setError("");
       }, 300);
     }
   }, [isOpen, appointmentId]);
 
   const loadSettings = async () => {
     try {
-      const gapMinutes = await db.settings.getValue('appointments', 'appointment_gap_minutes', 15);
+      const gapMinutes = await db.settings.getValue(
+        "appointments",
+        "appointment_gap_minutes",
+        15
+      );
       setAppointmentGapMinutes(gapMinutes);
     } catch (err) {
-      console.error('Error loading settings:', err);
+      console.error("Error loading settings:", err);
       setAppointmentGapMinutes(15); // Fallback to default
     }
   };
@@ -59,25 +76,28 @@ export default function ViewAppointmentModal({ isOpen, onClose, appointmentId, o
   const loadAppointmentData = async () => {
     try {
       setLoading(true);
-      const { data: appointmentsData } = await db.appointments.getAll({ page: 1, limit: 1000 });
-      const data = appointmentsData.find(a => a.id === appointmentId);
+      const { data: appointmentsData } = await db.appointments.getAll({
+        page: 1,
+        limit: 1000,
+      });
+      const data = appointmentsData.find((a) => a.id === appointmentId);
       setAppointment(data);
 
       if (data) {
         setFormData({
-          patient_id: data.patient_id || '',
-          doctor_id: data.doctor_id || '',
-          appointment_date: data.appointment_date || '',
-          reason: data.reason || '',
-          status: data.status || '',
+          patient_id: data.patient_id || "",
+          doctor_id: data.doctor_id || "",
+          appointment_date: data.appointment_date || "",
+          reason: data.reason || "",
+          status: data.status || "",
           consultation_fee: data.consultation_fee || 0,
           paid_amount: data.paid_amount || 0,
-          payment_status: data.payment_status || '',
-          payment_method: data.payment_method || ''
+          payment_status: data.payment_status || "",
+          payment_method: data.payment_method || "",
         });
       }
     } catch (err) {
-      console.error('Error loading appointment:', err);
+      console.error("Error loading appointment:", err);
     } finally {
       setLoading(false);
     }
@@ -87,12 +107,12 @@ export default function ViewAppointmentModal({ isOpen, onClose, appointmentId, o
     try {
       const [patientsResult, doctorsResult] = await Promise.all([
         db.patients.getAll({ page: 1, limit: 500 }),
-        db.doctors.getAll({ page: 1, limit: 500 })
+        db.doctors.getAll({ page: 1, limit: 500 }),
       ]);
       setPatients(patientsResult.data);
       setDoctors(doctorsResult.data);
     } catch (err) {
-      console.error('Error loading dropdown data:', err);
+      console.error("Error loading dropdown data:", err);
     }
   };
 
@@ -100,63 +120,75 @@ export default function ViewAppointmentModal({ isOpen, onClose, appointmentId, o
     const { name, value } = e.target;
 
     // Auto-fill consultation fee when doctor is selected
-    if (name === 'doctor_id' && value) {
-      const doctor = doctors.find(d => d.id === value);
+    if (name === "doctor_id" && value) {
+      const doctor = doctors.find((d) => d.id === value);
       if (doctor && doctor.consultation_fee) {
-        setFormData(prev => ({
+        setFormData((prev) => ({
           ...prev,
           [name]: value,
-          consultation_fee: doctor.consultation_fee
+          consultation_fee: doctor.consultation_fee,
         }));
       } else {
-        setFormData(prev => ({ ...prev, [name]: value }));
+        setFormData((prev) => ({ ...prev, [name]: value }));
       }
-    } else if (name === 'paid_amount') {
+    } else if (name === "paid_amount") {
       // Auto-update payment status based on paid amount
       const paidAmount = parseFloat(value) || 0;
       const consultationFee = parseFloat(formData.consultation_fee) || 0;
 
-      let paymentStatus = 'Pending';
+      let paymentStatus = "Pending";
       if (paidAmount >= consultationFee) {
-        paymentStatus = 'Paid';
+        paymentStatus = "Paid";
       } else if (paidAmount > 0) {
-        paymentStatus = 'Partially Paid';
+        paymentStatus = "Partially Paid";
       }
 
-      setFormData(prev => ({ ...prev, [name]: value, payment_status: paymentStatus }));
-    } else if (name === 'payment_status') {
+      setFormData((prev) => ({
+        ...prev,
+        [name]: value,
+        payment_status: paymentStatus,
+      }));
+    } else if (name === "payment_status") {
       // Auto-fill paid amount when "Paid" is selected
-      if (value === 'Paid') {
+      if (value === "Paid") {
         const consultationFee = parseFloat(formData.consultation_fee) || 0;
-        setFormData(prev => ({
+        setFormData((prev) => ({
           ...prev,
           [name]: value,
-          paid_amount: consultationFee
+          paid_amount: consultationFee,
         }));
-      } else if (value === 'Pending') {
-        setFormData(prev => ({
+      } else if (value === "Pending") {
+        setFormData((prev) => ({
           ...prev,
           [name]: value,
-          paid_amount: 0
+          paid_amount: 0,
         }));
       } else {
-        setFormData(prev => ({ ...prev, [name]: value }));
+        setFormData((prev) => ({ ...prev, [name]: value }));
       }
     } else {
-      setFormData(prev => ({ ...prev, [name]: value }));
+      setFormData((prev) => ({ ...prev, [name]: value }));
     }
 
-    setError('');
+    setError("");
   };
 
-  const checkTimeConflict = async (appointmentDateTime, doctorId, currentAppointmentId) => {
+  const checkTimeConflict = async (
+    appointmentDateTime,
+    doctorId,
+    currentAppointmentId
+  ) => {
     try {
       // Get all appointments for the selected doctor
-      const { data: allAppointments } = await db.appointments.getAll({ page: 1, limit: 1000 });
+      const { data: allAppointments } = await db.appointments.getAll({
+        page: 1,
+        limit: 1000,
+      });
       const doctorAppointments = allAppointments.filter(
-        apt => apt.doctor_id === doctorId &&
-               apt.status !== 'Cancelled' &&
-               apt.id !== currentAppointmentId // Exclude current appointment from conflict check
+        (apt) =>
+          apt.doctor_id === doctorId &&
+          apt.status !== "Cancelled" &&
+          apt.id !== currentAppointmentId // Exclude current appointment from conflict check
       );
 
       const newAppointmentTime = new Date(appointmentDateTime);
@@ -173,25 +205,31 @@ export default function ViewAppointmentModal({ isOpen, onClose, appointmentId, o
         const timeDiff = Math.abs(newAppointmentTimeMs - existingTimeMs);
 
         if (timeDiff < BUFFER_MS) {
-          const existingTimeFormatted = new Date(appointment.appointment_date).toLocaleString('en-US', {
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric',
-            hour: 'numeric',
-            minute: '2-digit',
-            hour12: true
+          const existingTimeFormatted = new Date(
+            appointment.appointment_date
+          ).toLocaleString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+            hour: "numeric",
+            minute: "2-digit",
+            hour12: true,
           });
 
           return {
             hasConflict: true,
-            message: `Time conflict! ${doctors.find(d => d.id === doctorId)?.name || 'This doctor'} already has an appointment with ${appointment.patients?.name || 'another patient'} at ${existingTimeFormatted}. Please schedule at least ${appointmentGapMinutes} minutes apart.`
+            message: `Time conflict! ${
+              doctors.find((d) => d.id === doctorId)?.name || "This doctor"
+            } already has an appointment with ${
+              appointment.patients?.name || "another patient"
+            } at ${existingTimeFormatted}. Please schedule at least ${appointmentGapMinutes} minutes apart.`,
           };
         }
       }
 
       return { hasConflict: false };
     } catch (error) {
-      console.error('Error checking time conflict:', error);
+      console.error("Error checking time conflict:", error);
       return { hasConflict: false }; // Allow update if check fails
     }
   };
@@ -199,10 +237,14 @@ export default function ViewAppointmentModal({ isOpen, onClose, appointmentId, o
   const handleSave = async () => {
     try {
       setLoading(true);
-      setError('');
+      setError("");
 
       // Check for time conflicts when updating appointment time or doctor
-      const conflictCheck = await checkTimeConflict(formData.appointment_date, formData.doctor_id, appointmentId);
+      const conflictCheck = await checkTimeConflict(
+        formData.appointment_date,
+        formData.doctor_id,
+        appointmentId
+      );
       if (conflictCheck.hasConflict) {
         toast.error(conflictCheck.message);
         setLoading(false);
@@ -215,8 +257,8 @@ export default function ViewAppointmentModal({ isOpen, onClose, appointmentId, o
       await loadAppointmentData();
       if (onUpdate) onUpdate();
     } catch (err) {
-      console.error('Error updating appointment:', err);
-      setError('Failed to update appointment. Please try again.');
+      console.error("Error updating appointment:", err);
+      setError("Failed to update appointment. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -226,42 +268,48 @@ export default function ViewAppointmentModal({ isOpen, onClose, appointmentId, o
     setIsEditing(false);
     if (appointment) {
       setFormData({
-        patient_id: appointment.patient_id || '',
-        doctor_id: appointment.doctor_id || '',
-        appointment_date: appointment.appointment_date || '',
-        reason: appointment.reason || '',
-        status: appointment.status || '',
+        patient_id: appointment.patient_id || "",
+        doctor_id: appointment.doctor_id || "",
+        appointment_date: appointment.appointment_date || "",
+        reason: appointment.reason || "",
+        status: appointment.status || "",
         consultation_fee: appointment.consultation_fee || 0,
         paid_amount: appointment.paid_amount || 0,
-        payment_status: appointment.payment_status || '',
-        payment_method: appointment.payment_method || ''
+        payment_status: appointment.payment_status || "",
+        payment_method: appointment.payment_method || "",
       });
     }
-    setError('');
+    setError("");
   };
 
   const getStatusColor = (status) => {
     const statusStyles = {
-      Scheduled: 'bg-blue-100 text-blue-700 border-blue-200',
-      Confirmed: 'bg-green-100 text-green-700 border-green-200',
-      Completed: 'bg-emerald-100 text-emerald-700 border-emerald-200',
-      Cancelled: 'bg-red-100 text-red-700 border-red-200',
-      'No Show': 'bg-orange-100 text-orange-700 border-orange-200'
+      Scheduled: "bg-blue-100 text-blue-700 border-blue-200",
+      Confirmed: "bg-green-100 text-green-700 border-green-200",
+      Completed: "bg-emerald-100 text-emerald-700 border-emerald-200",
+      Cancelled: "bg-red-100 text-red-700 border-red-200",
+      "No Show": "bg-orange-100 text-orange-700 border-orange-200",
     };
-    return statusStyles[status] || 'bg-slate-100 text-slate-700 border-slate-200';
+    return (
+      statusStyles[status] || "bg-slate-100 text-slate-700 border-slate-200"
+    );
   };
 
   const getPaymentStatusColor = (status) => {
     const statusStyles = {
-      Paid: 'bg-green-100 text-green-700 border-green-200',
-      'Partially Paid': 'bg-yellow-100 text-yellow-700 border-yellow-200',
-      Pending: 'bg-red-100 text-red-700 border-red-200',
-      'Not Applicable': 'bg-slate-100 text-slate-700 border-slate-200'
+      Paid: "bg-green-100 text-green-700 border-green-200",
+      "Partially Paid": "bg-yellow-100 text-yellow-700 border-yellow-200",
+      Pending: "bg-red-100 text-red-700 border-red-200",
+      "Not Applicable": "bg-slate-100 text-slate-700 border-slate-200",
     };
-    return statusStyles[status] || 'bg-slate-100 text-slate-700 border-slate-200';
+    return (
+      statusStyles[status] || "bg-slate-100 text-slate-700 border-slate-200"
+    );
   };
 
-  const outstandingAmount = (parseFloat(formData.consultation_fee) || 0) - (parseFloat(formData.paid_amount) || 0);
+  const outstandingAmount =
+    (parseFloat(formData.consultation_fee) || 0) -
+    (parseFloat(formData.paid_amount) || 0);
 
   return (
     <Modal
@@ -287,14 +335,28 @@ export default function ViewAppointmentModal({ isOpen, onClose, appointmentId, o
           <div className="flex items-start justify-between pb-4 border-b border-slate-200">
             <div>
               <h3 className="text-2xl font-bold text-slate-900">
-                {isEditing ? 'Edit Appointment' : `Appointment #${appointment.id}`}
+                {isEditing
+                  ? "Edit Appointment"
+                  : `Appointment #${appointment.id}`}
               </h3>
               <div className="flex items-center gap-2 mt-2 flex-wrap">
-                <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold border ${getStatusColor(isEditing ? formData.status : appointment.status)}`}>
+                <span
+                  className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold border ${getStatusColor(
+                    isEditing ? formData.status : appointment.status
+                  )}`}
+                >
                   {isEditing ? formData.status : appointment.status}
                 </span>
-                <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold border ${getPaymentStatusColor(isEditing ? formData.payment_status : appointment.payment_status)}`}>
-                  {isEditing ? formData.payment_status : appointment.payment_status}
+                <span
+                  className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold border ${getPaymentStatusColor(
+                    isEditing
+                      ? formData.payment_status
+                      : appointment.payment_status
+                  )}`}
+                >
+                  {isEditing
+                    ? formData.payment_status
+                    : appointment.payment_status}
                 </span>
               </div>
             </div>
@@ -321,7 +383,9 @@ export default function ViewAppointmentModal({ isOpen, onClose, appointmentId, o
                   <SearchableSelect
                     options={patients}
                     value={formData.patient_id}
-                    onChange={(value) => handleChange({ target: { name: 'patient_id', value }})}
+                    onChange={(value) =>
+                      handleChange({ target: { name: "patient_id", value } })
+                    }
                     placeholder="Select Patient"
                     searchPlaceholder="Search patients..."
                     displayKey="name"
@@ -338,7 +402,9 @@ export default function ViewAppointmentModal({ isOpen, onClose, appointmentId, o
                   <SearchableSelect
                     options={doctors}
                     value={formData.doctor_id}
-                    onChange={(value) => handleChange({ target: { name: 'doctor_id', value }})}
+                    onChange={(value) =>
+                      handleChange({ target: { name: "doctor_id", value } })
+                    }
                     placeholder="Select Doctor"
                     searchPlaceholder="Search doctors..."
                     displayKey="name"
@@ -352,7 +418,8 @@ export default function ViewAppointmentModal({ isOpen, onClose, appointmentId, o
               {/* Date & Time */}
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">
-                  Appointment Date & Time <span className="text-red-500">*</span>
+                  Appointment Date & Time{" "}
+                  <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="datetime-local"
@@ -462,8 +529,12 @@ export default function ViewAppointmentModal({ isOpen, onClose, appointmentId, o
               {outstandingAmount > 0 && (
                 <div className="bg-gradient-to-r from-amber-50 to-orange-50 border-l-4 border-amber-500 p-4 rounded-lg">
                   <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium text-amber-800">Outstanding Amount:</span>
-                    <span className="text-lg font-bold text-amber-900">PKR {outstandingAmount.toFixed(2)}</span>
+                    <span className="text-sm font-medium text-amber-800">
+                      Outstanding Amount:
+                    </span>
+                    <span className="text-lg font-bold text-amber-900">
+                      PKR {outstandingAmount.toFixed(2)}
+                    </span>
                   </div>
                 </div>
               )}
@@ -488,12 +559,12 @@ export default function ViewAppointmentModal({ isOpen, onClose, appointmentId, o
               </div>
 
               {/* Edit Action Buttons */}
-              <div className="flex gap-3 pt-4 border-t border-slate-200">
+              <div className="flex gap-3 pt-6 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={handleCancel}
                   disabled={loading}
-                  className="flex-1 flex items-center justify-center gap-2 px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 hover:border-slate-400 transition-all font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <X className="w-5 h-5" />
                   <span>Cancel</span>
@@ -502,12 +573,12 @@ export default function ViewAppointmentModal({ isOpen, onClose, appointmentId, o
                   type="button"
                   onClick={handleSave}
                   disabled={loading}
-                  className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-gradient-to-r from-green-600 to-green-700 text-white rounded-lg hover:from-green-700 hover:to-green-800 transition-all shadow-md hover:shadow-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-green-600 to-teal-600 text-white rounded-lg hover:from-green-700 hover:to-teal-700 transition-all shadow-md hover:shadow-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-[1.02] active:scale-[0.98]"
                 >
                   {loading ? (
                     <>
-                      <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
-                      <span>Saving...</span>
+                      <div className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent"></div>
+                      <span>Saving Changes...</span>
                     </>
                   ) : (
                     <>
@@ -523,7 +594,9 @@ export default function ViewAppointmentModal({ isOpen, onClose, appointmentId, o
             <div className="space-y-6">
               {/* Appointment Information */}
               <div>
-                <h4 className="text-sm font-semibold text-slate-900 uppercase tracking-wider mb-3">Appointment Information</h4>
+                <h4 className="text-sm font-semibold text-slate-900 uppercase tracking-wider mb-3">
+                  Appointment Information
+                </h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="flex items-start gap-3">
                     <div className="bg-blue-100 p-2 rounded-lg">
@@ -533,8 +606,11 @@ export default function ViewAppointmentModal({ isOpen, onClose, appointmentId, o
                       <p className="text-xs text-slate-600">Date & Time</p>
                       <p className="text-sm font-medium text-slate-900">
                         {appointment.appointment_date
-                          ? format(new Date(appointment.appointment_date), 'MMM dd, yyyy HH:mm')
-                          : 'N/A'}
+                          ? format(
+                              new Date(appointment.appointment_date),
+                              "MMM dd, yyyy HH:mm"
+                            )
+                          : "N/A"}
                       </p>
                     </div>
                   </div>
@@ -545,8 +621,12 @@ export default function ViewAppointmentModal({ isOpen, onClose, appointmentId, o
                     </div>
                     <div>
                       <p className="text-xs text-slate-600">Patient</p>
-                      <p className="text-sm font-medium text-slate-900">{appointment.patients?.name || 'N/A'}</p>
-                      <p className="text-xs text-slate-500">{appointment.patients?.mr_number || ''}</p>
+                      <p className="text-sm font-medium text-slate-900">
+                        {appointment.patients?.name || "N/A"}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {appointment.patients?.mr_number || ""}
+                      </p>
                     </div>
                   </div>
 
@@ -556,8 +636,12 @@ export default function ViewAppointmentModal({ isOpen, onClose, appointmentId, o
                     </div>
                     <div>
                       <p className="text-xs text-slate-600">Doctor</p>
-                      <p className="text-sm font-medium text-slate-900">{appointment.doctors?.name || 'N/A'}</p>
-                      <p className="text-xs text-slate-500">{appointment.doctors?.specialization || ''}</p>
+                      <p className="text-sm font-medium text-slate-900">
+                        {appointment.doctors?.name || "N/A"}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {appointment.doctors?.specialization || ""}
+                      </p>
                     </div>
                   </div>
 
@@ -567,8 +651,12 @@ export default function ViewAppointmentModal({ isOpen, onClose, appointmentId, o
                         <FileText className="w-5 h-5 text-orange-600" />
                       </div>
                       <div className="flex-1">
-                        <p className="text-xs text-slate-600">Reason for Visit</p>
-                        <p className="text-sm font-medium text-slate-900">{appointment.reason}</p>
+                        <p className="text-xs text-slate-600">
+                          Reason for Visit
+                        </p>
+                        <p className="text-sm font-medium text-slate-900">
+                          {appointment.reason}
+                        </p>
                       </div>
                     </div>
                   )}
@@ -577,7 +665,9 @@ export default function ViewAppointmentModal({ isOpen, onClose, appointmentId, o
 
               {/* Payment Information */}
               <div>
-                <h4 className="text-sm font-semibold text-slate-900 uppercase tracking-wider mb-3">Payment Information</h4>
+                <h4 className="text-sm font-semibold text-slate-900 uppercase tracking-wider mb-3">
+                  Payment Information
+                </h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="flex items-start gap-3">
                     <div className="bg-emerald-100 p-2 rounded-lg">
@@ -586,7 +676,12 @@ export default function ViewAppointmentModal({ isOpen, onClose, appointmentId, o
                     <div>
                       <p className="text-xs text-slate-600">Consultation Fee</p>
                       <p className="text-sm font-medium text-slate-900">
-                        PKR {appointment.consultation_fee ? parseFloat(appointment.consultation_fee).toLocaleString() : '0'}
+                        PKR{" "}
+                        {appointment.consultation_fee
+                          ? parseFloat(
+                              appointment.consultation_fee
+                            ).toLocaleString()
+                          : "0"}
                       </p>
                     </div>
                   </div>
@@ -598,7 +693,10 @@ export default function ViewAppointmentModal({ isOpen, onClose, appointmentId, o
                     <div>
                       <p className="text-xs text-slate-600">Paid Amount</p>
                       <p className="text-sm font-medium text-slate-900">
-                        PKR {appointment.paid_amount ? parseFloat(appointment.paid_amount).toLocaleString() : '0'}
+                        PKR{" "}
+                        {appointment.paid_amount
+                          ? parseFloat(appointment.paid_amount).toLocaleString()
+                          : "0"}
                       </p>
                     </div>
                   </div>
@@ -610,12 +708,16 @@ export default function ViewAppointmentModal({ isOpen, onClose, appointmentId, o
                       </div>
                       <div>
                         <p className="text-xs text-slate-600">Payment Method</p>
-                        <p className="text-sm font-medium text-slate-900">{appointment.payment_method}</p>
+                        <p className="text-sm font-medium text-slate-900">
+                          {appointment.payment_method}
+                        </p>
                       </div>
                     </div>
                   )}
 
-                  {((appointment.consultation_fee || 0) - (appointment.paid_amount || 0)) > 0 && (
+                  {(appointment.consultation_fee || 0) -
+                    (appointment.paid_amount || 0) >
+                    0 && (
                     <div className="flex items-start gap-3">
                       <div className="bg-red-100 p-2 rounded-lg">
                         <DollarSign className="w-5 h-5 text-red-600" />
@@ -623,7 +725,11 @@ export default function ViewAppointmentModal({ isOpen, onClose, appointmentId, o
                       <div>
                         <p className="text-xs text-slate-600">Outstanding</p>
                         <p className="text-sm font-medium text-red-900">
-                          PKR {((appointment.consultation_fee || 0) - (appointment.paid_amount || 0)).toLocaleString()}
+                          PKR{" "}
+                          {(
+                            (appointment.consultation_fee || 0) -
+                            (appointment.paid_amount || 0)
+                          ).toLocaleString()}
                         </p>
                       </div>
                     </div>
@@ -632,10 +738,10 @@ export default function ViewAppointmentModal({ isOpen, onClose, appointmentId, o
               </div>
 
               {/* Close Button */}
-              <div className="flex gap-3 pt-4 border-t border-slate-200">
+              <div className="flex gap-3 pt-6 border-t border-slate-200">
                 <button
                   onClick={onClose}
-                  className="flex-1 px-4 py-2 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition-colors font-medium"
+                  className="flex-1 px-4 py-2.5 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 hover:border-slate-400 transition-all font-semibold"
                 >
                   Close
                 </button>

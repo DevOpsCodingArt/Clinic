@@ -1,28 +1,33 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import { Modal } from '@/shared/components/ui';
-import { db } from '@/lib/supabase';
-import { Edit, Save } from 'lucide-react';
+import { useState, useEffect } from "react";
+import { Modal } from "@/shared/components/ui";
+import { db } from "@/lib/supabase";
+import { Edit, Save } from "lucide-react";
 
-export default function EditStaffModal({ isOpen, onClose, onSuccess, staffId }) {
+export default function EditStaffModal({
+  isOpen,
+  onClose,
+  onSuccess,
+  staffId,
+}) {
   const [loading, setLoading] = useState(false);
   const [loadingData, setLoadingData] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    role: '',
-    department: '',
-    address: '',
-    qualification: '',
-    gender: '',
-    salary: '',
-    working_days: '',
-    shift_time: '',
-    date_of_joining: '',
-    status: 'Active'
+    name: "",
+    email: "",
+    phone: "",
+    role: "",
+    department: "",
+    address: "",
+    qualification: "",
+    gender: "",
+    salary: "",
+    working_days: "",
+    shift_time: "",
+    date_of_joining: "",
+    status: "Active",
   });
 
   useEffect(() => {
@@ -31,21 +36,21 @@ export default function EditStaffModal({ isOpen, onClose, onSuccess, staffId }) 
     } else if (!isOpen) {
       setTimeout(() => {
         setFormData({
-          name: '',
-          email: '',
-          phone: '',
-          role: '',
-          department: '',
-          address: '',
-          qualification: '',
-          gender: '',
-          salary: '',
-          working_days: '',
-          shift_time: '',
-          date_of_joining: '',
-          status: 'Active'
+          name: "",
+          email: "",
+          phone: "",
+          role: "",
+          department: "",
+          address: "",
+          qualification: "",
+          gender: "",
+          salary: "",
+          working_days: "",
+          shift_time: "",
+          date_of_joining: "",
+          status: "Active",
         });
-        setError('');
+        setError("");
       }, 300);
     }
   }, [isOpen, staffId]);
@@ -53,29 +58,29 @@ export default function EditStaffModal({ isOpen, onClose, onSuccess, staffId }) 
   const loadStaffData = async () => {
     try {
       setLoadingData(true);
-      const allStaff = await db.staff.getAll();
-      const staff = allStaff.find(s => s.id === staffId);
+      const { data: allStaff } = await db.staff.getAll({ page: 1, limit: 500 });
+      const staff = allStaff.find((s) => s.id === staffId);
 
       if (staff) {
         setFormData({
-          name: staff.name || '',
-          email: staff.email || '',
-          phone: staff.phone || '',
-          role: staff.role || '',
-          department: staff.department || '',
-          address: staff.address || '',
-          qualification: staff.qualification || '',
-          gender: staff.gender || '',
-          salary: staff.salary || '',
-          working_days: staff.working_days || '',
-          shift_time: staff.shift_time || '',
-          date_of_joining: staff.date_of_joining || '',
-          status: staff.status || 'Active'
+          name: staff.name || "",
+          email: staff.email || "",
+          phone: staff.phone || "",
+          role: staff.role || "",
+          department: staff.department || "",
+          address: staff.address || "",
+          qualification: staff.qualification || "",
+          gender: staff.gender || "",
+          salary: staff.salary || "",
+          working_days: staff.working_days || "",
+          shift_time: staff.shift_time || "",
+          date_of_joining: staff.date_of_joining || "",
+          status: staff.status || "Active",
         });
       }
     } catch (err) {
-      console.error('Error loading staff:', err);
-      setError('Failed to load staff data');
+      console.error("Error loading staff:", err);
+      setError("Failed to load staff data");
     } finally {
       setLoadingData(false);
     }
@@ -83,28 +88,28 @@ export default function EditStaffModal({ isOpen, onClose, onSuccess, staffId }) 
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      [name]: value
+      [name]: value,
     }));
-    setError('');
+    setError("");
   };
 
   const validateForm = () => {
     if (!formData.name?.trim()) {
-      setError('Name is required');
+      setError("Name is required");
       return false;
     }
     if (!formData.email?.trim()) {
-      setError('Email is required');
+      setError("Email is required");
       return false;
     }
     if (!formData.phone?.trim()) {
-      setError('Phone is required');
+      setError("Phone is required");
       return false;
     }
     if (!formData.role?.trim()) {
-      setError('Role is required');
+      setError("Role is required");
       return false;
     }
     return true;
@@ -119,7 +124,7 @@ export default function EditStaffModal({ isOpen, onClose, onSuccess, staffId }) 
 
     try {
       setLoading(true);
-      setError('');
+      setError("");
 
       await db.staff.update(staffId, formData);
 
@@ -129,8 +134,8 @@ export default function EditStaffModal({ isOpen, onClose, onSuccess, staffId }) 
 
       onClose();
     } catch (err) {
-      console.error('Error updating staff:', err);
-      setError('Failed to update staff member. Please try again.');
+      console.error("Error updating staff:", err);
+      setError("Failed to update staff member. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -380,24 +385,24 @@ export default function EditStaffModal({ isOpen, onClose, onSuccess, staffId }) 
           </div>
 
           {/* Action Buttons */}
-          <div className="flex gap-3 pt-4 border-t border-slate-200">
+          <div className="flex gap-3 pt-6 border-t border-slate-200">
             <button
               type="button"
               onClick={onClose}
               disabled={loading}
-              className="flex-1 px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 px-4 py-2.5 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 hover:border-slate-400 transition-all font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white rounded-lg hover:from-indigo-700 hover:to-indigo-800 transition-all shadow-md hover:shadow-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all shadow-md hover:shadow-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-[1.02] active:scale-[0.98]"
             >
               {loading ? (
                 <>
-                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
-                  <span>Updating...</span>
+                  <div className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent"></div>
+                  <span>Updating Staff...</span>
                 </>
               ) : (
                 <>

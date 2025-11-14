@@ -161,7 +161,7 @@ export default function AddDoctorModal({ isOpen, onClose, onSuccess }) {
       const doctorData = { ...formData };
 
       // Add "Dr. " prefix to name if not already present
-      if (doctorData.name && !doctorData.name.toLowerCase().startsWith('dr.')) {
+      if (doctorData.name && !doctorData.name.toLowerCase().startsWith("dr.")) {
         doctorData.name = `Dr. ${doctorData.name.trim()}`;
       }
 
@@ -250,10 +250,12 @@ export default function AddDoctorModal({ isOpen, onClose, onSuccess }) {
     >
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Personal Information Section */}
-        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl border-2 border-blue-200 p-5">
-          <h3 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
-            <User className="w-5 h-5 text-blue-600" />
-            Personal Information
+        <div className="bg-gradient-to-br from-blue-50 via-indigo-50 to-blue-50 rounded-xl border border-blue-300 shadow-sm p-6 hover:shadow-md transition-shadow">
+          <h3 className="text-lg font-semibold text-slate-800 mb-4 flex items-center gap-2">
+            <div className="p-2 bg-blue-600 rounded-lg shadow-sm">
+              <User className="w-5 h-5 text-white" />
+            </div>
+            <span>Personal Information</span>
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Name */}
@@ -266,7 +268,7 @@ export default function AddDoctorModal({ isOpen, onClose, onSuccess }) {
                 name="name"
                 value={formData.name}
                 onChange={handleChange}
-                className="w-full px-3 py-2 border-2 border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-white"
+                className="w-full px-4 py-2.5 border border-blue-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-400 outline-none transition-all bg-white hover:border-blue-300 shadow-sm"
                 placeholder="John Doe"
                 maxLength={100}
                 disabled={loading}
@@ -329,10 +331,12 @@ export default function AddDoctorModal({ isOpen, onClose, onSuccess }) {
         </div>
 
         {/* Professional Information Section */}
-        <div className="bg-gradient-to-r from-teal-50 to-emerald-50 rounded-xl border-2 border-teal-200 p-5">
-          <h3 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
-            <Briefcase className="w-5 h-5 text-teal-600" />
-            Professional Information
+        <div className="bg-gradient-to-br from-teal-50 via-emerald-50 to-teal-50 rounded-xl border border-teal-300 shadow-sm p-6 hover:shadow-md transition-shadow">
+          <h3 className="text-lg font-semibold text-slate-800 mb-4 flex items-center gap-2">
+            <div className="p-2 bg-teal-600 rounded-lg shadow-sm">
+              <Briefcase className="w-5 h-5 text-white" />
+            </div>
+            <span>Professional Information</span>
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Specialization */}
@@ -345,7 +349,7 @@ export default function AddDoctorModal({ isOpen, onClose, onSuccess }) {
                 name="specialization"
                 value={formData.specialization}
                 onChange={handleChange}
-                className="w-full px-3 py-2 border-2 border-teal-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent outline-none transition-all bg-white"
+                className="w-full px-4 py-2.5 border border-teal-200 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-400 outline-none transition-all bg-white hover:border-teal-300 shadow-sm"
                 placeholder="Cardiologist"
                 maxLength={100}
                 disabled={loading}
@@ -459,10 +463,12 @@ export default function AddDoctorModal({ isOpen, onClose, onSuccess }) {
         </div>
 
         {/* Working Hours Section */}
-        <div className="bg-gradient-to-r from-purple-50 to-pink-50 rounded-xl border-2 border-purple-200 p-5">
-          <h3 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
-            <Clock className="w-5 h-5 text-purple-600" />
-            Working Hours
+        <div className="bg-gradient-to-br from-purple-50 via-pink-50 to-purple-50 rounded-xl border border-purple-300 shadow-sm p-6 hover:shadow-md transition-shadow">
+          <h3 className="text-lg font-semibold text-slate-800 mb-4 flex items-center gap-2">
+            <div className="p-2 bg-purple-600 rounded-lg shadow-sm">
+              <Clock className="w-5 h-5 text-white" />
+            </div>
+            <span>Working Hours</span>
           </h3>
 
           {/* Date of Joining */}
@@ -475,7 +481,7 @@ export default function AddDoctorModal({ isOpen, onClose, onSuccess }) {
               name="date_of_joining"
               value={formData.date_of_joining}
               onChange={handleChange}
-              className="w-full md:w-1/2 px-3 py-2 border-2 border-purple-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all bg-white"
+              className="w-full md:w-1/2 px-4 py-2.5 border border-purple-200 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-400 outline-none transition-all bg-white hover:border-purple-300 shadow-sm"
               disabled={loading}
             />
           </div>
@@ -561,28 +567,28 @@ export default function AddDoctorModal({ isOpen, onClose, onSuccess }) {
         </div>
 
         {/* Action Buttons */}
-        <div className="flex gap-3 pt-4 border-t border-slate-200">
+        <div className="flex gap-3 pt-6 border-t border-slate-200">
           <button
             type="button"
             onClick={onClose}
             disabled={loading}
-            className="flex-1 px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex-1 px-4 py-2.5 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 hover:border-slate-400 transition-all font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={loading}
-            className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-lg hover:from-blue-700 hover:to-blue-800 transition-all shadow-md hover:shadow-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg hover:from-blue-700 hover:to-indigo-700 transition-all shadow-md hover:shadow-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-[1.02] active:scale-[0.98]"
           >
             {loading ? (
               <>
-                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
-                <span>Adding...</span>
+                <div className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent"></div>
+                <span>Adding Doctor...</span>
               </>
             ) : (
               <>
-                <Save className="w-5 h-5" />
+                <UserPlus className="w-5 h-5" />
                 <span>Add Doctor</span>
               </>
             )}

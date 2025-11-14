@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { Modal } from "@/shared/components/ui";
 import { SearchableSelect } from "@/shared/components/ui";
 import { db } from "@/lib/supabase";
-import { Plus, Trash2, FileText } from "lucide-react";
+import { Plus, Trash2, FileText, Save } from "lucide-react";
 
 export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
   // Form state
@@ -135,16 +135,11 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
           patient_id: appointment?.patient_id,
         });
 
-        console.log("All charges for patient:", allCharges);
-        console.log("Selected appointment ID:", value);
-
         // Filter charges for this specific appointment that are unpaid
         const appointmentCharges = (allCharges || []).filter(
           (charge) =>
             charge.appointment_id === value && charge.outstanding_amount > 0
         );
-
-        console.log("Filtered appointment charges:", appointmentCharges);
 
         const lineItemsArray = [];
 
@@ -165,8 +160,6 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
         const appointmentPaid = appointment?.paid_amount || 0;
         const consultationOutstanding = consultationFee - appointmentPaid;
 
-        console.log("Consultation fee:", consultationFee, "Paid:", appointmentPaid, "Outstanding:", consultationOutstanding);
-
         // Add consultation fee as line item (full amount)
         if (consultationFee > 0) {
           const consultationService = services.find(
@@ -178,7 +171,9 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
           lineItemsArray.push({
             appointment_id: appointment.id, // Track for updating appointment later
             serviceId: consultationService?.id || "",
-            description: `Consultation Fee - ${appointment.doctors?.name || "Doctor"}`,
+            description: `Consultation Fee - ${
+              appointment.doctors?.name || "Doctor"
+            }`,
             quantity: 1,
             unitPrice: consultationFee, // Show FULL fee, not outstanding
             amount: consultationFee, // Show FULL amount
@@ -186,19 +181,25 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
           });
         }
 
-        console.log("Final line items array:", lineItemsArray);
-
         // Set the paid amount to what has already been paid for this appointment
         setFormData((prev) => ({
           ...prev,
-          paidAmount: appointmentPaid
+          paidAmount: appointmentPaid,
         }));
 
         if (lineItemsArray.length > 0) {
           setLineItems(lineItemsArray);
         } else {
           // Reset to empty line item
-          setLineItems([{ serviceId: "", description: "", quantity: 1, unitPrice: 0, amount: 0 }]);
+          setLineItems([
+            {
+              serviceId: "",
+              description: "",
+              quantity: 1,
+              unitPrice: 0,
+              amount: 0,
+            },
+          ]);
         }
       } catch (error) {
         console.error("Error loading appointment charges:", error);
@@ -441,11 +442,17 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
             </div>
           )}
 
-          {/* Basic Information - 2 Column Layout */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Appointment Selection */}
+          {/* Basic Information - Modern Section */}
+          <div className="bg-gradient-to-br from-blue-50 via-indigo-50 to-blue-50 border border-blue-200 rounded-xl p-5 space-y-4">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="p-2 bg-blue-600 rounded-lg shadow-sm">
+                <FileText className="w-5 h-5 text-white" />
+              </div>
+              <h3 className="font-bold text-slate-800">Invoice Information</h3>
+            </div>
+
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
                 Appointment <span className="text-red-500">*</span>
               </label>
               <SearchableSelect
@@ -466,8 +473,8 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
                 required={true}
               />
               {selectedAppointment && (
-                <div className="mt-2 p-2 bg-blue-50 rounded-lg border border-blue-200">
-                  <div className="text-xs text-slate-600">
+                <div className="mt-3 p-3 bg-blue-100 rounded-lg border border-blue-300">
+                  <div className="text-sm text-slate-700">
                     <div>
                       <strong>Patient:</strong>{" "}
                       {selectedAppointment.patients?.name}
@@ -487,64 +494,68 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
               )}
             </div>
 
-            {/* Invoice Number */}
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">
-                Invoice Number
-              </label>
-              <input
-                type="text"
-                value={formData.invoiceNumber}
-                onChange={(e) =>
-                  handleFormChange("invoiceNumber", e.target.value)
-                }
-                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg bg-slate-50 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
-                readOnly
-              />
-            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {/* Invoice Number */}
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-2">
+                  Invoice #
+                </label>
+                <input
+                  type="text"
+                  value={formData.invoiceNumber}
+                  onChange={(e) =>
+                    handleFormChange("invoiceNumber", e.target.value)
+                  }
+                  className="w-full px-4 py-2.5 border border-blue-300 rounded-lg bg-blue-50 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all font-semibold"
+                  readOnly
+                />
+              </div>
 
-            {/* Invoice Date */}
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">
-                Invoice Date <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="date"
-                value={formData.invoiceDate}
-                onChange={(e) =>
-                  handleFormChange("invoiceDate", e.target.value)
-                }
-                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
-                required
-              />
-            </div>
+              {/* Invoice Date */}
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-2">
+                  Invoice Date <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="date"
+                  value={formData.invoiceDate}
+                  onChange={(e) =>
+                    handleFormChange("invoiceDate", e.target.value)
+                  }
+                  className="w-full px-4 py-2.5 border border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all hover:border-blue-400"
+                  required
+                />
+              </div>
 
-            {/* Due Date */}
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">
-                Due Date <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="date"
-                value={formData.dueDate}
-                onChange={(e) => handleFormChange("dueDate", e.target.value)}
-                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
-                required
-              />
+              {/* Due Date */}
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-2">
+                  Due Date <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="date"
+                  value={formData.dueDate}
+                  onChange={(e) => handleFormChange("dueDate", e.target.value)}
+                  className="w-full px-4 py-2.5 border border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all hover:border-blue-400"
+                  required
+                />
+              </div>
             </div>
           </div>
 
-          {/* Line Items Section */}
-          <div className="border-t border-slate-200 pt-6">
+          {/* Line Items Section - Modern Design */}
+          <div className="bg-gradient-to-br from-purple-50 via-pink-50 to-purple-50 border border-purple-200 rounded-xl p-5">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-                <FileText className="w-5 h-5 text-blue-600" />
-                Line Items
-              </h3>
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-purple-600 rounded-lg shadow-sm">
+                  <FileText className="w-5 h-5 text-white" />
+                </div>
+                <h3 className="font-bold text-slate-800">Line Items</h3>
+              </div>
               <button
                 type="button"
                 onClick={addLineItem}
-                className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-green-600 to-green-700 text-white rounded-lg hover:from-green-700 hover:to-green-800 transition-all shadow-md hover:shadow-lg text-sm font-medium"
+                className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-lg hover:from-green-700 hover:to-emerald-700 transition-all shadow-md hover:shadow-lg text-sm font-semibold transform hover:scale-[1.02]"
               >
                 <Plus className="w-4 h-4" />
                 Add Item
@@ -553,31 +564,34 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
 
             <div className="overflow-x-auto">
               <table className="w-full">
-                <thead className="bg-slate-50 border-b border-slate-200">
+                <thead className="bg-purple-100 border-b border-purple-300">
                   <tr>
-                    <th className="px-3 py-2 text-left text-xs font-medium text-slate-600 uppercase">
+                    <th className="px-3 py-3 text-left text-xs font-bold text-purple-900 uppercase">
                       Service
                     </th>
-                    <th className="px-3 py-2 text-left text-xs font-medium text-slate-600 uppercase">
+                    <th className="px-3 py-3 text-left text-xs font-bold text-purple-900 uppercase">
                       Description
                     </th>
-                    <th className="px-3 py-2 text-left text-xs font-medium text-slate-600 uppercase w-20">
+                    <th className="px-3 py-3 text-left text-xs font-bold text-purple-900 uppercase w-20">
                       Qty
                     </th>
-                    <th className="px-3 py-2 text-left text-xs font-medium text-slate-600 uppercase w-28">
+                    <th className="px-3 py-3 text-left text-xs font-bold text-purple-900 uppercase w-28">
                       Unit Price
                     </th>
-                    <th className="px-3 py-2 text-left text-xs font-medium text-slate-600 uppercase w-28">
+                    <th className="px-3 py-3 text-left text-xs font-bold text-purple-900 uppercase w-28">
                       Amount
                     </th>
-                    <th className="px-3 py-2 text-center text-xs font-medium text-slate-600 uppercase w-16">
+                    <th className="px-3 py-3 text-center text-xs font-bold text-purple-900 uppercase w-16">
                       Action
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200">
+                <tbody className="divide-y divide-purple-200">
                   {lineItems.map((item, index) => (
-                    <tr key={index}>
+                    <tr
+                      key={index}
+                      className="hover:bg-purple-50 transition-colors"
+                    >
                       <td className="px-3 py-3">
                         <select
                           value={item.serviceId}
@@ -588,7 +602,7 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
                               e.target.value
                             )
                           }
-                          className="w-full px-2 py-1.5 border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm"
+                          className="w-full px-2 py-1.5 border border-purple-300 rounded focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none text-sm hover:border-purple-400"
                         >
                           <option value="">Select Service</option>
                           {services.map((service) => (
@@ -610,7 +624,7 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
                             )
                           }
                           placeholder="Description"
-                          className="w-full px-2 py-1.5 border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm"
+                          className="w-full px-2 py-1.5 border border-purple-300 rounded focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none text-sm hover:border-purple-400"
                         />
                       </td>
                       <td className="px-3 py-3">
@@ -625,7 +639,7 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
                             )
                           }
                           min="1"
-                          className="w-full px-2 py-1.5 border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm"
+                          className="w-full px-2 py-1.5 border border-purple-300 rounded focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none text-sm hover:border-purple-400"
                         />
                       </td>
                       <td className="px-3 py-3">
@@ -641,12 +655,12 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
                           }
                           min="0"
                           step="0.01"
-                          className="w-full px-2 py-1.5 border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-sm"
+                          className="w-full px-2 py-1.5 border border-purple-300 rounded focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none text-sm hover:border-purple-400"
                         />
                       </td>
                       <td className="px-3 py-3">
-                        <div className="px-2 py-1.5 bg-slate-50 rounded text-sm font-medium text-slate-900">
-                          Rs {parseFloat(item.amount || 0).toFixed(2)}
+                        <div className="px-2 py-1.5 bg-purple-100 rounded text-sm font-bold text-purple-900 border border-purple-200">
+                          PKR {parseFloat(item.amount || 0).toFixed(2)}
                         </div>
                       </td>
                       <td className="px-3 py-3 text-center">
@@ -654,7 +668,7 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
                           type="button"
                           onClick={() => removeLineItem(index)}
                           disabled={lineItems.length === 1}
-                          className="p-1.5 text-red-600 hover:bg-red-50 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="p-2 text-red-600 hover:bg-red-100 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-110"
                           title="Remove item"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -667,12 +681,19 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
             </div>
           </div>
 
-          {/* Calculations and Payment - 2 Column Layout */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 border-t border-slate-200 pt-6">
-            {/* Left Column - Tax and Discount */}
-            <div className="space-y-4">
+          {/* Payment Section - Modern */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Left Column - Payment Details */}
+            <div className="bg-gradient-to-br from-orange-50 via-amber-50 to-orange-50 border border-orange-200 rounded-xl p-5 space-y-4">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="p-2 bg-orange-600 rounded-lg shadow-sm">
+                  <Save className="w-5 h-5 text-white" />
+                </div>
+                <h3 className="font-bold text-slate-800">Payment Details</h3>
+              </div>
+
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-2">
+                <label className="block text-sm font-semibold text-slate-700 mb-2">
                   Tax Rate (%)
                 </label>
                 <input
@@ -681,13 +702,13 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
                   onChange={(e) => handleFormChange("taxRate", e.target.value)}
                   min="0"
                   step="0.01"
-                  className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
+                  className="w-full px-4 py-2.5 border border-orange-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none transition-all hover:border-orange-400"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-2">
-                  Discount (Rs)
+                <label className="block text-sm font-semibold text-slate-700 mb-2">
+                  Discount (PKR)
                 </label>
                 <input
                   type="number"
@@ -695,12 +716,12 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
                   onChange={(e) => handleFormChange("discount", e.target.value)}
                   min="0"
                   step="0.01"
-                  className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
+                  className="w-full px-4 py-2.5 border border-orange-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none transition-all hover:border-orange-400"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-2">
+                <label className="block text-sm font-semibold text-slate-700 mb-2">
                   Payment Method
                 </label>
                 <select
@@ -708,7 +729,7 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
                   onChange={(e) =>
                     handleFormChange("paymentMethod", e.target.value)
                   }
-                  className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
+                  className="w-full px-4 py-2.5 border border-orange-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none transition-all bg-white hover:border-orange-400"
                 >
                   <option value="Cash">Cash</option>
                   <option value="Card">Card</option>
@@ -719,8 +740,8 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-2">
-                  Paid Amount (Rs)
+                <label className="block text-sm font-semibold text-slate-700 mb-2">
+                  Paid Amount (PKR)
                 </label>
                 <input
                   type="number"
@@ -730,77 +751,80 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
                   }
                   min="0"
                   step="0.01"
-                  className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
+                  className="w-full px-4 py-2.5 border border-orange-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none transition-all hover:border-orange-400"
                 />
               </div>
             </div>
 
             {/* Right Column - Summary */}
-            <div className="bg-gradient-to-br from-blue-50 to-purple-50 rounded-xl p-6 space-y-3">
-              <h3 className="text-lg font-semibold text-slate-900 mb-4">
-                Invoice Summary
-              </h3>
+            <div className="bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 border border-blue-200 rounded-xl p-5 space-y-3">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="p-2 bg-blue-600 rounded-lg shadow-sm">
+                  <FileText className="w-5 h-5 text-white" />
+                </div>
+                <h3 className="font-bold text-slate-800">Summary</h3>
+              </div>
 
-              <div className="flex justify-between items-center py-2 border-b border-slate-200">
-                <span className="text-slate-600">Subtotal:</span>
-                <span className="font-semibold text-slate-900">
-                  Rs {calculations.subtotal.toFixed(2)}
+              <div className="flex justify-between items-center py-2 border-b border-blue-300">
+                <span className="text-slate-700 font-medium">Subtotal:</span>
+                <span className="font-bold text-slate-900">
+                  PKR {calculations.subtotal.toFixed(2)}
                 </span>
               </div>
 
-              <div className="flex justify-between items-center py-2 border-b border-slate-200">
-                <span className="text-slate-600">
+              <div className="flex justify-between items-center py-2 border-b border-blue-300">
+                <span className="text-slate-700 font-medium">
                   Tax ({formData.taxRate}%):
                 </span>
-                <span className="font-semibold text-slate-900">
-                  Rs {calculations.taxAmount.toFixed(2)}
+                <span className="font-bold text-slate-900">
+                  PKR {calculations.taxAmount.toFixed(2)}
                 </span>
               </div>
 
-              <div className="flex justify-between items-center py-2 border-b border-slate-200">
-                <span className="text-slate-600">Discount:</span>
-                <span className="font-semibold text-red-600">
-                  - Rs {parseFloat(formData.discount || 0).toFixed(2)}
+              <div className="flex justify-between items-center py-2 border-b border-blue-300">
+                <span className="text-slate-700 font-medium">Discount:</span>
+                <span className="font-bold text-red-600">
+                  - PKR {parseFloat(formData.discount || 0).toFixed(2)}
                 </span>
               </div>
 
-              <div className="flex justify-between items-center py-3 border-t-2 border-slate-300 mt-2">
+              <div className="flex justify-between items-center py-3 border-t-2 border-blue-400 mt-2 bg-gradient-to-r from-blue-100 to-indigo-100 p-3 rounded-lg">
                 <span className="text-lg font-bold text-slate-900">Total:</span>
-                <span className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-                  Rs {calculations.total.toFixed(2)}
+                <span className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
+                  PKR {calculations.total.toFixed(2)}
                 </span>
               </div>
 
-              <div className="flex justify-between items-center py-2 border-t border-slate-200">
-                <span className="text-slate-600">Paid:</span>
-                <span className="font-semibold text-green-600">
-                  Rs {parseFloat(formData.paidAmount || 0).toFixed(2)}
+              <div className="flex justify-between items-center py-2 border-t border-blue-300">
+                <span className="text-slate-700 font-medium">Paid:</span>
+                <span className="font-bold text-green-600">
+                  PKR {parseFloat(formData.paidAmount || 0).toFixed(2)}
                 </span>
               </div>
 
               <div className="flex justify-between items-center py-2">
-                <span className="text-slate-600">Outstanding:</span>
+                <span className="text-slate-700 font-medium">Outstanding:</span>
                 <span
-                  className={`font-semibold ${
+                  className={`font-bold text-lg ${
                     calculations.outstanding > 0
                       ? "text-red-600"
                       : "text-green-600"
                   }`}
                 >
-                  Rs {calculations.outstanding.toFixed(2)}
+                  PKR {calculations.outstanding.toFixed(2)}
                 </span>
               </div>
 
-              <div className="pt-3 border-t border-slate-200">
+              <div className="pt-3 border-t border-blue-300">
                 <div className="flex justify-between items-center">
-                  <span className="text-slate-600">Status:</span>
+                  <span className="text-slate-700 font-medium">Status:</span>
                   <span
-                    className={`px-3 py-1 rounded-full text-xs font-medium ${
+                    className={`px-3 py-1.5 rounded-full text-xs font-bold ${
                       determineStatus() === "Paid"
-                        ? "bg-green-100 text-green-800"
+                        ? "bg-green-200 text-green-900"
                         : determineStatus() === "Partially Paid"
-                        ? "bg-yellow-100 text-yellow-800"
-                        : "bg-red-100 text-red-800"
+                        ? "bg-yellow-200 text-yellow-900"
+                        : "bg-red-200 text-red-900"
                     }`}
                   >
                     {determineStatus()}
@@ -810,17 +834,17 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
             </div>
           </div>
 
-          {/* Notes */}
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-2">
-              Notes
+          {/* Notes Section */}
+          <div className="bg-gradient-to-br from-slate-50 to-slate-100 border border-slate-200 rounded-xl p-5">
+            <label className="block text-sm font-semibold text-slate-700 mb-2">
+              Notes & Comments
             </label>
             <textarea
               value={formData.notes}
               onChange={(e) => handleFormChange("notes", e.target.value)}
               rows="3"
               placeholder="Add any additional notes or comments..."
-              className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all resize-none"
+              className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-500 focus:border-transparent outline-none transition-all resize-none hover:border-slate-400"
             />
           </div>
 
@@ -830,19 +854,19 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
               type="button"
               onClick={onClose}
               disabled={loading}
-              className="px-6 py-2.5 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 transition-colors font-medium disabled:opacity-50"
+              className="px-6 py-2.5 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-100 hover:border-slate-400 transition-all font-semibold disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="px-6 py-2.5 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-lg hover:from-blue-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              className="px-6 py-2.5 bg-gradient-to-r from-blue-600 to-violet-600 text-white rounded-lg hover:from-blue-700 hover:to-violet-700 transition-all shadow-md hover:shadow-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 transform hover:scale-[1.02] active:scale-[0.98]"
             >
               {loading ? (
                 <>
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                  Creating...
+                  <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
+                  Creating Invoice...
                 </>
               ) : (
                 <>

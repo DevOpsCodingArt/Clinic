@@ -133,6 +133,14 @@ function AppointmentsPageInner() {
     }
   }, [searchParams, appointments, isLoading, router]);
 
+  // Check for action parameter to open add modal
+  useEffect(() => {
+    const action = searchParams.get('action')
+    if (action === 'add') {
+      setShowAddModal(true)
+    }
+  }, [searchParams])
+
   // Memoize filtered appointments
   const filteredAppointments = useMemo(() => {
     let filtered = [...appointments];

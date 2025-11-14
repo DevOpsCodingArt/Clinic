@@ -27,7 +27,7 @@ export default function AnalyticsPage() {
     monthlyRevenue: []
   })
   const [loading, setLoading] = useState(true)
-  const [timePeriod, setTimePeriod] = useState('All Time')
+  const [timePeriod, setTimePeriod] = useState('This Month')
 
   useEffect(() => {
     loadAnalytics()
@@ -37,34 +37,112 @@ export default function AnalyticsPage() {
     try {
       setLoading(true)
 
-      // Fetch all data in parallel
-      const [invoicesData, patientsData, servicesData, appointmentsData, chargesData] = await Promise.all([
-        db.invoices.getAll(),
-        db.patients.getAll(),
-        db.services.getAll(),
-        db.appointments.getAll(),
-        db.patientCharges.getAll()
+      // Calculate date range based on time period to optimize fetching
+      const now = new Date()
+      const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+      const startOfWeek = new Date(now)
+      startOfWeek.setDate(now.getDate() - now.getDay()) // Sunday
+      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1)
+      const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1)
+      const endOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0)
+      const startOfYear = new Date(now.getFullYear(), 0, 1)
+      const startOfLast6Months = new Date(now.getFullYear(), now.getMonth() - 6, 1)
+
+      // Determine optimal fetch limit based on time period
+      let fetchLimit = 10000 // Default for 'All Time'
+
+      switch(timePeriod) {
+        case 'Today':
+          fetchLimit = 500
+          break
+        case 'This Week':
+          fetchLimit = 1000
+          break
+        case 'This Month':
+        case 'Last Month':
+          fetchLimit = 2000
+          break
+        case 'Last 6 Months':
+          fetchLimit = 5000
+          break
+        case 'This Year':
+          fetchLimit = 8000
+          break
+      }
+
+      // Fetch all data in parallel with optimized limits
+      const [invoicesResult, patientsResult, servicesResult, appointmentsResult, chargesResult] = await Promise.all([
+        db.invoices.getAll({ page: 1, limit: fetchLimit }),
+        db.patients.getAll({ page: 1, limit: fetchLimit }),
+        db.services.getAll({ page: 1, limit: 1000 }), // Services don't change often
+        db.appointments.getAll({ page: 1, limit: fetchLimit }),
+        db.patientCharges.getAll({ page: 1, limit: fetchLimit })
       ])
 
-      // Ensure all data is an array, default to empty array if not
-      const safeInvoicesData = Array.isArray(invoicesData) ? invoicesData : []
-      const safePatientsData = Array.isArray(patientsData) ? patientsData : []
-      const safeServicesData = Array.isArray(servicesData) ? servicesData : []
-      const safeAppointmentsData = Array.isArray(appointmentsData) ? appointmentsData : []
-      const safeChargesData = Array.isArray(chargesData) ? chargesData : []
+      // Extract data arrays from results
+      const safeInvoicesData = invoicesResult?.data || []
+      const safePatientsData = patientsResult?.data || []
+      const safeServicesData = servicesResult?.data || []
+      const safeAppointmentsData = appointmentsResult?.data || []
+      const safeChargesData = chargesResult?.data || []
 
       // Filter data based on time period
-      const now = new Date()
       let filteredInvoices = safeInvoicesData
       let filteredCharges = safeChargesData
+      let filteredPatients = safePatientsData
+      let filteredAppointments = safeAppointmentsData
 
-      if (timePeriod === 'This Month') {
+      if (timePeriod === 'Today') {
+        const tomorrow = new Date(startOfToday)
+        tomorrow.setDate(tomorrow.getDate() + 1)
+        filteredInvoices = safeInvoicesData.filter(inv => {
+          const date = new Date(inv.invoice_date)
+          return date >= startOfToday && date < tomorrow
+        })
+        filteredCharges = safeChargesData.filter(c => {
+          const date = new Date(c.charge_date)
+          return date >= startOfToday && date < tomorrow
+        })
+        filteredPatients = safePatientsData.filter(p => {
+          const date = new Date(p.created_at)
+          return date >= startOfToday && date < tomorrow
+        })
+        filteredAppointments = safeAppointmentsData.filter(a => {
+          const date = new Date(a.appointment_date)
+          return date >= startOfToday && date < tomorrow
+        })
+      } else if (timePeriod === 'This Week') {
+        filteredInvoices = safeInvoicesData.filter(inv => {
+          const date = new Date(inv.invoice_date)
+          return date >= startOfWeek
+        })
+        filteredCharges = safeChargesData.filter(c => {
+          const date = new Date(c.charge_date)
+          return date >= startOfWeek
+        })
+        filteredPatients = safePatientsData.filter(p => {
+          const date = new Date(p.created_at)
+          return date >= startOfWeek
+        })
+        filteredAppointments = safeAppointmentsData.filter(a => {
+          const date = new Date(a.appointment_date)
+          return date >= startOfWeek
+        })
+      } else if (timePeriod === 'This Month') {
         filteredInvoices = safeInvoicesData.filter(inv => {
           const date = new Date(inv.invoice_date)
           return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear()
         })
         filteredCharges = safeChargesData.filter(c => {
           const date = new Date(c.charge_date)
+          return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear()
+        })
+        filteredPatients = safePatientsData.filter(p => {
+          const date = new Date(p.created_at)
+          return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear()
+        })
+        filteredAppointments = safeAppointmentsData.filter(a => {
+          const date = new Date(a.appointment_date)
           return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear()
         })
       } else if (timePeriod === 'Last Month') {
@@ -78,6 +156,31 @@ export default function AnalyticsPage() {
           const date = new Date(c.charge_date)
           return date.getMonth() === lastMonth.getMonth() && date.getFullYear() === lastMonth.getFullYear()
         })
+        filteredPatients = safePatientsData.filter(p => {
+          const date = new Date(p.created_at)
+          return date.getMonth() === lastMonth.getMonth() && date.getFullYear() === lastMonth.getFullYear()
+        })
+        filteredAppointments = safeAppointmentsData.filter(a => {
+          const date = new Date(a.appointment_date)
+          return date.getMonth() === lastMonth.getMonth() && date.getFullYear() === lastMonth.getFullYear()
+        })
+      } else if (timePeriod === 'Last 6 Months') {
+        filteredInvoices = safeInvoicesData.filter(inv => {
+          const date = new Date(inv.invoice_date)
+          return date >= startOfLast6Months
+        })
+        filteredCharges = safeChargesData.filter(c => {
+          const date = new Date(c.charge_date)
+          return date >= startOfLast6Months
+        })
+        filteredPatients = safePatientsData.filter(p => {
+          const date = new Date(p.created_at)
+          return date >= startOfLast6Months
+        })
+        filteredAppointments = safeAppointmentsData.filter(a => {
+          const date = new Date(a.appointment_date)
+          return date >= startOfLast6Months
+        })
       } else if (timePeriod === 'This Year') {
         filteredInvoices = safeInvoicesData.filter(inv => {
           const date = new Date(inv.invoice_date)
@@ -85,6 +188,14 @@ export default function AnalyticsPage() {
         })
         filteredCharges = safeChargesData.filter(c => {
           const date = new Date(c.charge_date)
+          return date.getFullYear() === now.getFullYear()
+        })
+        filteredPatients = safePatientsData.filter(p => {
+          const date = new Date(p.created_at)
+          return date.getFullYear() === now.getFullYear()
+        })
+        filteredAppointments = safeAppointmentsData.filter(a => {
+          const date = new Date(a.appointment_date)
           return date.getFullYear() === now.getFullYear()
         })
       }
@@ -106,16 +217,16 @@ export default function AnalyticsPage() {
         { name: 'Overdue', value: overdueInvoices.length, color: '#ef4444' }
       ].filter(item => item.value > 0)
 
-      // Patient stats
-      const totalPatients = safePatientsData.length
+      // Patient stats - use filtered data for the selected time period
+      const totalPatients = filteredPatients.length
       const newPatientsThisMonth = safePatientsData.filter(p => {
         const created = new Date(p.created_at)
         return created.getMonth() === now.getMonth() && created.getFullYear() === now.getFullYear()
       }).length
 
-      // Calculate average visits per patient from appointments
+      // Calculate average visits per patient from filtered appointments
       const patientVisitsFromAppointments = {}
-      safeAppointmentsData.forEach(apt => {
+      filteredAppointments.forEach(apt => {
         const patientId = apt.patient_id
         patientVisitsFromAppointments[patientId] = (patientVisitsFromAppointments[patientId] || 0) + 1
       })
@@ -239,7 +350,7 @@ export default function AnalyticsPage() {
         totalInvoices: filteredInvoices.length,
         avgRevenuePerDay,
         activeServices,
-        totalAppointments: safeAppointmentsData.length,
+        totalAppointments: filteredAppointments.length,
         invoiceDistribution,
         topServices: finalTopServices,
         topPatients,
@@ -277,11 +388,14 @@ export default function AnalyticsPage() {
           <select
             value={timePeriod}
             onChange={(e) => setTimePeriod(e.target.value)}
-            className="px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition-all"
+            className="px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition-all font-medium"
           >
             <option value="All Time">All Time</option>
+            <option value="Today">Today</option>
+            <option value="This Week">This Week</option>
             <option value="This Month">This Month</option>
             <option value="Last Month">Last Month</option>
+            <option value="Last 6 Months">Last 6 Months</option>
             <option value="This Year">This Year</option>
           </select>
         </div>

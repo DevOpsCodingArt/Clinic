@@ -27,7 +27,12 @@
       "Bash(README.md)",
       "Bash(powershell -Command \"Get-Process node -ErrorAction SilentlyContinue | Select-Object -Property Id, ProcessName, StartTime\")",
       "Bash(node test-login.js:*)",
-      "Bash(node create-admin.js:*)"
+      "Bash(node create-admin.js:*)",
+      "Bash(npm run build:*)",
+      "Bash(powershell -Command:*)",
+      "Bash(node test-suite.js:*)",
+      "Bash(del TEST_REPORT.md TESTSPRITE_TESTING_GUIDE.md MODALS_MODERNIZATION_SUMMARY.md test-suite.js testsprite-tests.js test-results.json testsprite-results.json code-analysis-results.json final-test-report.json)",
+      "Bash(npx playwright install:*)"
     ],
     "deny": [],
     "ask": []

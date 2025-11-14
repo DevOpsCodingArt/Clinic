@@ -1,13 +1,16 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { Suspense, useState, useMemo, useEffect } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { Users, Search, Phone, Trash2, Eye } from 'lucide-react'
 import { ViewPatientModal } from '@/features/patients/components'
 import { useToast, ConfirmDialog, Pagination } from '@/shared/components/ui'
 import { usePatients, usePatientStats, useDeletePatient, useInvalidateQueries } from '@/hooks/useData'
 import { useDebounce } from '@/hooks/useDebounce'
 
-export default function PatientsPage() {
+function PatientsPageInner() {
+  const router = useRouter()
+  const searchParams = useSearchParams()
   const toast = useToast()
   const [searchName, setSearchName] = useState('')
   const [searchMR, setSearchMR] = useState('')
@@ -322,5 +325,15 @@ export default function PatientsPage() {
         type="danger"
       />
     </div>
+  )
+}
+
+export default function PatientsPage() {
+  // Wrap the component that uses useSearchParams in a Suspense boundary per Next.js guidance
+  // https://nextjs.org/docs/messages/missing-suspense-with-csr-bailout
+  return (
+    <Suspense fallback={<div className="p-6">Loading...</div>}>
+      <PatientsPageInner />
+    </Suspense>
   )
 }

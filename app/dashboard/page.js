@@ -85,19 +85,19 @@ export default function DashboardPage() {
       label: "Schedule",
       icon: CalendarPlus,
       color: "from-purple-500 to-purple-600",
-      href: "/appointments/new",
+      href: "/appointments?action=add",
     },
     {
       label: "Add Doctor",
       icon: UserCog,
       color: "from-green-500 to-green-600",
-      href: "/doctors/add",
+      href: "/doctors?action=add",
     },
     {
       label: "Add Service",
       icon: Briefcase,
       color: "from-orange-500 to-orange-600",
-      href: "/services/add",
+      href: "/services?action=add",
     },
   ];
 

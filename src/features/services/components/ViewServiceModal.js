@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import { Modal } from '@/shared/components/ui';
-import { db } from '@/lib/supabase';
-import { Briefcase, DollarSign, FileText } from 'lucide-react';
+import { useState, useEffect } from "react";
+import { Modal } from "@/shared/components/ui";
+import { db } from "@/lib/supabase";
+import { Briefcase, DollarSign, FileText } from "lucide-react";
 
 export default function ViewServiceModal({ isOpen, onClose, serviceId }) {
   const [loading, setLoading] = useState(false);
@@ -21,19 +21,19 @@ export default function ViewServiceModal({ isOpen, onClose, serviceId }) {
     try {
       setLoading(true);
       const allServices = await db.services.getAll();
-      const data = allServices.find(s => s.id === serviceId);
+      const data = allServices.find((s) => s.id === serviceId);
       setService(data);
     } catch (err) {
-      console.error('Error loading service:', err);
+      console.error("Error loading service:", err);
     } finally {
       setLoading(false);
     }
   };
 
   const getStatusColor = (status) => {
-    return status === 'active' || status === 'Active'
-      ? 'bg-green-100 text-green-700 border-green-200'
-      : 'bg-gray-100 text-gray-700 border-gray-200';
+    return status === "active" || status === "Active"
+      ? "bg-green-100 text-green-700 border-green-200"
+      : "bg-gray-100 text-gray-700 border-gray-200";
   };
 
   return (
@@ -45,20 +45,28 @@ export default function ViewServiceModal({ isOpen, onClose, serviceId }) {
       ) : service ? (
         <div className="space-y-6">
           <div className="pb-4 border-b border-slate-200">
-            <h3 className="text-2xl font-bold text-slate-900">{service.service_name || service.name || 'N/A'}</h3>
+            <h3 className="text-2xl font-bold text-slate-900">
+              {service.service_name || service.name || "N/A"}
+            </h3>
             <div className="flex items-center gap-2 mt-2">
               <span className="inline-flex items-center px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm font-semibold border border-blue-200">
                 <Briefcase className="w-4 h-4 mr-1" />
-                {service.service_type || 'General'}
+                {service.service_type || "General"}
               </span>
-              <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold border ${getStatusColor(service.status)}`}>
-                {service.status || 'Active'}
+              <span
+                className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold border ${getStatusColor(
+                  service.status
+                )}`}
+              >
+                {service.status || "Active"}
               </span>
             </div>
           </div>
 
           <div>
-            <h4 className="text-sm font-semibold text-slate-900 uppercase tracking-wider mb-3">Service Information</h4>
+            <h4 className="text-sm font-semibold text-slate-900 uppercase tracking-wider mb-3">
+              Service Information
+            </h4>
             <div className="space-y-4">
               <div className="flex items-start gap-3">
                 <div className="bg-green-100 p-2 rounded-lg">
@@ -67,7 +75,10 @@ export default function ViewServiceModal({ isOpen, onClose, serviceId }) {
                 <div>
                   <p className="text-xs text-slate-600">Service Fee</p>
                   <p className="text-xl font-bold text-green-600">
-                    Rs {service.fees || service.fee ? parseFloat(service.fees || service.fee).toLocaleString() : '0'}
+                    Rs{" "}
+                    {service.fees || service.fee
+                      ? parseFloat(service.fees || service.fee).toLocaleString()
+                      : "0"}
                   </p>
                 </div>
               </div>
@@ -79,17 +90,19 @@ export default function ViewServiceModal({ isOpen, onClose, serviceId }) {
                   </div>
                   <div className="flex-1">
                     <p className="text-xs text-slate-600 mb-1">Description</p>
-                    <p className="text-sm text-slate-700 bg-slate-50 p-3 rounded-lg">{service.description}</p>
+                    <p className="text-sm text-slate-700 bg-slate-50 p-3 rounded-lg">
+                      {service.description}
+                    </p>
                   </div>
                 </div>
               )}
             </div>
           </div>
 
-          <div className="flex gap-3 pt-4 border-t border-slate-200">
+          <div className="flex gap-3 pt-6 border-t border-slate-200">
             <button
               onClick={onClose}
-              className="flex-1 px-4 py-2 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition-colors font-medium"
+              className="flex-1 px-4 py-2.5 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-100 hover:border-slate-400 transition-all font-semibold shadow-sm hover:shadow-md transform hover:scale-[1.02]"
             >
               Close
             </button>

@@ -1,13 +1,15 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { Suspense, useState, useMemo, useEffect } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { Stethoscope, Search, Phone, UserPlus, Briefcase, DollarSign, Building2, Calendar, Edit, Clock, Eye } from 'lucide-react'
 import { AddDoctorModal, EditDoctorModal, ViewDoctorModal } from '@/features/doctors/components'
 import { useToast, Pagination } from '@/shared/components/ui'
 import { useDoctors, useInvalidateQueries } from '@/hooks/useData'
 import { useDebounce } from '@/hooks/useDebounce'
 
-export default function DoctorsPage() {
+function DoctorsPageInner() {
+  const searchParams = useSearchParams()
   const toast = useToast()
   const [searchName, setSearchName] = useState('')
   const [searchPhone, setSearchPhone] = useState('')
@@ -25,6 +27,14 @@ export default function DoctorsPage() {
   const [showEditModal, setShowEditModal] = useState(false)
   const [showViewModal, setShowViewModal] = useState(false)
   const [selectedDoctorId, setSelectedDoctorId] = useState(null)
+
+  // Check for action parameter to open add modal
+  useEffect(() => {
+    const action = searchParams.get('action')
+    if (action === 'add') {
+      setShowAddModal(true)
+    }
+  }, [searchParams])
 
   // Pagination states
   const [currentPage, setCurrentPage] = useState(1)
@@ -425,5 +435,15 @@ export default function DoctorsPage() {
         doctorId={selectedDoctorId}
       />
     </div>
+  )
+}
+
+export default function DoctorsPage() {
+  // Wrap the component that uses useSearchParams in a Suspense boundary per Next.js guidance
+  // https://nextjs.org/docs/messages/missing-suspense-with-csr-bailout
+  return (
+    <Suspense fallback={<div className="p-6">Loading...</div>}>
+      <DoctorsPageInner />
+    </Suspense>
   )
 }
