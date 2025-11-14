@@ -17,10 +17,12 @@ import {
   Lock,
 } from "lucide-react";
 import { useToast, ConfirmDialog } from "@/shared/components/ui";
+import { useAuth } from "@/lib/AuthContext";
 
 export default function SettingsPage() {
   const router = useRouter();
   const toast = useToast();
+  const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("clinic");
@@ -186,15 +188,33 @@ export default function SettingsPage() {
   };
 
   const verifyAdminPassword = async (password) => {
-    // Verify against current logged-in user's actual password
+    // Verify against current logged-in user's actual password via API
     try {
-      const { user } = useAuth();
       if (!user || !user.email) {
+        console.error("No user logged in");
+        toast.error("No user logged in. Please refresh the page.");
         return false;
       }
 
-      // Use the secure login method to verify password
-      const result = await db.users.loginSecure(user.email, password);
+      console.log("Verifying password for user:", user.email);
+
+      // Call the API endpoint to verify password (bcrypt comparison must happen server-side)
+      const response = await fetch('/api/auth/verify-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: user.email,
+          password
+        })
+      });
+
+      const result = await response.json();
+      console.log("Password verification result:", result);
+
+      if (!result.success) {
+        console.error("Password verification failed for:", user.email);
+      }
+
       return result.success;
     } catch (error) {
       console.error("Password verification error:", error);
@@ -552,18 +572,25 @@ export default function SettingsPage() {
         message={
           <div className="space-y-4">
             <p className="text-slate-600">
-              Please enter admin password to continue:
+              Please enter your account password to continue:
             </p>
+            {user && (
+              <p className="text-sm text-slate-500">
+                Logged in as: <span className="font-semibold">{user.email}</span>
+              </p>
+            )}
             <input
               type="password"
               value={adminPassword}
               onChange={(e) => setAdminPassword(e.target.value)}
-              placeholder="Enter admin password"
+              placeholder="Enter your password"
               className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
               onKeyPress={(e) => e.key === "Enter" && executeProtectedAction()}
               autoFocus
             />
-            <p className="text-xs text-slate-500">Default: admin123</p>
+            <p className="text-xs text-slate-500">
+              Enter the password for your account ({user?.email})
+            </p>
           </div>
         }
         confirmText="Confirm"

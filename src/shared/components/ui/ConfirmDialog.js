@@ -81,9 +81,15 @@ export default function ConfirmDialog({
 
         {/* Message */}
         <div className={`${styles.bgColor} border ${styles.borderColor} rounded-lg p-4 mb-6`}>
-          <p className="text-slate-700 text-sm leading-relaxed">
-            {message}
-          </p>
+          {typeof message === 'string' ? (
+            <p className="text-slate-700 text-sm leading-relaxed">
+              {message}
+            </p>
+          ) : (
+            <div className="text-slate-700 text-sm leading-relaxed">
+              {message}
+            </div>
+          )}
         </div>
 
         {/* Action Buttons */}
