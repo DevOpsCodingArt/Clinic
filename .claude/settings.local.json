@@ -38,7 +38,8 @@
       "Bash(node scripts/fix-admin-password.js:*)",
       "Bash(del scriptshash-password.js scriptsfix-admin-password.js)",
       "Bash(node scripts/create-admin.js:*)",
-      "Bash(git add:*)"
+      "Bash(git add:*)",
+      "Bash(git commit:*)"
     ],
     "deny": [],
     "ask": []
