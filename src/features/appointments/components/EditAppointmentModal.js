@@ -1,6 +1,6 @@
 "use client";
 
-import { Modal } from "@/shared/components/ui";
+import { Drawer } from "@/shared/components/ui";
 
 // Simplified version - can be expanded later
 export default function EditAppointmentModal({
@@ -9,7 +9,7 @@ export default function EditAppointmentModal({
   appointmentId,
 }) {
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Edit Appointment" size="xl">
+    <Drawer isOpen={isOpen} onClose={onClose} title="Edit Appointment" size="xl">
       <div className="text-center py-12">
         <p className="text-slate-600">
           Edit appointment functionality coming soon...
@@ -21,6 +21,6 @@ export default function EditAppointmentModal({
           Close
         </button>
       </div>
-    </Modal>
+    </Drawer>
   );
 }

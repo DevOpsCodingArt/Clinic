@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Modal, PersonAvatar } from "@/shared/components/ui";
+import { Drawer, PersonAvatar } from "@/shared/components/ui";
 import EditPatientModal from "./EditPatientModal";
 import { db } from "@/lib/supabase";
 import {
@@ -62,11 +62,11 @@ export default function ViewPatientModal({
 
   return (
     <>
-      <Modal
+      <Drawer
         isOpen={isOpen}
         onClose={onClose}
         title="Patient Details"
-        size="2xl"
+        size="xl"
       >
         <div className="space-y-6">
           {/* Header with Avatar and Name */}
@@ -422,7 +422,7 @@ export default function ViewPatientModal({
             </button>
           </div>
         </div>
-      </Modal>
+      </Drawer>
 
       {/* Edit Patient Modal */}
       <EditPatientModal

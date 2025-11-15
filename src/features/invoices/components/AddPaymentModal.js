@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Modal, useToast } from "@/shared/components/ui";
+import { Drawer, useToast } from "@/shared/components/ui";
 import { db } from "@/lib/supabase";
 import { logger } from "@/lib/logger";
 import { DollarSign, Save } from "lucide-react";
@@ -127,11 +127,11 @@ export default function AddPaymentModal({
   };
 
   return (
-    <Modal
+    <Drawer
       isOpen={isOpen}
       onClose={onClose}
       title="Add Payment"
-      size="lg"
+      size="xl"
       closeOnBackdropClick={!loading && !loadingData}
     >
       {loadingData ? (
@@ -298,6 +298,6 @@ export default function AddPaymentModal({
           </div>
         </form>
       )}
-    </Modal>
+    </Drawer>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Modal, PersonAvatar } from "@/shared/components/ui";
+import { Drawer, PersonAvatar } from "@/shared/components/ui";
 import EditStaffModal from "./EditStaffModal";
 import { db } from "@/lib/supabase";
 import {
@@ -64,7 +64,7 @@ export default function ViewStaffModal({ isOpen, onClose, staffId, onUpdate }) {
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Staff Details" size="2xl">
+    <Drawer isOpen={isOpen} onClose={onClose} title="Staff Details" size="xl">
       {loading ? (
         <div className="flex justify-center py-12">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
@@ -246,6 +246,6 @@ export default function ViewStaffModal({ isOpen, onClose, staffId, onUpdate }) {
         staffId={staffId}
         onSuccess={handleEditSuccess}
       />
-    </Modal>
+    </Drawer>
   );
 }

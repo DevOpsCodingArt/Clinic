@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Modal } from "@/shared/components/ui";
+import { Drawer } from "@/shared/components/ui";
 import { db } from "@/lib/supabase";
 import { Save, X } from "lucide-react";
 import { formatErrorMessage, logError } from "@/shared/utils/errorUtils";
@@ -140,11 +140,11 @@ export default function EditPatientModal({
   if (!patient) return null;
 
   return (
-    <Modal
+    <Drawer
       isOpen={isOpen}
       onClose={onClose}
       title="Edit Patient"
-      size="2xl"
+      size="xl"
       closeOnBackdropClick={!loading}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -652,6 +652,6 @@ export default function EditPatientModal({
           </button>
         </div>
       </form>
-    </Modal>
+    </Drawer>
   );
 }

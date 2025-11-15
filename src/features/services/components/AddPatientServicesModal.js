@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Modal, useToast } from '@/shared/components/ui';
+import { Drawer, useToast } from '@/shared/components/ui';
 import { SearchableSelect } from '@/shared/components/ui';
 import { db } from '@/lib/supabase';
 import { logger } from '@/lib/logger';
@@ -246,7 +246,7 @@ export default function AddPatientServicesModal({ isOpen, onClose, onSuccess, pr
   };
 
   return (
-    <Modal
+    <Drawer
       isOpen={isOpen}
       onClose={onClose}
       title=""
@@ -574,6 +574,6 @@ export default function AddPatientServicesModal({ isOpen, onClose, onSuccess, pr
           </button>
         </div>
       </form>
-    </Modal>
+    </Drawer>
   );
 }

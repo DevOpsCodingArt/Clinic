@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Modal, useToast } from "@/shared/components/ui";
+import { Drawer, useToast } from "@/shared/components/ui";
 import { SearchableSelect } from "@/shared/components/ui";
 import { db } from "@/lib/supabase";
 import {
@@ -28,6 +28,7 @@ export default function ViewAppointmentModal({
   const [loading, setLoading] = useState(false);
   const [appointment, setAppointment] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
+  const [isTransitioning, setIsTransitioning] = useState(false);
   const [patients, setPatients] = useState([]);
   const [doctors, setDoctors] = useState([]);
   const [error, setError] = useState("");
@@ -264,7 +265,16 @@ export default function ViewAppointmentModal({
     }
   };
 
-  const handleCancel = () => {
+  const handleEditClick = async () => {
+    setIsTransitioning(true);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    setIsEditing(true);
+    setIsTransitioning(false);
+  };
+
+  const handleCancel = async () => {
+    setIsTransitioning(true);
+    await new Promise((resolve) => setTimeout(resolve, 200));
     setIsEditing(false);
     if (appointment) {
       setFormData({
@@ -280,6 +290,7 @@ export default function ViewAppointmentModal({
       });
     }
     setError("");
+    setIsTransitioning(false);
   };
 
   const getStatusColor = (status) => {
@@ -312,12 +323,12 @@ export default function ViewAppointmentModal({
     (parseFloat(formData.paid_amount) || 0);
 
   return (
-    <Modal
+    <Drawer
       isOpen={isOpen}
       onClose={onClose}
       title={isEditing ? "Edit Appointment" : "Appointment Details"}
-      size="2xl"
-      closeOnBackdropClick={!loading && !isEditing}
+      size="xl"
+      closeOnBackdropClick={!loading && !isEditing && !isTransitioning}
     >
       {loading && !appointment ? (
         <div className="flex justify-center py-12">
@@ -335,9 +346,7 @@ export default function ViewAppointmentModal({
           <div className="flex items-start justify-between pb-4 border-b border-slate-200">
             <div>
               <h3 className="text-2xl font-bold text-slate-900">
-                {isEditing
-                  ? "Edit Appointment"
-                  : `Appointment #${appointment.id}`}
+                {isEditing ? "Edit Appointment" : `Appointment Details`}
               </h3>
               <div className="flex items-center gap-2 mt-2 flex-wrap">
                 <span
@@ -362,8 +371,9 @@ export default function ViewAppointmentModal({
             </div>
             {!isEditing && (
               <button
-                onClick={() => setIsEditing(true)}
-                className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium shadow-md hover:shadow-lg"
+                onClick={handleEditClick}
+                disabled={isTransitioning}
+                className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium shadow-md hover:shadow-lg disabled:opacity-50"
               >
                 <Edit className="w-4 h-4" />
                 <span>Edit</span>
@@ -371,389 +381,403 @@ export default function ViewAppointmentModal({
             )}
           </div>
 
-          {isEditing ? (
-            /* Edit Mode Form */
-            <form className="space-y-4">
-              {/* Patient & Doctor */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
-                    Patient <span className="text-red-500">*</span>
-                  </label>
-                  <SearchableSelect
-                    options={patients}
-                    value={formData.patient_id}
-                    onChange={(value) =>
-                      handleChange({ target: { name: "patient_id", value } })
-                    }
-                    placeholder="Select Patient"
-                    searchPlaceholder="Search patients..."
-                    displayKey="name"
-                    valueKey="id"
-                    secondaryKey="mr_number"
-                    disabled={loading}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
-                    Doctor <span className="text-red-500">*</span>
-                  </label>
-                  <SearchableSelect
-                    options={doctors}
-                    value={formData.doctor_id}
-                    onChange={(value) =>
-                      handleChange({ target: { name: "doctor_id", value } })
-                    }
-                    placeholder="Select Doctor"
-                    searchPlaceholder="Search doctors..."
-                    displayKey="name"
-                    valueKey="id"
-                    secondaryKey="specialization"
-                    disabled={loading}
-                  />
-                </div>
-              </div>
-
-              {/* Date & Time */}
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
-                  Appointment Date & Time{" "}
-                  <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="datetime-local"
-                  name="appointment_date"
-                  value={formData.appointment_date}
-                  onChange={handleChange}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all"
-                  disabled={loading}
-                />
-              </div>
-
-              {/* Reason */}
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
-                  Reason for Visit
-                </label>
-                <textarea
-                  name="reason"
-                  value={formData.reason}
-                  onChange={handleChange}
-                  placeholder="Enter reason for visit"
-                  rows="3"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all resize-none"
-                  disabled={loading}
-                />
-              </div>
-
-              {/* Consultation Fee & Paid Amount */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
-                    Consultation Fee (PKR)
-                  </label>
-                  <input
-                    type="number"
-                    name="consultation_fee"
-                    value={formData.consultation_fee}
-                    onChange={handleChange}
-                    min="0"
-                    step="0.01"
-                    placeholder="0.00"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all"
-                    disabled={loading}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
-                    Paid Amount (PKR)
-                  </label>
-                  <input
-                    type="number"
-                    name="paid_amount"
-                    value={formData.paid_amount}
-                    onChange={handleChange}
-                    min="0"
-                    step="0.01"
-                    placeholder="0.00"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all"
-                    disabled={loading}
-                  />
-                </div>
-              </div>
-
-              {/* Payment Status & Method */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
-                    Payment Status
-                  </label>
-                  <select
-                    name="payment_status"
-                    value={formData.payment_status}
-                    onChange={handleChange}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all"
-                    disabled={loading}
-                  >
-                    <option value="Pending">Pending</option>
-                    <option value="Paid">Paid</option>
-                    <option value="Partially Paid">Partially Paid</option>
-                    <option value="Not Applicable">Not Applicable</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
-                    Payment Method
-                  </label>
-                  <select
-                    name="payment_method"
-                    value={formData.payment_method}
-                    onChange={handleChange}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all"
-                    disabled={loading}
-                  >
-                    <option value="">Not Paid</option>
-                    <option value="Cash">Cash</option>
-                    <option value="Card">Card</option>
-                    <option value="Bank Transfer">Bank Transfer</option>
-                    <option value="Insurance">Insurance</option>
-                    <option value="Other">Other</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Outstanding Amount */}
-              {outstandingAmount > 0 && (
-                <div className="bg-gradient-to-r from-amber-50 to-orange-50 border-l-4 border-amber-500 p-4 rounded-lg">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium text-amber-800">
-                      Outstanding Amount:
-                    </span>
-                    <span className="text-lg font-bold text-amber-900">
-                      PKR {outstandingAmount.toFixed(2)}
-                    </span>
-                  </div>
-                </div>
-              )}
-
-              {/* Status */}
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
-                  Appointment Status
-                </label>
-                <select
-                  name="status"
-                  value={formData.status}
-                  onChange={handleChange}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all"
-                  disabled={loading}
-                >
-                  <option value="Scheduled">Scheduled</option>
-                  <option value="Completed">Completed</option>
-                  <option value="Cancelled">Cancelled</option>
-                  <option value="No Show">No Show</option>
-                </select>
-              </div>
-
-              {/* Edit Action Buttons */}
-              <div className="flex gap-3 pt-6 border-t border-slate-200">
-                <button
-                  type="button"
-                  onClick={handleCancel}
-                  disabled={loading}
-                  className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 hover:border-slate-400 transition-all font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <X className="w-5 h-5" />
-                  <span>Cancel</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSave}
-                  disabled={loading}
-                  className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-green-600 to-teal-600 text-white rounded-lg hover:from-green-700 hover:to-teal-700 transition-all shadow-md hover:shadow-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-[1.02] active:scale-[0.98]"
-                >
-                  {loading ? (
-                    <>
-                      <div className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent"></div>
-                      <span>Saving Changes...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Save className="w-5 h-5" />
-                      <span>Save Changes</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            </form>
-          ) : (
-            /* View Mode */
-            <div className="space-y-6">
-              {/* Appointment Information */}
-              <div>
-                <h4 className="text-sm font-semibold text-slate-900 uppercase tracking-wider mb-3">
-                  Appointment Information
-                </h4>
+          <div
+            className={`transition-all duration-200 ${
+              isTransitioning
+                ? "opacity-0 translate-x-4"
+                : "opacity-100 translate-x-0"
+            }`}
+          >
+            {isEditing ? (
+              /* Edit Mode Form */
+              <form className="space-y-4">
+                {/* Patient & Doctor */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="flex items-start gap-3">
-                    <div className="bg-blue-100 p-2 rounded-lg">
-                      <Calendar className="w-5 h-5 text-blue-600" />
-                    </div>
-                    <div>
-                      <p className="text-xs text-slate-600">Date & Time</p>
-                      <p className="text-sm font-medium text-slate-900">
-                        {appointment.appointment_date
-                          ? format(
-                              new Date(appointment.appointment_date),
-                              "MMM dd, yyyy h:mm a"
-                            )
-                          : "N/A"}
-                      </p>
-                    </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">
+                      Patient <span className="text-red-500">*</span>
+                    </label>
+                    <SearchableSelect
+                      options={patients}
+                      value={formData.patient_id}
+                      onChange={(value) =>
+                        handleChange({ target: { name: "patient_id", value } })
+                      }
+                      placeholder="Select Patient"
+                      searchPlaceholder="Search patients..."
+                      displayKey="name"
+                      valueKey="id"
+                      secondaryKey="mr_number"
+                      disabled={loading}
+                    />
                   </div>
 
-                  <div className="flex items-start gap-3">
-                    <div className="bg-green-100 p-2 rounded-lg">
-                      <User className="w-5 h-5 text-green-600" />
-                    </div>
-                    <div>
-                      <p className="text-xs text-slate-600">Patient</p>
-                      <p className="text-sm font-medium text-slate-900">
-                        {appointment.patients?.name || "N/A"}
-                      </p>
-                      <p className="text-xs text-slate-500">
-                        {appointment.patients?.mr_number || ""}
-                      </p>
-                    </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">
+                      Doctor <span className="text-red-500">*</span>
+                    </label>
+                    <SearchableSelect
+                      options={doctors}
+                      value={formData.doctor_id}
+                      onChange={(value) =>
+                        handleChange({ target: { name: "doctor_id", value } })
+                      }
+                      placeholder="Select Doctor"
+                      searchPlaceholder="Search doctors..."
+                      displayKey="name"
+                      valueKey="id"
+                      secondaryKey="specialization"
+                      disabled={loading}
+                    />
+                  </div>
+                </div>
+
+                {/* Date & Time */}
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">
+                    Appointment Date & Time{" "}
+                    <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="datetime-local"
+                    name="appointment_date"
+                    value={formData.appointment_date}
+                    onChange={handleChange}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all"
+                    disabled={loading}
+                  />
+                </div>
+
+                {/* Reason */}
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">
+                    Reason for Visit
+                  </label>
+                  <textarea
+                    name="reason"
+                    value={formData.reason}
+                    onChange={handleChange}
+                    placeholder="Enter reason for visit"
+                    rows="3"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all resize-none"
+                    disabled={loading}
+                  />
+                </div>
+
+                {/* Consultation Fee & Paid Amount */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">
+                      Consultation Fee (PKR)
+                    </label>
+                    <input
+                      type="number"
+                      name="consultation_fee"
+                      value={formData.consultation_fee}
+                      onChange={handleChange}
+                      min="0"
+                      step="0.01"
+                      placeholder="0.00"
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all"
+                      disabled={loading}
+                    />
                   </div>
 
-                  <div className="flex items-start gap-3">
-                    <div className="bg-purple-100 p-2 rounded-lg">
-                      <Stethoscope className="w-5 h-5 text-purple-600" />
-                    </div>
-                    <div>
-                      <p className="text-xs text-slate-600">Doctor</p>
-                      <p className="text-sm font-medium text-slate-900">
-                        {appointment.doctors?.name || "N/A"}
-                      </p>
-                      <p className="text-xs text-slate-500">
-                        {appointment.doctors?.specialization || ""}
-                      </p>
-                    </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">
+                      Paid Amount (PKR)
+                    </label>
+                    <input
+                      type="number"
+                      name="paid_amount"
+                      value={formData.paid_amount}
+                      onChange={handleChange}
+                      min="0"
+                      step="0.01"
+                      placeholder="0.00"
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all"
+                      disabled={loading}
+                    />
+                  </div>
+                </div>
+
+                {/* Payment Status & Method */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">
+                      Payment Status
+                    </label>
+                    <select
+                      name="payment_status"
+                      value={formData.payment_status}
+                      onChange={handleChange}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all"
+                      disabled={loading}
+                    >
+                      <option value="Pending">Pending</option>
+                      <option value="Paid">Paid</option>
+                      <option value="Partially Paid">Partially Paid</option>
+                      <option value="Not Applicable">Not Applicable</option>
+                    </select>
                   </div>
 
-                  {appointment.reason && (
-                    <div className="flex items-start gap-3 md:col-span-2">
-                      <div className="bg-orange-100 p-2 rounded-lg">
-                        <FileText className="w-5 h-5 text-orange-600" />
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">
+                      Payment Method
+                    </label>
+                    <select
+                      name="payment_method"
+                      value={formData.payment_method}
+                      onChange={handleChange}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all"
+                      disabled={loading}
+                    >
+                      <option value="">Not Paid</option>
+                      <option value="Cash">Cash</option>
+                      <option value="Card">Card</option>
+                      <option value="Bank Transfer">Bank Transfer</option>
+                      <option value="Insurance">Insurance</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Outstanding Amount */}
+                {outstandingAmount > 0 && (
+                  <div className="bg-gradient-to-r from-amber-50 to-orange-50 border-l-4 border-amber-500 p-4 rounded-lg">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-medium text-amber-800">
+                        Outstanding Amount:
+                      </span>
+                      <span className="text-lg font-bold text-amber-900">
+                        PKR {outstandingAmount.toFixed(2)}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {/* Status */}
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">
+                    Appointment Status
+                  </label>
+                  <select
+                    name="status"
+                    value={formData.status}
+                    onChange={handleChange}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all"
+                    disabled={loading}
+                  >
+                    <option value="Scheduled">Scheduled</option>
+                    <option value="Completed">Completed</option>
+                    <option value="Cancelled">Cancelled</option>
+                    <option value="No Show">No Show</option>
+                  </select>
+                </div>
+
+                {/* Edit Action Buttons */}
+                <div className="flex gap-3 pt-6 border-t border-slate-200">
+                  <button
+                    type="button"
+                    onClick={handleCancel}
+                    disabled={loading}
+                    className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 hover:border-slate-400 transition-all font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <X className="w-5 h-5" />
+                    <span>Cancel</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSave}
+                    disabled={loading}
+                    className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-green-600 to-teal-600 text-white rounded-lg hover:from-green-700 hover:to-teal-700 transition-all shadow-md hover:shadow-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-[1.02] active:scale-[0.98]"
+                  >
+                    {loading ? (
+                      <>
+                        <div className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent"></div>
+                        <span>Saving Changes...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Save className="w-5 h-5" />
+                        <span>Save Changes</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              /* View Mode */
+              <div className="space-y-6">
+                {/* Appointment Information */}
+                <div>
+                  <h4 className="text-sm font-semibold text-slate-900 uppercase tracking-wider mb-3">
+                    Appointment Information
+                  </h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="flex items-start gap-3">
+                      <div className="bg-blue-100 p-2 rounded-lg">
+                        <Calendar className="w-5 h-5 text-blue-600" />
                       </div>
-                      <div className="flex-1">
+                      <div>
+                        <p className="text-xs text-slate-600">Date & Time</p>
+                        <p className="text-sm font-medium text-slate-900">
+                          {appointment.appointment_date
+                            ? format(
+                                new Date(appointment.appointment_date),
+                                "MMM dd, yyyy h:mm a"
+                              )
+                            : "N/A"}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-start gap-3">
+                      <div className="bg-green-100 p-2 rounded-lg">
+                        <User className="w-5 h-5 text-green-600" />
+                      </div>
+                      <div>
+                        <p className="text-xs text-slate-600">Patient</p>
+                        <p className="text-sm font-medium text-slate-900">
+                          {appointment.patients?.name || "N/A"}
+                        </p>
+                        <p className="text-xs text-slate-500">
+                          {appointment.patients?.mr_number || ""}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-start gap-3">
+                      <div className="bg-purple-100 p-2 rounded-lg">
+                        <Stethoscope className="w-5 h-5 text-purple-600" />
+                      </div>
+                      <div>
+                        <p className="text-xs text-slate-600">Doctor</p>
+                        <p className="text-sm font-medium text-slate-900">
+                          {appointment.doctors?.name || "N/A"}
+                        </p>
+                        <p className="text-xs text-slate-500">
+                          {appointment.doctors?.specialization || ""}
+                        </p>
+                      </div>
+                    </div>
+
+                    {appointment.reason && (
+                      <div className="flex items-start gap-3 md:col-span-2">
+                        <div className="bg-orange-100 p-2 rounded-lg">
+                          <FileText className="w-5 h-5 text-orange-600" />
+                        </div>
+                        <div className="flex-1">
+                          <p className="text-xs text-slate-600">
+                            Reason for Visit
+                          </p>
+                          <p className="text-sm font-medium text-slate-900">
+                            {appointment.reason}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Payment Information */}
+                <div>
+                  <h4 className="text-sm font-semibold text-slate-900 uppercase tracking-wider mb-3">
+                    Payment Information
+                  </h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="flex items-start gap-3">
+                      <div className="bg-emerald-100 p-2 rounded-lg">
+                        <DollarSign className="w-5 h-5 text-emerald-600" />
+                      </div>
+                      <div>
                         <p className="text-xs text-slate-600">
-                          Reason for Visit
+                          Consultation Fee
                         </p>
                         <p className="text-sm font-medium text-slate-900">
-                          {appointment.reason}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Payment Information */}
-              <div>
-                <h4 className="text-sm font-semibold text-slate-900 uppercase tracking-wider mb-3">
-                  Payment Information
-                </h4>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="flex items-start gap-3">
-                    <div className="bg-emerald-100 p-2 rounded-lg">
-                      <DollarSign className="w-5 h-5 text-emerald-600" />
-                    </div>
-                    <div>
-                      <p className="text-xs text-slate-600">Consultation Fee</p>
-                      <p className="text-sm font-medium text-slate-900">
-                        PKR{" "}
-                        {appointment.consultation_fee
-                          ? parseFloat(
-                              appointment.consultation_fee
-                            ).toLocaleString()
-                          : "0"}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-3">
-                    <div className="bg-teal-100 p-2 rounded-lg">
-                      <DollarSign className="w-5 h-5 text-teal-600" />
-                    </div>
-                    <div>
-                      <p className="text-xs text-slate-600">Paid Amount</p>
-                      <p className="text-sm font-medium text-slate-900">
-                        PKR{" "}
-                        {appointment.paid_amount
-                          ? parseFloat(appointment.paid_amount).toLocaleString()
-                          : "0"}
-                      </p>
-                    </div>
-                  </div>
-
-                  {appointment.payment_method && (
-                    <div className="flex items-start gap-3">
-                      <div className="bg-indigo-100 p-2 rounded-lg">
-                        <CreditCard className="w-5 h-5 text-indigo-600" />
-                      </div>
-                      <div>
-                        <p className="text-xs text-slate-600">Payment Method</p>
-                        <p className="text-sm font-medium text-slate-900">
-                          {appointment.payment_method}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-
-                  {(appointment.consultation_fee || 0) -
-                    (appointment.paid_amount || 0) >
-                    0 && (
-                    <div className="flex items-start gap-3">
-                      <div className="bg-red-100 p-2 rounded-lg">
-                        <DollarSign className="w-5 h-5 text-red-600" />
-                      </div>
-                      <div>
-                        <p className="text-xs text-slate-600">Outstanding</p>
-                        <p className="text-sm font-medium text-red-900">
                           PKR{" "}
-                          {(
-                            (appointment.consultation_fee || 0) -
-                            (appointment.paid_amount || 0)
-                          ).toLocaleString()}
+                          {appointment.consultation_fee
+                            ? parseFloat(
+                                appointment.consultation_fee
+                              ).toLocaleString()
+                            : "0"}
                         </p>
                       </div>
                     </div>
-                  )}
+
+                    <div className="flex items-start gap-3">
+                      <div className="bg-teal-100 p-2 rounded-lg">
+                        <DollarSign className="w-5 h-5 text-teal-600" />
+                      </div>
+                      <div>
+                        <p className="text-xs text-slate-600">Paid Amount</p>
+                        <p className="text-sm font-medium text-slate-900">
+                          PKR{" "}
+                          {appointment.paid_amount
+                            ? parseFloat(
+                                appointment.paid_amount
+                              ).toLocaleString()
+                            : "0"}
+                        </p>
+                      </div>
+                    </div>
+
+                    {appointment.payment_method && (
+                      <div className="flex items-start gap-3">
+                        <div className="bg-indigo-100 p-2 rounded-lg">
+                          <CreditCard className="w-5 h-5 text-indigo-600" />
+                        </div>
+                        <div>
+                          <p className="text-xs text-slate-600">
+                            Payment Method
+                          </p>
+                          <p className="text-sm font-medium text-slate-900">
+                            {appointment.payment_method}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
+                    {(appointment.consultation_fee || 0) -
+                      (appointment.paid_amount || 0) >
+                      0 && (
+                      <div className="flex items-start gap-3">
+                        <div className="bg-red-100 p-2 rounded-lg">
+                          <DollarSign className="w-5 h-5 text-red-600" />
+                        </div>
+                        <div>
+                          <p className="text-xs text-slate-600">Outstanding</p>
+                          <p className="text-sm font-medium text-red-900">
+                            PKR{" "}
+                            {(
+                              (appointment.consultation_fee || 0) -
+                              (appointment.paid_amount || 0)
+                            ).toLocaleString()}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Close Button */}
+                <div className="flex gap-3 pt-6 border-t border-slate-200">
+                  <button
+                    onClick={onClose}
+                    className="flex-1 px-4 py-2.5 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 hover:border-slate-400 transition-all font-semibold"
+                  >
+                    Close
+                  </button>
                 </div>
               </div>
-
-              {/* Close Button */}
-              <div className="flex gap-3 pt-6 border-t border-slate-200">
-                <button
-                  onClick={onClose}
-                  className="flex-1 px-4 py-2.5 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 hover:border-slate-400 transition-all font-semibold"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       ) : (
         <div className="text-center py-12">
           <p className="text-slate-600">No data available</p>
         </div>
       )}
-    </Modal>
+    </Drawer>
   );
 }

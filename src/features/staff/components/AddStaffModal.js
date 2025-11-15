@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Modal } from "@/shared/components/ui";
+import { Drawer } from "@/shared/components/ui";
 import { db } from "@/lib/supabase";
 import { UserPlus, Save, Briefcase, Plus, X, Clock } from "lucide-react";
 
@@ -173,11 +173,11 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
   };
 
   return (
-    <Modal
+    <Drawer
       isOpen={isOpen}
       onClose={onClose}
       title="Add New Staff Member"
-      size="2xl"
+      size="xl"
       closeOnBackdropClick={!loading}
     >
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -476,6 +476,6 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
           </button>
         </div>
       </form>
-    </Modal>
+    </Drawer>
   );
 }

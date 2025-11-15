@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Modal } from "@/shared/components/ui";
+import { Drawer } from "@/shared/components/ui";
 import { db } from "@/lib/supabase";
 import {
   FileText,
@@ -60,11 +60,11 @@ export default function ViewInvoiceModal({ isOpen, onClose, invoiceId }) {
   };
 
   return (
-    <Modal
+    <Drawer
       isOpen={isOpen}
       onClose={onClose}
-      title=""
-      size="2xl"
+      title="Invoice Details"
+      size="xl"
       closeOnBackdropClick={!loading}
     >
       {loading ? (
@@ -73,19 +73,8 @@ export default function ViewInvoiceModal({ isOpen, onClose, invoiceId }) {
         </div>
       ) : invoice ? (
         <div className="space-y-4">
-          {/* Header */}
-          <div className="flex items-center gap-3 pb-3 border-b border-slate-200">
-            <div className="w-10 h-10 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-lg flex items-center justify-center">
-              <FileText className="w-5 h-5 text-white" />
-            </div>
-            <div className="flex-1">
-              <h2 className="text-lg font-bold text-slate-900">
-                Invoice Details
-              </h2>
-              <p className="text-xs text-slate-600">
-                Complete invoice information
-              </p>
-            </div>
+          {/* Status Badge */}
+          <div className="flex justify-end pb-2">
             <div
               className={`px-3 py-1 rounded-full text-xs font-semibold border ${getStatusColor(
                 invoice.status
@@ -334,6 +323,6 @@ export default function ViewInvoiceModal({ isOpen, onClose, invoiceId }) {
           No invoice data available
         </div>
       )}
-    </Modal>
+    </Drawer>
   );
 }

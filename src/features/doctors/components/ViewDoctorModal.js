@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Modal, PersonAvatar } from "@/shared/components/ui";
+import { Drawer, PersonAvatar } from "@/shared/components/ui";
 import { db } from "@/lib/supabase";
 import { format24To12Hour } from "@/shared/utils/timeFormat";
 import {
@@ -74,7 +74,7 @@ export default function ViewDoctorModal({ isOpen, onClose, doctorId }) {
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Doctor Details" size="2xl">
+    <Drawer isOpen={isOpen} onClose={onClose} title="Doctor Details" size="xl">
       {loading ? (
         <div className="flex justify-center py-12">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
@@ -281,21 +281,12 @@ export default function ViewDoctorModal({ isOpen, onClose, doctorId }) {
             </div>
           )}
 
-          {/* Action Button */}
-          <div className="flex gap-3 pt-6 border-t border-slate-200">
-            <button
-              onClick={onClose}
-              className="flex-1 px-4 py-2.5 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 hover:border-slate-400 transition-all font-semibold"
-            >
-              Close
-            </button>
-          </div>
         </div>
       ) : (
         <div className="text-center py-12">
           <p className="text-slate-600">No data available</p>
         </div>
       )}
-    </Modal>
+    </Drawer>
   );
 }

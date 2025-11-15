@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Modal, useToast } from "@/shared/components/ui";
+import { Drawer, useToast } from "@/shared/components/ui";
 import { db } from "@/lib/supabase";
 import { Save, User, Briefcase, Clock, Plus, X } from "lucide-react";
 
@@ -215,11 +215,11 @@ export default function EditDoctorModal({
   };
 
   return (
-    <Modal
+    <Drawer
       isOpen={isOpen}
       onClose={onClose}
       title="Edit Doctor"
-      size="2xl"
+      size="xl"
       closeOnBackdropClick={!loading && !loadingData}
     >
       {loadingData ? (
@@ -555,6 +555,6 @@ export default function EditDoctorModal({
           </div>
         </form>
       )}
-    </Modal>
+    </Drawer>
   );
 }

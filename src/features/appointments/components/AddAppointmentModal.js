@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Modal, useToast } from "@/shared/components/ui";
+import { Drawer, useToast } from "@/shared/components/ui";
 import { SearchableSelect } from "@/shared/components/ui";
 import { db } from "@/lib/supabase";
 import { Calendar, Save, AlertCircle } from "lucide-react";
@@ -326,11 +326,11 @@ export default function AddAppointmentModal({ isOpen, onClose, onSuccess }) {
     (parseFloat(formData.paid_amount) || 0);
 
   return (
-    <Modal
+    <Drawer
       isOpen={isOpen}
       onClose={onClose}
       title="Schedule Appointment"
-      size="2xl"
+      size="xl"
       closeOnBackdropClick={!loading}
     >
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -562,6 +562,6 @@ export default function AddAppointmentModal({ isOpen, onClose, onSuccess }) {
           </button>
         </div>
       </form>
-    </Modal>
+    </Drawer>
   );
 }

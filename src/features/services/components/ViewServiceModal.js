@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Modal } from "@/shared/components/ui";
+import { Drawer } from "@/shared/components/ui";
 import { db } from "@/lib/supabase";
 import { Briefcase, DollarSign, FileText } from "lucide-react";
 
@@ -37,7 +37,7 @@ export default function ViewServiceModal({ isOpen, onClose, serviceId }) {
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Service Details" size="lg">
+    <Drawer isOpen={isOpen} onClose={onClose} title="Service Details" size="xl">
       {loading ? (
         <div className="flex justify-center py-12">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
@@ -113,6 +113,6 @@ export default function ViewServiceModal({ isOpen, onClose, serviceId }) {
           <p className="text-slate-600">No data available</p>
         </div>
       )}
-    </Modal>
+    </Drawer>
   );
 }

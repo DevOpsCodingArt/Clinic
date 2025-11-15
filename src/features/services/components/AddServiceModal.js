@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Modal } from "@/shared/components/ui";
+import { Drawer } from "@/shared/components/ui";
 import { db } from "@/lib/supabase";
 import { Briefcase, Save } from "lucide-react";
 
@@ -87,7 +87,7 @@ export default function AddServiceModal({ isOpen, onClose, onSuccess }) {
   };
 
   return (
-    <Modal
+    <Drawer
       isOpen={isOpen}
       onClose={onClose}
       title="Add New Service"
@@ -274,6 +274,6 @@ export default function AddServiceModal({ isOpen, onClose, onSuccess }) {
           </button>
         </div>
       </form>
-    </Modal>
+    </Drawer>
   );
 }

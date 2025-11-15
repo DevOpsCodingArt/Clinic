@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Modal } from "@/shared/components/ui";
+import { Drawer } from "@/shared/components/ui";
 import { db } from "@/lib/supabase";
 import { Edit, Save } from "lucide-react";
 import { formatErrorMessage, logError } from "@/shared/utils/errorUtils";
@@ -154,11 +154,11 @@ export default function EditStaffModal({
   };
 
   return (
-    <Modal
+    <Drawer
       isOpen={isOpen}
       onClose={onClose}
       title="Edit Staff"
-      size="2xl"
+      size="xl"
       closeOnBackdropClick={!loading && !loadingData}
     >
       {loadingData ? (
@@ -426,6 +426,6 @@ export default function EditStaffModal({
           </div>
         </form>
       )}
-    </Modal>
+    </Drawer>
   );
 }

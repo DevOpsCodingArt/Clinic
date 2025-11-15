@@ -1,11 +1,11 @@
 "use client";
 
-import { Modal } from "@/shared/components/ui";
+import { Drawer } from "@/shared/components/ui";
 
 // Simplified version
 export default function EditInvoiceModal({ isOpen, onClose, invoiceId }) {
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Edit Invoice" size="xl">
+    <Drawer isOpen={isOpen} onClose={onClose} title="Edit Invoice" size="xl">
       <div className="text-center py-12">
         <p className="text-slate-600">
           Edit invoice functionality coming soon...
@@ -17,6 +17,6 @@ export default function EditInvoiceModal({ isOpen, onClose, invoiceId }) {
           Close
         </button>
       </div>
-    </Modal>
+    </Drawer>
   );
 }

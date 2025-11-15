@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Modal } from "@/shared/components/ui";
+import { Drawer } from "@/shared/components/ui";
 import { SearchableSelect } from "@/shared/components/ui";
 import { db } from "@/lib/supabase";
 import { Plus, Trash2, FileText, Save } from "lucide-react";
@@ -417,11 +417,11 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
   };
 
   return (
-    <Modal
+    <Drawer
       isOpen={isOpen}
       onClose={onClose}
       title="Create New Invoice"
-      size="2xl"
+      size="xl"
       closeOnBackdropClick={false}
     >
       {loadingData ? (
@@ -878,6 +878,6 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
           </div>
         </form>
       )}
-    </Modal>
+    </Drawer>
   );
 }
