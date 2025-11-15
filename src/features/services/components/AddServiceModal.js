@@ -68,9 +68,11 @@ export default function AddServiceModal({ isOpen, onClose, onSuccess }) {
         fee: parseFloat(formData.fee),
       };
 
-      // Convert duration to integer if provided
-      if (formData.duration) {
+      // Convert duration to integer if provided, otherwise remove it
+      if (formData.duration && formData.duration.trim() !== "") {
         serviceData.duration = parseInt(formData.duration);
+      } else {
+        delete serviceData.duration; // Remove empty duration field
       }
 
       await db.services.create(serviceData);

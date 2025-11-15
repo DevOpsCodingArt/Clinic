@@ -98,9 +98,12 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
         staffData.salary = null;
       }
 
-      // Handle date field - convert empty string to null
+      // Handle optional fields - convert empty strings to null
       if (staffData.date_of_joining === "") {
         staffData.date_of_joining = null;
+      }
+      if (staffData.gender === "" || !staffData.gender) {
+        staffData.gender = null;
       }
 
       await db.staff.create(staffData);
