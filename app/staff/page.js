@@ -1,22 +1,13 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { db } from '@/lib/supabase'
+import { useEffect, useState, useMemo } from 'react'
 import { UserCog, Search, Users, UserCheck, UserX, Briefcase, Plus, Edit, Eye, LayoutGrid, List } from 'lucide-react'
 import { AddStaffModal, EditStaffModal, ViewStaffModal } from '@/features/staff/components'
 import { useToast, Pagination, PersonAvatar } from '@/shared/components/ui'
+import { useStaff } from '@/hooks/useData'
 
 export default function StaffPage() {
   const toast = useToast()
-  const [staff, setStaff] = useState([])
-  const [filteredStaff, setFilteredStaff] = useState([])
-  const [stats, setStats] = useState({
-    total: 0,
-    active: 0,
-    onLeave: 0,
-    roles: 0
-  })
-  const [loading, setLoading] = useState(true)
   const [searchName, setSearchName] = useState('')
   const [roleFilter, setRoleFilter] = useState('All Roles')
   const [viewMode, setViewMode] = useState('list') // 'list' or 'card'
@@ -31,52 +22,37 @@ export default function StaffPage() {
   const [showViewModal, setShowViewModal] = useState(false)
   const [selectedStaffId, setSelectedStaffId] = useState(null)
 
-  useEffect(() => {
-    loadStaff()
-  }, [])
+  // Fetch staff with event-based data synchronization
+  const { data: staff, isLoading: loading } = useStaff({ page: 1, limit: 200 })
 
-  useEffect(() => {
-    applyFilters()
-  }, [staff, searchName, roleFilter])
+  // Calculate stats and filter staff
+  const { stats, filteredStaff } = useMemo(() => {
+    const staffArray = staff || []
 
-  const loadStaff = async () => {
-    try {
-      setLoading(true)
-      const { data: staffData } = await db.staff.getAll({ page: 1, limit: 200 })
-      setStaff(staffData)
+    // Calculate stats
+    const total = staffArray.length
+    const active = staffArray.filter(s => s.status === 'Active').length
+    const onLeave = staffArray.filter(s => s.status === 'On Leave').length
+    const uniqueRoles = [...new Set(staffArray.map(s => s.role).filter(Boolean))].length
 
-      // Calculate stats
-      const total = staffData.length
-      const active = staffData.filter(s => s.status === 'Active').length
-      const onLeave = staffData.filter(s => s.status === 'On Leave').length
-      const uniqueRoles = [...new Set(staffData.map(s => s.role).filter(Boolean))].length
+    // Apply filters
+    let filtered = [...staffArray]
 
-      setStats({ total, active, onLeave, roles: uniqueRoles })
-    } catch (error) {
-      console.error('Error loading staff:', error)
-      toast.error('Failed to load staff. Please try again.')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const applyFilters = () => {
-    let filtered = [...staff]
-
-    // Apply name search
     if (searchName.trim()) {
       filtered = filtered.filter(s =>
         s.name?.toLowerCase().includes(searchName.toLowerCase())
       )
     }
 
-    // Apply role filter
     if (roleFilter !== 'All Roles') {
       filtered = filtered.filter(s => s.role === roleFilter)
     }
 
-    setFilteredStaff(filtered)
-  }
+    return {
+      stats: { total, active, onLeave, roles: uniqueRoles },
+      filteredStaff: filtered
+    }
+  }, [staff, searchName, roleFilter])
 
   const roleOptions = ['All Roles', 'Nurse', 'Receptionist', 'Technician']
 
@@ -449,7 +425,6 @@ export default function StaffPage() {
       <AddStaffModal
         isOpen={showAddModal}
         onClose={() => setShowAddModal(false)}
-        onSuccess={loadStaff}
       />
       <EditStaffModal
         isOpen={showEditModal}
@@ -457,7 +432,6 @@ export default function StaffPage() {
           setShowEditModal(false)
           setSelectedStaffId(null)
         }}
-        onSuccess={loadStaff}
         staffId={selectedStaffId}
       />
       <ViewStaffModal

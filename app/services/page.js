@@ -1,24 +1,16 @@
 'use client'
 
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useEffect, useState, useMemo } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { db } from '@/lib/supabase'
 import { Briefcase, Search, Edit, DollarSign, Trash2, Stethoscope, TestTube, Scissors, Activity, Heart, Zap, Clock, Eye, UserPlus, LayoutGrid, List } from 'lucide-react'
 import { AddServiceModal, EditServiceModal, ViewServiceModal, AddPatientServicesModal } from '@/features/services/components'
 import { useToast, ConfirmDialog, Pagination } from '@/shared/components/ui'
+import { useServices } from '@/hooks/useData'
 
 function ServicesPageInner() {
   const toast = useToast()
   const searchParams = useSearchParams()
-  const [services, setServices] = useState([])
-  const [filteredServices, setFilteredServices] = useState([])
-  const [stats, setStats] = useState({
-    total: 0,
-    consultations: 0,
-    labTests: 0,
-    avgFee: 0
-  })
-  const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
   const [typeFilter, setTypeFilter] = useState('All Services')
   const [viewMode, setViewMode] = useState('card') // 'list' or 'card'
@@ -40,12 +32,36 @@ function ServicesPageInner() {
   const [confirmLoading, setConfirmLoading] = useState(false)
   const [serviceToDelete, setServiceToDelete] = useState(null)
 
-  useEffect(() => {
-    loadServices()
-  }, [])
+  // Fetch services with event-based data synchronization
+  const { data: services, isLoading: loading } = useServices({ page: 1, limit: 200 })
 
-  useEffect(() => {
-    applyFilters()
+  // Calculate stats and filter services
+  const { stats, filteredServices } = useMemo(() => {
+    const servicesArray = services || []
+
+    // Calculate stats
+    const total = servicesArray.length
+    const consultations = servicesArray.filter(s => s.category === 'Consultation').length
+    const labTests = servicesArray.filter(s => s.category === 'Lab Test').length
+    const avgFee = total > 0 ? servicesArray.reduce((sum, s) => sum + (parseFloat(s.fee) || 0), 0) / total : 0
+
+    // Apply filters
+    let filtered = [...servicesArray]
+
+    if (searchTerm.trim()) {
+      filtered = filtered.filter(s =>
+        s.name?.toLowerCase().includes(searchTerm.toLowerCase())
+      )
+    }
+
+    if (typeFilter !== 'All Services') {
+      filtered = filtered.filter(s => s.category === typeFilter)
+    }
+
+    return {
+      stats: { total, consultations, labTests, avgFee },
+      filteredServices: filtered
+    }
   }, [services, searchTerm, typeFilter])
 
   // Check for action parameter to open add modal
@@ -55,48 +71,6 @@ function ServicesPageInner() {
       setShowAddModal(true)
     }
   }, [searchParams])
-
-  const loadServices = async () => {
-    try {
-      setLoading(true)
-      const { data: servicesData } = await db.services.getAll({ page: 1, limit: 200 })
-
-      setServices(servicesData)
-
-      // Calculate stats
-      const total = servicesData.length
-      const consultations = servicesData.filter(s => s.service_type === 'Consultation').length
-      const labTests = servicesData.filter(s => s.service_type === 'Lab Test').length
-      const totalFees = servicesData.reduce((sum, s) => sum + (parseFloat(s.fees) || 0), 0)
-      const avgFee = total > 0 ? Math.round(totalFees / total) : 0
-
-      setStats({ total, consultations, labTests, avgFee })
-    } catch (error) {
-      console.error('Error loading services:', error)
-      toast.error('Failed to load services. Please try again.')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const applyFilters = () => {
-    let filtered = [...services]
-
-    // Apply type filter
-    if (typeFilter !== 'All Services') {
-      filtered = filtered.filter(s => s.service_type === typeFilter)
-    }
-
-    // Apply search
-    if (searchTerm.trim()) {
-      filtered = filtered.filter(s =>
-        s.service_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        s.service_type?.toLowerCase().includes(searchTerm.toLowerCase())
-      )
-    }
-
-    setFilteredServices(filtered)
-  }
 
   const handleDelete = (id) => {
     setServiceToDelete(id)
@@ -110,7 +84,7 @@ function ServicesPageInner() {
       toast.success('Service deleted successfully!')
       setShowDeleteConfirm(false)
       setServiceToDelete(null)
-      loadServices()
+      // Data will auto-refresh via event system
     } catch (error) {
       console.error('Error deleting service:', error)
       toast.error('Failed to delete service. Please try again.')
@@ -564,13 +538,11 @@ function ServicesPageInner() {
           setShowAddPatientServicesModal(false)
           setPreSelectedService(null)
         }}
-        onSuccess={loadServices}
         preSelectedService={preSelectedService}
       />
       <AddServiceModal
         isOpen={showAddModal}
         onClose={() => setShowAddModal(false)}
-        onSuccess={loadServices}
       />
       <EditServiceModal
         isOpen={showEditModal}
@@ -578,7 +550,6 @@ function ServicesPageInner() {
           setShowEditModal(false)
           setSelectedServiceId(null)
         }}
-        onSuccess={loadServices}
         serviceId={selectedServiceId}
       />
       <ViewServiceModal

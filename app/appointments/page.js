@@ -81,14 +81,14 @@ function AppointmentsPageInner() {
   const [appointmentToCancel, setAppointmentToCancel] = useState(null);
   const [cancelLoading, setCancelLoading] = useState(false);
 
-  // Fetch appointments with React Query (cached)
+  // Fetch appointments with event-based data synchronization
   const { data: appointmentsData, isLoading } = useAppointments({
     page: 1,
     limit: 1000,
   });
   const { invalidateAppointments } = useInvalidateQueries();
 
-  const appointments = appointmentsData?.data || [];
+  const appointments = appointmentsData || [];
 
   // Calculate stats with memoization
   const stats = useMemo(() => {

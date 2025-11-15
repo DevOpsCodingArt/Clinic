@@ -41,11 +41,11 @@ function DoctorsPageInner() {
   const [currentPage, setCurrentPage] = useState(1)
   const [itemsPerPage, setItemsPerPage] = useState(9)
 
-  // Fetch doctors with React Query (cached)
+  // Fetch doctors with event-based data synchronization
   const { data: doctorsData, isLoading: loading } = useDoctors({ page: 1, limit: 200 })
   const { invalidateDoctors } = useInvalidateQueries()
 
-  const doctors = doctorsData?.data || []
+  const doctors = doctorsData || []
 
   // Memoize stats calculation
   const stats = useMemo(() => {

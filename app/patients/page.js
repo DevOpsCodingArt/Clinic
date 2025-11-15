@@ -33,17 +33,17 @@ function PatientsPageInner() {
   const debouncedSearchMR = useDebounce(searchMR, 300)
   const debouncedSearchPhone = useDebounce(searchPhone, 300)
 
-  // Fetch patients with React Query (cached automatically)
+  // Fetch patients with event-based data synchronization
   const { data: patientsData, isLoading } = usePatients({ page: 1, limit: 500 })
   const { data: stats } = usePatientStats()
 
-  // Delete mutation with optimistic updates
+  // Delete mutation with automatic refetch
   const deleteMutation = useDeletePatient()
   const { invalidatePatients } = useInvalidateQueries()
 
   // Memoize filtered patients to avoid unnecessary recalculations
   const filteredPatients = useMemo(() => {
-    let filtered = patientsData?.data || []
+    let filtered = patientsData || []
 
     // Apply gender filter
     if (genderFilter !== 'All') {

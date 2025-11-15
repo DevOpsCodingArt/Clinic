@@ -37,12 +37,12 @@ export default function InvoicesPage() {
   const [invoiceToDelete, setInvoiceToDelete] = useState(null)
   const [invoiceToMarkPaid, setInvoiceToMarkPaid] = useState(null)
 
-  // Fetch invoices with React Query (cached)
+  // Fetch invoices with event-based data synchronization
   const { data: invoicesData, isLoading } = useInvoices({ page: 1, limit: 500 })
   const deleteMutation = useDeleteInvoice()
   const { invalidateInvoices } = useInvalidateQueries()
 
-  const invoices = invoicesData?.data || []
+  const invoices = invoicesData || []
 
   // Calculate stats with memoization
   const stats = useMemo(() => {
