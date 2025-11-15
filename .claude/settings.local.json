@@ -42,7 +42,8 @@
       "Bash(git commit:*)",
       "Bash(timeout /t 5 /nobreak)",
       "Bash(del AUDIT_REPORT.md REPORT.md schema.sql seed.sql)",
-      "Bash(del nul)"
+      "Bash(del nul)",
+      "Bash(node scripts/add-working-hours-column.js:*)"
     ],
     "deny": [],
     "ask": []

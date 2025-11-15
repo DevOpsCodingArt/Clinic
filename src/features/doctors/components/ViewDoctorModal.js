@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { Modal, PersonAvatar } from "@/shared/components/ui";
 import { db } from "@/lib/supabase";
+import { format24To12Hour } from "@/shared/utils/timeFormat";
 import {
   Eye,
   Stethoscope,
@@ -19,6 +20,7 @@ import {
 export default function ViewDoctorModal({ isOpen, onClose, doctorId }) {
   const [loading, setLoading] = useState(false);
   const [doctor, setDoctor] = useState(null);
+  const [workingHours, setWorkingHours] = useState([]);
 
   useEffect(() => {
     if (isOpen && doctorId) {
@@ -26,6 +28,7 @@ export default function ViewDoctorModal({ isOpen, onClose, doctorId }) {
     } else if (!isOpen) {
       setTimeout(() => {
         setDoctor(null);
+        setWorkingHours([]);
       }, 300);
     }
   }, [isOpen, doctorId]);
@@ -35,6 +38,11 @@ export default function ViewDoctorModal({ isOpen, onClose, doctorId }) {
       setLoading(true);
       const data = await db.doctors.getById(doctorId);
       setDoctor(data);
+
+      // Load working hours from doctor record
+      if (data.working_hours && Array.isArray(data.working_hours) && data.working_hours.length > 0) {
+        setWorkingHours(data.working_hours);
+      }
     } catch (err) {
       console.error("Error loading doctor:", err);
     } finally {
@@ -247,6 +255,31 @@ export default function ViewDoctorModal({ isOpen, onClose, doctorId }) {
               </div>
             </div>
           </div>
+
+          {/* Working Hours */}
+          {workingHours.length > 0 && (
+            <div>
+              <h4 className="text-sm font-semibold text-slate-900 uppercase tracking-wider mb-3">
+                Working Hours
+              </h4>
+              <div className="space-y-2">
+                {workingHours.map((hour, index) => (
+                  <div
+                    key={index}
+                    className="flex items-center justify-between p-3 bg-slate-50 rounded-lg border border-slate-200"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-2 h-2 rounded-full bg-blue-600"></div>
+                      <span className="font-medium text-slate-900">{hour.day}</span>
+                    </div>
+                    <div className="text-sm text-slate-600">
+                      {format24To12Hour(hour.start_time)} - {format24To12Hour(hour.end_time)}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Action Button */}
           <div className="flex gap-3 pt-6 border-t border-slate-200">

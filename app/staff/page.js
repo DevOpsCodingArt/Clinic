@@ -1,10 +1,10 @@
 'use client'
 
 import { useEffect, useState, useMemo } from 'react'
-import { UserCog, Search, Users, UserCheck, UserX, Briefcase, Plus, Edit, Eye, LayoutGrid, List } from 'lucide-react'
+import { UserCog, Search, Users, UserCheck, UserX, Briefcase, Plus, Edit, Eye, LayoutGrid, List, Trash2 } from 'lucide-react'
 import { AddStaffModal, EditStaffModal, ViewStaffModal } from '@/features/staff/components'
-import { useToast, Pagination, PersonAvatar } from '@/shared/components/ui'
-import { useStaff } from '@/hooks/useData'
+import { useToast, Pagination, PersonAvatar, ConfirmDialog } from '@/shared/components/ui'
+import { useStaff, useDeleteStaff } from '@/hooks/useData'
 
 export default function StaffPage() {
   const toast = useToast()
@@ -21,9 +21,12 @@ export default function StaffPage() {
   const [showEditModal, setShowEditModal] = useState(false)
   const [showViewModal, setShowViewModal] = useState(false)
   const [selectedStaffId, setSelectedStaffId] = useState(null)
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const [staffToDelete, setStaffToDelete] = useState(null)
 
   // Fetch staff with event-based data synchronization
   const { data: staff, isLoading: loading } = useStaff({ page: 1, limit: 200 })
+  const { mutate: deleteStaff, isPending: isDeleting } = useDeleteStaff()
 
   // Calculate stats and filter staff
   const { stats, filteredStaff } = useMemo(() => {
@@ -48,6 +51,13 @@ export default function StaffPage() {
       filtered = filtered.filter(s => s.role === roleFilter)
     }
 
+    // Sort by updated_at descending (latest first)
+    filtered.sort((a, b) => {
+      const dateA = new Date(a.updated_at || a.created_at || 0)
+      const dateB = new Date(b.updated_at || b.created_at || 0)
+      return dateB - dateA // Descending order
+    })
+
     return {
       stats: { total, active, onLeave, roles: uniqueRoles },
       filteredStaff: filtered
@@ -55,6 +65,25 @@ export default function StaffPage() {
   }, [staff, searchName, roleFilter])
 
   const roleOptions = ['All Roles', 'Nurse', 'Receptionist', 'Technician']
+
+  const handleDeleteClick = (staffMember) => {
+    setStaffToDelete(staffMember)
+    setShowDeleteConfirm(true)
+  }
+
+  const handleDeleteConfirm = async () => {
+    if (!staffToDelete) return
+
+    try {
+      await deleteStaff(staffToDelete.id)
+      toast.success('Staff member deleted successfully')
+      setShowDeleteConfirm(false)
+      setStaffToDelete(null)
+    } catch (error) {
+      console.error('Error deleting staff:', error)
+      toast.error('Failed to delete staff member')
+    }
+  }
 
   // Calculate pagination
   const totalPages = Math.ceil(filteredStaff.length / itemsPerPage)
@@ -262,6 +291,12 @@ export default function StaffPage() {
                             >
                               Edit
                             </button>
+                            <button
+                              onClick={() => handleDeleteClick(member)}
+                              className="text-red-600 hover:text-red-800 font-medium"
+                            >
+                              Delete
+                            </button>
                           </div>
                         </td>
                       </tr>
@@ -372,13 +407,13 @@ export default function StaffPage() {
                       </div>
 
                       {/* Actions */}
-                      <div className="flex gap-2 pt-4 border-t border-slate-200">
+                      <div className="grid grid-cols-3 gap-2 pt-4 border-t border-slate-200">
                         <button
                           onClick={() => {
                             setSelectedStaffId(member.id)
                             setShowViewModal(true)
                           }}
-                          className="flex-1 px-4 py-2.5 bg-gradient-to-r from-purple-500 to-purple-600 text-white rounded-lg hover:from-purple-600 hover:to-purple-700 transition-all font-medium text-sm shadow-md hover:shadow-lg flex items-center justify-center gap-2"
+                          className="px-3 py-2.5 bg-gradient-to-r from-purple-500 to-purple-600 text-white rounded-lg hover:from-purple-600 hover:to-purple-700 transition-all font-medium text-sm shadow-md hover:shadow-lg flex items-center justify-center gap-2"
                         >
                           <Eye className="w-4 h-4" />
                           View
@@ -388,10 +423,17 @@ export default function StaffPage() {
                             setSelectedStaffId(member.id)
                             setShowEditModal(true)
                           }}
-                          className="flex-1 px-4 py-2.5 bg-gradient-to-r from-indigo-500 to-indigo-600 text-white rounded-lg hover:from-indigo-600 hover:to-indigo-700 transition-all font-medium text-sm shadow-md hover:shadow-lg flex items-center justify-center gap-2"
+                          className="px-3 py-2.5 bg-gradient-to-r from-indigo-500 to-indigo-600 text-white rounded-lg hover:from-indigo-600 hover:to-indigo-700 transition-all font-medium text-sm shadow-md hover:shadow-lg flex items-center justify-center gap-2"
                         >
                           <Edit className="w-4 h-4" />
                           Edit
+                        </button>
+                        <button
+                          onClick={() => handleDeleteClick(member)}
+                          className="px-3 py-2.5 bg-gradient-to-r from-red-500 to-red-600 text-white rounded-lg hover:from-red-600 hover:to-red-700 transition-all font-medium text-sm shadow-md hover:shadow-lg flex items-center justify-center gap-2"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                          Delete
                         </button>
                       </div>
                     </div>
@@ -441,6 +483,18 @@ export default function StaffPage() {
           setSelectedStaffId(null)
         }}
         staffId={selectedStaffId}
+      />
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={showDeleteConfirm}
+        onClose={() => setShowDeleteConfirm(false)}
+        onConfirm={handleDeleteConfirm}
+        title="Delete Staff Member"
+        message={`Are you sure you want to delete ${staffToDelete?.name || 'this staff member'}? This action cannot be undone.`}
+        confirmText="Delete"
+        confirmButtonClass="bg-red-600 hover:bg-red-700"
+        isLoading={isDeleting}
       />
     </div>
   )

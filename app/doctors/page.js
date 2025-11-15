@@ -2,10 +2,10 @@
 
 import { Suspense, useState, useMemo, useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { Stethoscope, Search, Phone, UserPlus, Briefcase, DollarSign, Building2, Calendar, Edit, Clock, Eye, LayoutGrid, List } from 'lucide-react'
+import { Stethoscope, Search, Phone, UserPlus, Briefcase, DollarSign, Building2, Calendar, Edit, Clock, Eye, LayoutGrid, List, Trash2 } from 'lucide-react'
 import { AddDoctorModal, EditDoctorModal, ViewDoctorModal } from '@/features/doctors/components'
-import { useToast, Pagination, PersonAvatar } from '@/shared/components/ui'
-import { useDoctors, useInvalidateQueries } from '@/hooks/useData'
+import { useToast, Pagination, PersonAvatar, ConfirmDialog } from '@/shared/components/ui'
+import { useDoctors, useDeleteDoctor, useInvalidateQueries } from '@/hooks/useData'
 import { useDebounce } from '@/hooks/useDebounce'
 
 function DoctorsPageInner() {
@@ -28,6 +28,8 @@ function DoctorsPageInner() {
   const [showEditModal, setShowEditModal] = useState(false)
   const [showViewModal, setShowViewModal] = useState(false)
   const [selectedDoctorId, setSelectedDoctorId] = useState(null)
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const [doctorToDelete, setDoctorToDelete] = useState(null)
 
   // Check for action parameter to open add modal
   useEffect(() => {
@@ -44,6 +46,7 @@ function DoctorsPageInner() {
   // Fetch doctors with event-based data synchronization
   const { data: doctorsData, isLoading: loading } = useDoctors({ page: 1, limit: 200 })
   const { invalidateDoctors } = useInvalidateQueries()
+  const { mutate: deleteDoctor, isPending: isDeleting } = useDeleteDoctor()
 
   const doctors = doctorsData || []
 
@@ -56,9 +59,8 @@ function DoctorsPageInner() {
       const joined = new Date(d.date_of_joining)
       return joined.getMonth() === now.getMonth() && joined.getFullYear() === now.getFullYear()
     }).length
-    const available = doctors.filter(d => d.status === 'Active').length
 
-    return { total, specialists, newThisMonth, available }
+    return { total, specialists, newThisMonth }
   }, [doctors])
 
   // Memoize filtered doctors
@@ -104,6 +106,25 @@ function DoctorsPageInner() {
     toast.success('Doctor updated successfully')
   }
 
+  const handleDeleteClick = (doctor) => {
+    setDoctorToDelete(doctor)
+    setShowDeleteConfirm(true)
+  }
+
+  const handleDeleteConfirm = async () => {
+    if (!doctorToDelete) return
+
+    try {
+      await deleteDoctor(doctorToDelete.id)
+      toast.success('Doctor deleted successfully')
+      setShowDeleteConfirm(false)
+      setDoctorToDelete(null)
+      invalidateDoctors()
+    } catch (error) {
+      console.error('Error deleting doctor:', error)
+      toast.error('Failed to delete doctor')
+    }
+  }
 
   const getInitials = (name) => {
     if (!name) return 'DR'
@@ -138,7 +159,7 @@ function DoctorsPageInner() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
           <div className="flex items-center justify-between mb-4">
             <div className="bg-white/20 p-3 rounded-lg">
@@ -167,16 +188,6 @@ function DoctorsPageInner() {
           </div>
           <h3 className="text-white/80 text-sm font-medium mb-2">New This Month</h3>
           <p className="text-3xl font-bold">{loading ? '...' : stats.newThisMonth}</p>
-        </div>
-
-        <div className="bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
-          <div className="flex items-center justify-between mb-4">
-            <div className="bg-white/20 p-3 rounded-lg">
-              <Clock className="w-6 h-6" />
-            </div>
-          </div>
-          <h3 className="text-white/80 text-sm font-medium mb-2">Currently Available</h3>
-          <p className="text-3xl font-bold">{loading ? '...' : stats.available}</p>
         </div>
       </div>
 
@@ -271,41 +282,6 @@ function DoctorsPageInner() {
           /* Card View - Grid */
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {paginatedDoctors.map((doctor) => {
-            const getStatusColor = (status) => {
-              switch(status) {
-                case 'Active': return 'bg-green-500'
-                case 'On Leave': return 'bg-yellow-500'
-                case 'Inactive': return 'bg-gray-500'
-                default: return 'bg-gray-500'
-              }
-            }
-
-            const getStatusBadge = (status) => {
-              switch(status) {
-                case 'Active': return 'bg-green-100 text-green-700'
-                case 'On Leave': return 'bg-yellow-100 text-yellow-700'
-                case 'Inactive': return 'bg-gray-100 text-gray-700'
-                default: return 'bg-gray-100 text-gray-700'
-              }
-            }
-
-            const renderStars = (rating) => {
-              const stars = []
-              const ratingValue = parseFloat(rating) || 0
-              for (let i = 1; i <= 5; i++) {
-                stars.push(
-                  <svg
-                    key={i}
-                    className={`w-4 h-4 ${i <= ratingValue ? 'text-yellow-400 fill-yellow-400' : 'text-gray-300 fill-gray-300'}`}
-                    viewBox="0 0 20 20"
-                  >
-                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                  </svg>
-                )
-              }
-              return stars
-            }
-
             return (
               <div
                 key={doctor.id}
@@ -319,22 +295,13 @@ function DoctorsPageInner() {
                 <div className="relative bg-white rounded-2xl p-6">
                   {/* Doctor Photo/Avatar */}
                   <div className="flex items-start justify-between mb-4">
-                    <div className="relative">
-                      <PersonAvatar
-                        role="doctor"
-                        gender={doctor.gender}
-                        size="xl"
-                        imageUrl={doctor.image_url}
-                        className="shadow-lg border-4 border-white"
-                      />
-                      {/* Status Indicator */}
-                      <div className={`absolute -bottom-1 -right-1 w-6 h-6 ${getStatusColor(doctor.status)} border-4 border-white rounded-full shadow-md`}></div>
-                    </div>
-
-                    {/* Status Badge */}
-                    <span className={`px-3 py-1 ${getStatusBadge(doctor.status)} rounded-full text-xs font-semibold`}>
-                      {doctor.status || 'Active'}
-                    </span>
+                    <PersonAvatar
+                      role="doctor"
+                      gender={doctor.gender}
+                      size="xl"
+                      imageUrl={doctor.image_url}
+                      className="shadow-lg border-4 border-white"
+                    />
                   </div>
 
                   {/* Doctor Name */}
@@ -343,20 +310,10 @@ function DoctorsPageInner() {
                   </h3>
 
                   {/* Specialization with Icon */}
-                  <div className="flex items-center gap-2 mb-3">
+                  <div className="flex items-center gap-2 mb-4">
                     <Stethoscope className="w-4 h-4 text-blue-600" />
                     <span className="inline-block px-3 py-1 bg-gradient-to-r from-blue-50 to-purple-50 text-blue-700 rounded-full text-sm font-semibold border border-blue-200">
                       {doctor.specialization || 'General'}
-                    </span>
-                  </div>
-
-                  {/* Rating Stars */}
-                  <div className="flex items-center gap-2 mb-4">
-                    <div className="flex gap-0.5">
-                      {renderStars(doctor.rating)}
-                    </div>
-                    <span className="text-sm text-slate-600 font-medium">
-                      {parseFloat(doctor.rating || 0).toFixed(1)}
                     </span>
                   </div>
 
@@ -386,13 +343,13 @@ function DoctorsPageInner() {
                   </div>
 
                   {/* Actions */}
-                  <div className="flex gap-2 pt-4 border-t border-slate-200">
+                  <div className="grid grid-cols-3 gap-2 pt-4 border-t border-slate-200">
                     <button
                       onClick={() => {
                         setSelectedDoctorId(doctor.id)
                         setShowViewModal(true)
                       }}
-                      className="flex-1 px-4 py-2.5 bg-gradient-to-r from-purple-500 to-purple-600 text-white rounded-lg hover:from-purple-600 hover:to-purple-700 transition-all font-medium text-sm shadow-md hover:shadow-lg flex items-center justify-center gap-2"
+                      className="px-3 py-2.5 bg-gradient-to-r from-purple-500 to-purple-600 text-white rounded-lg hover:from-purple-600 hover:to-purple-700 transition-all font-medium text-sm shadow-md hover:shadow-lg flex items-center justify-center gap-2"
                     >
                       <Eye className="w-4 h-4" />
                       View
@@ -402,10 +359,17 @@ function DoctorsPageInner() {
                         setSelectedDoctorId(doctor.id)
                         setShowEditModal(true)
                       }}
-                      className="flex-1 px-4 py-2.5 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-lg hover:from-blue-600 hover:to-blue-700 transition-all font-medium text-sm shadow-md hover:shadow-lg flex items-center justify-center gap-2"
+                      className="px-3 py-2.5 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-lg hover:from-blue-600 hover:to-blue-700 transition-all font-medium text-sm shadow-md hover:shadow-lg flex items-center justify-center gap-2"
                     >
                       <Edit className="w-4 h-4" />
                       Edit
+                    </button>
+                    <button
+                      onClick={() => handleDeleteClick(doctor)}
+                      className="px-3 py-2.5 bg-gradient-to-r from-red-500 to-red-600 text-white rounded-lg hover:from-red-600 hover:to-red-700 transition-all font-medium text-sm shadow-md hover:shadow-lg flex items-center justify-center gap-2"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      Delete
                     </button>
                   </div>
                 </div>
@@ -425,9 +389,7 @@ function DoctorsPageInner() {
                     <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">SPECIALIZATION</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">DEPARTMENT</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">PHONE</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">STATUS</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">FEE</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">RATING</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">ACTIONS</th>
                   </tr>
                 </thead>
@@ -443,20 +405,8 @@ function DoctorsPageInner() {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">{doctor.department || 'N/A'}</td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">{doctor.phone || 'N/A'}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm">
-                        <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-                          doctor.status === 'Active' ? 'bg-green-100 text-green-700' :
-                          doctor.status === 'On Leave' ? 'bg-yellow-100 text-yellow-700' :
-                          'bg-gray-100 text-gray-700'
-                        }`}>
-                          {doctor.status || 'Active'}
-                        </span>
-                      </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
                         PKR {(doctor.consultation_fee || 0).toLocaleString()}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
-                        ⭐ {parseFloat(doctor.rating || 0).toFixed(1)}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm">
                         <div className="flex gap-2">
@@ -477,6 +427,12 @@ function DoctorsPageInner() {
                             className="text-blue-600 hover:text-blue-800 font-medium"
                           >
                             Edit
+                          </button>
+                          <button
+                            onClick={() => handleDeleteClick(doctor)}
+                            className="text-red-600 hover:text-red-800 font-medium"
+                          >
+                            Delete
                           </button>
                         </div>
                       </td>
@@ -531,6 +487,18 @@ function DoctorsPageInner() {
           setSelectedDoctorId(null)
         }}
         doctorId={selectedDoctorId}
+      />
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={showDeleteConfirm}
+        onClose={() => setShowDeleteConfirm(false)}
+        onConfirm={handleDeleteConfirm}
+        title="Delete Doctor"
+        message={`Are you sure you want to delete ${doctorToDelete?.name || 'this doctor'}? This action cannot be undone.`}
+        confirmText="Delete"
+        confirmButtonClass="bg-red-600 hover:bg-red-700"
+        isLoading={isDeleting}
       />
     </div>
   )

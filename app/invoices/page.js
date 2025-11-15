@@ -15,6 +15,7 @@ export default function InvoicesPage() {
   const toast = useToast()
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState('All')
+  const [dateFilter, setDateFilter] = useState('all') // 'today', 'week', 'month', '6months', 'year', 'all'
 
   // Debounce search
   const debouncedSearch = useDebounce(searchTerm, 300)
@@ -44,17 +45,61 @@ export default function InvoicesPage() {
 
   const invoices = invoicesData || []
 
-  // Calculate stats with memoization
+  // Helper function to filter invoices by date range
+  const filterByDateRange = (invoicesList) => {
+    const now = new Date()
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+
+    return invoicesList.filter(inv => {
+      const invoiceDate = new Date(inv.created_at || inv.issue_date)
+
+      switch (dateFilter) {
+        case 'today':
+          const invToday = new Date(invoiceDate.getFullYear(), invoiceDate.getMonth(), invoiceDate.getDate())
+          return invToday.getTime() === today.getTime()
+
+        case 'week':
+          const weekAgo = new Date(today)
+          weekAgo.setDate(weekAgo.getDate() - 7)
+          return invoiceDate >= weekAgo
+
+        case 'month':
+          const monthAgo = new Date(today)
+          monthAgo.setMonth(monthAgo.getMonth() - 1)
+          return invoiceDate >= monthAgo
+
+        case '6months':
+          const sixMonthsAgo = new Date(today)
+          sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6)
+          return invoiceDate >= sixMonthsAgo
+
+        case 'year':
+          const yearAgo = new Date(today)
+          yearAgo.setFullYear(yearAgo.getFullYear() - 1)
+          return invoiceDate >= yearAgo
+
+        case 'all':
+        default:
+          return true
+      }
+    })
+  }
+
+  // Calculate stats with memoization (filtered by date)
   const stats = useMemo(() => {
-    const totalRevenue = invoices.reduce((sum, inv) => sum + (parseFloat(inv.total) || 0), 0)
-    const pending = invoices.filter(inv => inv.status === 'pending' || inv.status === 'Pending').length
-    const paid = invoices.filter(inv => inv.status === 'paid' || inv.status === 'Paid').length
-    return { totalRevenue, pending, paid }
-  }, [invoices])
+    const dateFilteredInvoices = filterByDateRange(invoices)
+    const totalInvoices = dateFilteredInvoices.length
+    const pending = dateFilteredInvoices.filter(inv => inv.status === 'pending' || inv.status === 'Pending').length
+    const paid = dateFilteredInvoices.filter(inv => inv.status === 'paid' || inv.status === 'Paid').length
+    return { totalInvoices, pending, paid }
+  }, [invoices, dateFilter])
 
   // Memoize filtered invoices
   const filteredInvoices = useMemo(() => {
     let filtered = [...invoices]
+
+    // Apply date filter
+    filtered = filterByDateRange(filtered)
 
     // Apply status filter
     if (statusFilter !== 'All') {
@@ -70,7 +115,7 @@ export default function InvoicesPage() {
     }
 
     return filtered
-  }, [invoices, statusFilter, debouncedSearch])
+  }, [invoices, statusFilter, debouncedSearch, dateFilter])
 
   const handleDelete = (id) => {
     setInvoiceToDelete(id)
@@ -641,11 +686,11 @@ export default function InvoicesPage() {
         <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
           <div className="flex items-center justify-between mb-4">
             <div className="bg-white/20 p-3 rounded-lg">
-              <DollarSign className="w-6 h-6" />
+              <FileText className="w-6 h-6" />
             </div>
           </div>
-          <h3 className="text-white/80 text-sm font-medium mb-2">Total Revenue</h3>
-          <p className="text-3xl font-bold">Rs {isLoading ? '...' : stats.totalRevenue.toLocaleString()}</p>
+          <h3 className="text-white/80 text-sm font-medium mb-2">Total Invoices</h3>
+          <p className="text-3xl font-bold">{isLoading ? '...' : stats.totalInvoices}</p>
         </div>
 
         <div className="bg-gradient-to-br from-yellow-500 to-yellow-600 rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
@@ -673,7 +718,7 @@ export default function InvoicesPage() {
 
       {/* Search and Filters */}
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-        <div className="flex gap-4">
+        <div className="flex gap-4 mb-4">
           <div className="flex-1 relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 w-5 h-5" />
             <input
@@ -695,7 +740,33 @@ export default function InvoicesPage() {
             <option value="Paid">Paid</option>
             <option value="Overdue">Overdue</option>
           </select>
+        </div>
 
+        {/* Date Filter Buttons */}
+        <div className="flex items-center flex-wrap gap-3 pt-4 border-t border-slate-200">
+          <h3 className="text-sm font-semibold text-slate-700">Filter by Date:</h3>
+          <div className="flex flex-wrap gap-2">
+            {[
+              { value: 'today', label: 'Today' },
+              { value: 'week', label: 'Week' },
+              { value: 'month', label: 'Month' },
+              { value: '6months', label: '6 Months' },
+              { value: 'year', label: 'Year' },
+              { value: 'all', label: 'All Time' }
+            ].map(filter => (
+              <button
+                key={filter.value}
+                onClick={() => setDateFilter(filter.value)}
+                className={`px-4 py-2 rounded-lg font-medium text-sm transition-all ${
+                  dateFilter === filter.value
+                    ? 'bg-blue-600 text-white shadow-md'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                {filter.label}
+              </button>
+            ))}
+          </div>
           <button
             onClick={() => {
               setSearchTerm('')

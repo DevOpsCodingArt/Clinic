@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { Modal } from "@/shared/components/ui";
 import { db } from "@/lib/supabase";
-import { UserPlus, Save, Briefcase } from "lucide-react";
+import { UserPlus, Save, Briefcase, Plus, X, Clock } from "lucide-react";
 
 export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
   const [loading, setLoading] = useState(false);
@@ -18,11 +18,12 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
     address: "",
     qualification: "",
     salary: "",
-    working_days: "",
-    shift_time: "",
     date_of_joining: new Date().toISOString().split("T")[0],
-    status: "Active",
   });
+
+  const [workingHours, setWorkingHours] = useState([
+    { start_time: "09:00", end_time: "17:00" }
+  ]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -38,11 +39,9 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
           address: "",
           qualification: "",
           salary: "",
-          working_days: "",
-          shift_time: "",
           date_of_joining: new Date().toISOString().split("T")[0],
-          status: "Active",
         });
+        setWorkingHours([{ start_time: "09:00", end_time: "17:00" }]);
         setError("");
       }, 300);
     }
@@ -57,13 +56,26 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
     setError("");
   };
 
+  const addWorkingHour = () => {
+    setWorkingHours(prev => [
+      ...prev,
+      { start_time: "09:00", end_time: "17:00" }
+    ]);
+  };
+
+  const removeWorkingHour = (index) => {
+    setWorkingHours(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const updateWorkingHour = (index, field, value) => {
+    setWorkingHours(prev => prev.map((hour, i) =>
+      i === index ? { ...hour, [field]: value } : hour
+    ));
+  };
+
   const validateForm = () => {
     if (!formData.name?.trim()) {
       setError("Name is required");
-      return false;
-    }
-    if (!formData.email?.trim()) {
-      setError("Email is required");
       return false;
     }
     if (!formData.phone?.trim()) {
@@ -74,6 +86,24 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
       setError("Role is required");
       return false;
     }
+    if (!formData.salary?.trim()) {
+      setError("Salary is required");
+      return false;
+    }
+
+    // Validate working hours
+    if (workingHours.length === 0) {
+      setError('At least one working hour must be added');
+      return false;
+    }
+
+    for (const hour of workingHours) {
+      if (!hour.start_time || !hour.end_time) {
+        setError('All working hour fields must be filled');
+        return false;
+      }
+    }
+
     return true;
   };
 
@@ -91,11 +121,12 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
       // Prepare data for submission
       const staffData = { ...formData };
 
-      // Handle salary field - convert to number or null if empty
-      if (staffData.salary && staffData.salary.trim() !== "") {
-        staffData.salary = parseFloat(staffData.salary);
-      } else {
-        staffData.salary = null;
+      // Handle salary field - convert to number (required field)
+      staffData.salary = parseFloat(staffData.salary);
+
+      // Handle email - can be empty (optional)
+      if (!staffData.email || staffData.email.trim() === "") {
+        delete staffData.email;
       }
 
       // Handle optional fields - convert empty strings to null
@@ -106,7 +137,25 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
         staffData.gender = null;
       }
 
-      await db.staff.create(staffData);
+      // Remove empty string fields
+      Object.keys(staffData).forEach(key => {
+        if (staffData[key] === "") {
+          delete staffData[key];
+        }
+      });
+
+      const newStaff = await db.staff.create(staffData);
+
+      // Save working hours as comma-separated time ranges
+      if (newStaff && newStaff.id) {
+        const workingHoursStr = workingHours
+          .map(hour => `${hour.start_time}-${hour.end_time}`)
+          .join(', ');
+
+        await db.staff.update(newStaff.id, {
+          shift_time: workingHoursStr
+        });
+      }
 
       // Call success callback
       if (onSuccess) {
@@ -166,7 +215,7 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
             {/* Email */}
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-2">
-                Email <span className="text-red-500">*</span>
+                Email
               </label>
               <input
                 type="email"
@@ -174,7 +223,7 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
                 value={formData.email}
                 onChange={handleChange}
                 className="w-full px-4 py-2.5 border border-indigo-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all bg-white hover:border-indigo-400 shadow-sm"
-                placeholder="staff@example.com"
+                placeholder="staff@example.com (optional)"
                 disabled={loading}
               />
             </div>
@@ -301,7 +350,7 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
             {/* Salary */}
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-2">
-                Salary (PKR)
+                Salary (PKR) <span className="text-red-500">*</span>
               </label>
               <input
                 type="number"
@@ -317,7 +366,7 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
             </div>
 
             {/* Date of Joining */}
-            <div>
+            <div className="md:col-span-2">
               <label className="block text-sm font-semibold text-slate-700 mb-2">
                 Date of Joining
               </label>
@@ -326,61 +375,75 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
                 name="date_of_joining"
                 value={formData.date_of_joining}
                 onChange={handleChange}
-                className="w-full px-4 py-2.5 border border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-white hover:border-blue-400 shadow-sm"
-                disabled={loading}
-              />
-            </div>
-
-            {/* Status */}
-            <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-2">
-                Status
-              </label>
-              <select
-                name="status"
-                value={formData.status}
-                onChange={handleChange}
-                className="w-full px-4 py-2.5 border border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-white hover:border-blue-400"
-                disabled={loading}
-              >
-                <option value="Active">Active</option>
-                <option value="On Leave">On Leave</option>
-                <option value="Inactive">Inactive</option>
-              </select>
-            </div>
-
-            {/* Working Days */}
-            <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-2">
-                Working Days
-              </label>
-              <input
-                type="text"
-                name="working_days"
-                value={formData.working_days}
-                onChange={handleChange}
-                className="w-full px-4 py-2.5 border border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-white hover:border-blue-400 shadow-sm"
-                placeholder="e.g., Mon-Fri, Mon-Sat"
-                disabled={loading}
-              />
-            </div>
-
-            {/* Shift Time */}
-            <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-2">
-                Shift Time
-              </label>
-              <input
-                type="text"
-                name="shift_time"
-                value={formData.shift_time}
-                onChange={handleChange}
-                className="w-full px-4 py-2.5 border border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-white hover:border-blue-400 shadow-sm"
-                placeholder="e.g., 9 AM - 5 PM"
+                className="w-full md:w-1/2 px-4 py-2.5 border border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-white hover:border-blue-400 shadow-sm"
                 disabled={loading}
               />
             </div>
           </div>
+        </div>
+
+        {/* Working Hours Section */}
+        <div className="bg-gradient-to-br from-green-50 via-emerald-50 to-green-50 rounded-xl border border-green-300 shadow-sm p-6 hover:shadow-md transition-shadow">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-semibold text-slate-800 flex items-center gap-2">
+              <div className="p-2 bg-green-600 rounded-lg shadow-sm">
+                <Clock className="w-5 h-5 text-white" />
+              </div>
+              <span>Working Hours</span>
+            </h3>
+            <button
+              type="button"
+              onClick={addWorkingHour}
+              disabled={loading}
+              className="flex items-center gap-2 px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-all text-sm font-medium disabled:opacity-50"
+            >
+              <Plus className="w-4 h-4" />
+              Add Time
+            </button>
+          </div>
+
+          <div className="space-y-3">
+            {workingHours.map((hour, index) => (
+              <div key={index} className="flex items-center gap-3 bg-white rounded-lg p-4 border border-green-200">
+                <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">Start Time</label>
+                    <input
+                      type="time"
+                      value={hour.start_time}
+                      onChange={(e) => updateWorkingHour(index, 'start_time', e.target.value)}
+                      className="w-full px-3 py-2 border border-green-200 rounded-lg focus:ring-2 focus:ring-green-500 outline-none text-sm"
+                      disabled={loading}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">End Time</label>
+                    <input
+                      type="time"
+                      value={hour.end_time}
+                      onChange={(e) => updateWorkingHour(index, 'end_time', e.target.value)}
+                      className="w-full px-3 py-2 border border-green-200 rounded-lg focus:ring-2 focus:ring-green-500 outline-none text-sm"
+                      disabled={loading}
+                    />
+                  </div>
+                </div>
+                {workingHours.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => removeWorkingHour(index)}
+                    disabled={loading}
+                    className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <p className="text-xs text-slate-500 mt-3">
+            Add working hours for this staff member. You can add multiple time slots.
+          </p>
         </div>
 
         <div className="flex gap-3 pt-6 border-t border-slate-200">

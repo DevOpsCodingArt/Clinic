@@ -48,8 +48,8 @@ export default function EditServiceModal({
   const loadServiceData = async () => {
     try {
       setLoadingData(true);
-      const allServices = await db.services.getAll();
-      const service = allServices.find((s) => s.id === serviceId);
+      const result = await db.services.getAll();
+      const service = result.data.find((s) => s.id === serviceId);
       if (service) {
         setFormData({
           name: service.name || "",

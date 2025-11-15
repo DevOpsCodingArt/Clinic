@@ -608,7 +608,7 @@ export default function ViewAppointmentModal({
                         {appointment.appointment_date
                           ? format(
                               new Date(appointment.appointment_date),
-                              "MMM dd, yyyy HH:mm"
+                              "MMM dd, yyyy h:mm a"
                             )
                           : "N/A"}
                       </p>

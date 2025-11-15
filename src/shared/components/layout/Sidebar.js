@@ -33,15 +33,7 @@ const menuItems = [
       { label: "Patient Form Designer", href: "/patients/form-designer" },
     ],
   },
-  {
-    icon: Stethoscope,
-    label: "Doctors",
-    href: "/doctors",
-    submenu: [
-      { label: "All Doctors", href: "/doctors" },
-      { label: "Doctor Form Designer", href: "/doctors/form-designer" },
-    ],
-  },
+  { icon: Stethoscope, label: "Doctors", href: "/doctors" },
   { icon: Calendar, label: "Appointments", href: "/appointments" },
   { icon: UserCog, label: "Staff", href: "/staff" },
   { icon: Briefcase, label: "Services", href: "/services" },

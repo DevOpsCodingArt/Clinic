@@ -96,6 +96,7 @@ CREATE TABLE doctors (
     address TEXT,
     date_of_joining DATE,
     available_days TEXT[], -- ['Monday', 'Tuesday', etc.]
+    working_hours JSONB DEFAULT '[]'::jsonb, -- Array of working hour objects with day, start_time, and end_time
     image_url TEXT,
     about TEXT,
     rating DECIMAL(2,1) DEFAULT 0.0 CHECK (rating >= 0 AND rating <= 5),
@@ -107,6 +108,7 @@ CREATE TABLE doctors (
 CREATE INDEX idx_doctors_specialization ON doctors(specialization);
 CREATE INDEX idx_doctors_status ON doctors(status);
 CREATE INDEX idx_doctors_name ON doctors(name);
+CREATE INDEX idx_doctors_working_hours ON doctors USING GIN (working_hours);
 
 -- ============================================
 -- STAFF TABLE

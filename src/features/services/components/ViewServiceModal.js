@@ -20,8 +20,8 @@ export default function ViewServiceModal({ isOpen, onClose, serviceId }) {
   const loadServiceData = async () => {
     try {
       setLoading(true);
-      const allServices = await db.services.getAll();
-      const data = allServices.find((s) => s.id === serviceId);
+      const result = await db.services.getAll();
+      const data = result.data.find((s) => s.id === serviceId);
       setService(data);
     } catch (err) {
       console.error("Error loading service:", err);

@@ -583,7 +583,7 @@ function AppointmentsPageInner() {
                         {appointment.appointment_date
                           ? format(
                               new Date(appointment.appointment_date),
-                              "MMM dd, yyyy HH:mm"
+                              "MMM dd, yyyy h:mm a"
                             )
                           : "N/A"}
                       </td>

@@ -534,34 +534,6 @@ export default function AddAppointmentModal({ isOpen, onClose, onSuccess }) {
           )}
         </div>
 
-        {/* Status Section */}
-        <div className="bg-gradient-to-br from-teal-50 via-emerald-50 to-teal-50 border border-teal-200 rounded-xl p-5 space-y-4">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-2 bg-teal-600 rounded-lg shadow-sm">
-              <Calendar className="w-5 h-5 text-white" />
-            </div>
-            <h3 className="font-bold text-slate-800">Status</h3>
-          </div>
-
-          <div>
-            <label className="block text-sm font-semibold text-slate-700 mb-2">
-              Appointment Status
-            </label>
-            <select
-              name="status"
-              value={formData.status}
-              onChange={handleChange}
-              className="w-full px-4 py-2.5 border border-teal-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent outline-none transition-all hover:border-teal-400 bg-white"
-              disabled={loading}
-            >
-              <option value="Scheduled">Scheduled</option>
-              <option value="Completed">Completed</option>
-              <option value="Cancelled">Cancelled</option>
-              <option value="No Show">No Show</option>
-            </select>
-          </div>
-        </div>
-
         <div className="flex gap-3 pt-6 border-t border-slate-200">
           <button
             type="button"
