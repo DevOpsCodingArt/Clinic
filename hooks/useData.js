@@ -1,379 +1,461 @@
 'use client'
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState, useEffect, useCallback } from 'react'
 import { db } from '@/lib/supabase'
 
-// Custom hook for fetching patients with caching
+// Event system for cross-component data synchronization
+const dataEvents = new EventTarget()
+
+const emitDataChange = (entity) => {
+  dataEvents.dispatchEvent(new Event(entity))
+  // Also emit a global change event
+  dataEvents.dispatchEvent(new Event('data-change'))
+}
+
+// ==================== QUERY HOOKS ====================
+
+// Custom hook for fetching patients
 export function usePatients(filters = {}) {
-  return useQuery({
-    queryKey: ['patients', filters],
-    queryFn: () => db.patients.getAll(filters),
-    staleTime: 5 * 60 * 1000, // 5 minutes
-  })
+  const [data, setData] = useState({ data: [], count: 0, totalPages: 0 })
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState(null)
+
+  const fetchData = useCallback(async () => {
+    try {
+      setIsLoading(true)
+      const result = await db.patients.getAll(filters)
+      setData(result)
+      setError(null)
+    } catch (err) {
+      setError(err)
+    } finally {
+      setIsLoading(false)
+    }
+  }, [JSON.stringify(filters)])
+
+  useEffect(() => {
+    fetchData()
+  }, [fetchData])
+
+  // Listen for data changes
+  useEffect(() => {
+    const handleChange = () => fetchData()
+    dataEvents.addEventListener('patients', handleChange)
+    return () => dataEvents.removeEventListener('patients', handleChange)
+  }, [fetchData])
+
+  return { data: data.data, count: data.count, totalPages: data.totalPages, isLoading, error, refetch: fetchData }
 }
 
 // Custom hook for fetching patient stats
 export function usePatientStats() {
-  return useQuery({
-    queryKey: ['patient-stats'],
-    queryFn: () => db.patients.getStats(),
-    staleTime: 5 * 60 * 1000,
-  })
+  const [data, setData] = useState(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState(null)
+
+  const fetchData = useCallback(async () => {
+    try {
+      setIsLoading(true)
+      const result = await db.patients.getStats()
+      setData(result)
+      setError(null)
+    } catch (err) {
+      setError(err)
+    } finally {
+      setIsLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    fetchData()
+  }, [fetchData])
+
+  // Listen for patient changes
+  useEffect(() => {
+    const handleChange = () => fetchData()
+    dataEvents.addEventListener('patients', handleChange)
+    return () => dataEvents.removeEventListener('patients', handleChange)
+  }, [fetchData])
+
+  return { data, isLoading, error, refetch: fetchData }
 }
 
-// Custom hook for fetching doctors with caching
+// Custom hook for fetching doctors
 export function useDoctors(filters = {}) {
-  return useQuery({
-    queryKey: ['doctors', filters],
-    queryFn: () => db.doctors.getAll(filters),
-    staleTime: 10 * 60 * 1000, // 10 minutes (doctors change less frequently)
-  })
+  const [data, setData] = useState({ data: [], count: 0, totalPages: 0 })
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState(null)
+
+  const fetchData = useCallback(async () => {
+    try {
+      setIsLoading(true)
+      const result = await db.doctors.getAll(filters)
+      setData(result)
+      setError(null)
+    } catch (err) {
+      setError(err)
+    } finally {
+      setIsLoading(false)
+    }
+  }, [JSON.stringify(filters)])
+
+  useEffect(() => {
+    fetchData()
+  }, [fetchData])
+
+  // Listen for data changes
+  useEffect(() => {
+    const handleChange = () => fetchData()
+    dataEvents.addEventListener('doctors', handleChange)
+    return () => dataEvents.removeEventListener('doctors', handleChange)
+  }, [fetchData])
+
+  return { data: data.data, count: data.count, totalPages: data.totalPages, isLoading, error, refetch: fetchData }
 }
 
-// Custom hook for fetching services with caching
+// Custom hook for fetching services
 export function useServices(filters = {}) {
-  return useQuery({
-    queryKey: ['services', filters],
-    queryFn: () => db.services.getAll(filters),
-    staleTime: 15 * 60 * 1000, // 15 minutes (services rarely change)
-  })
+  const [data, setData] = useState({ data: [], count: 0, totalPages: 0 })
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState(null)
+
+  const fetchData = useCallback(async () => {
+    try {
+      setIsLoading(true)
+      const result = await db.services.getAll(filters)
+      setData(result)
+      setError(null)
+    } catch (err) {
+      setError(err)
+    } finally {
+      setIsLoading(false)
+    }
+  }, [JSON.stringify(filters)])
+
+  useEffect(() => {
+    fetchData()
+  }, [fetchData])
+
+  // Listen for data changes
+  useEffect(() => {
+    const handleChange = () => fetchData()
+    dataEvents.addEventListener('services', handleChange)
+    return () => dataEvents.removeEventListener('services', handleChange)
+  }, [fetchData])
+
+  return { data: data.data, count: data.count, totalPages: data.totalPages, isLoading, error, refetch: fetchData }
 }
 
-// Custom hook for fetching staff with caching
+// Custom hook for fetching staff
 export function useStaff(filters = {}) {
-  return useQuery({
-    queryKey: ['staff', filters],
-    queryFn: () => db.staff.getAll(filters),
-    staleTime: 10 * 60 * 1000,
-  })
+  const [data, setData] = useState({ data: [], count: 0, totalPages: 0 })
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState(null)
+
+  const fetchData = useCallback(async () => {
+    try {
+      setIsLoading(true)
+      const result = await db.staff.getAll(filters)
+      setData(result)
+      setError(null)
+    } catch (err) {
+      setError(err)
+    } finally {
+      setIsLoading(false)
+    }
+  }, [JSON.stringify(filters)])
+
+  useEffect(() => {
+    fetchData()
+  }, [fetchData])
+
+  // Listen for data changes
+  useEffect(() => {
+    const handleChange = () => fetchData()
+    dataEvents.addEventListener('staff', handleChange)
+    return () => dataEvents.removeEventListener('staff', handleChange)
+  }, [fetchData])
+
+  return { data: data.data, count: data.count, totalPages: data.totalPages, isLoading, error, refetch: fetchData }
 }
 
-// Custom hook for fetching appointments with caching
+// Custom hook for fetching appointments
 export function useAppointments(filters = {}) {
-  return useQuery({
-    queryKey: ['appointments', filters],
-    queryFn: () => db.appointments.getAll(filters),
-    staleTime: 2 * 60 * 1000, // 2 minutes (appointments change frequently)
-  })
+  const [data, setData] = useState({ data: [], count: 0, totalPages: 0 })
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState(null)
+
+  const fetchData = useCallback(async () => {
+    try {
+      setIsLoading(true)
+      const result = await db.appointments.getAll(filters)
+      setData(result)
+      setError(null)
+    } catch (err) {
+      setError(err)
+    } finally {
+      setIsLoading(false)
+    }
+  }, [JSON.stringify(filters)])
+
+  useEffect(() => {
+    fetchData()
+  }, [fetchData])
+
+  // Listen for data changes
+  useEffect(() => {
+    const handleChange = () => fetchData()
+    dataEvents.addEventListener('appointments', handleChange)
+    return () => dataEvents.removeEventListener('appointments', handleChange)
+  }, [fetchData])
+
+  return { data: data.data, count: data.count, totalPages: data.totalPages, isLoading, error, refetch: fetchData }
 }
 
 // Custom hook for fetching today's appointments
 export function useTodayAppointments() {
-  return useQuery({
-    queryKey: ['appointments', 'today'],
-    queryFn: () => db.appointments.getToday(),
-    staleTime: 1 * 60 * 1000, // 1 minute
-    refetchInterval: 2 * 60 * 1000, // Auto-refetch every 2 minutes
-  })
+  const [data, setData] = useState([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState(null)
+
+  const fetchData = useCallback(async () => {
+    try {
+      setIsLoading(true)
+      const result = await db.appointments.getToday()
+      setData(result)
+      setError(null)
+    } catch (err) {
+      setError(err)
+    } finally {
+      setIsLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    fetchData()
+    // Auto-refetch every 2 minutes
+    const interval = setInterval(fetchData, 2 * 60 * 1000)
+    return () => clearInterval(interval)
+  }, [fetchData])
+
+  // Listen for appointment changes
+  useEffect(() => {
+    const handleChange = () => fetchData()
+    dataEvents.addEventListener('appointments', handleChange)
+    return () => dataEvents.removeEventListener('appointments', handleChange)
+  }, [fetchData])
+
+  return { data, isLoading, error, refetch: fetchData }
 }
 
-// Custom hook for fetching invoices with caching
+// Custom hook for fetching invoices
 export function useInvoices(filters = {}) {
-  return useQuery({
-    queryKey: ['invoices', filters],
-    queryFn: () => db.invoices.getAll(filters),
-    staleTime: 3 * 60 * 1000, // 3 minutes
-  })
+  const [data, setData] = useState({ data: [], count: 0, totalPages: 0 })
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState(null)
+
+  const fetchData = useCallback(async () => {
+    try {
+      setIsLoading(true)
+      const result = await db.invoices.getAll(filters)
+      setData(result)
+      setError(null)
+    } catch (err) {
+      setError(err)
+    } finally {
+      setIsLoading(false)
+    }
+  }, [JSON.stringify(filters)])
+
+  useEffect(() => {
+    fetchData()
+  }, [fetchData])
+
+  // Listen for data changes
+  useEffect(() => {
+    const handleChange = () => fetchData()
+    dataEvents.addEventListener('invoices', handleChange)
+    return () => dataEvents.removeEventListener('invoices', handleChange)
+  }, [fetchData])
+
+  return { data: data.data, count: data.count, totalPages: data.totalPages, isLoading, error, refetch: fetchData }
 }
 
-// ==================== PATIENT MUTATIONS ====================
+// ==================== MUTATION HOOKS ====================
 
-// Custom hook for adding a patient
-export function useAddPatient() {
-  const queryClient = useQueryClient()
+// Generic mutation hook factory
+function createMutationHook(mutationFn, entityName) {
+  return function useMutation() {
+    const [isPending, setIsPending] = useState(false)
+    const [error, setError] = useState(null)
+    const [isSuccess, setIsSuccess] = useState(false)
 
-  return useMutation({
-    mutationFn: (patientData) => db.patients.create(patientData),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['patients'] })
-      queryClient.invalidateQueries({ queryKey: ['patient-stats'] })
-    },
-  })
+    const mutate = useCallback(async (variables) => {
+      setIsPending(true)
+      setError(null)
+      setIsSuccess(false)
+
+      try {
+        const result = await mutationFn(variables)
+        setIsSuccess(true)
+        // Emit data change event
+        emitDataChange(entityName)
+        return result
+      } catch (err) {
+        setError(err)
+        throw err
+      } finally {
+        setIsPending(false)
+      }
+    }, [])
+
+    const mutateAsync = mutate
+
+    return { mutate, mutateAsync, isPending, error, isSuccess }
+  }
 }
 
-// Custom hook for updating a patient
-export function useUpdatePatient() {
-  const queryClient = useQueryClient()
+// Patient mutations
+export const useAddPatient = () => createMutationHook(
+  (patientData) => db.patients.create(patientData),
+  'patients'
+)()
 
-  return useMutation({
-    mutationFn: ({ id, data }) => db.patients.update(id, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['patients'] })
-      queryClient.invalidateQueries({ queryKey: ['patient-stats'] })
-    },
-  })
-}
+export const useUpdatePatient = () => createMutationHook(
+  ({ id, data }) => db.patients.update(id, data),
+  'patients'
+)()
 
-// Custom hook for deleting a patient
-export function useDeletePatient() {
-  const queryClient = useQueryClient()
+export const useDeletePatient = () => createMutationHook(
+  (id) => db.patients.delete(id),
+  'patients'
+)()
 
-  return useMutation({
-    mutationFn: (id) => db.patients.delete(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['patients'] })
-      queryClient.invalidateQueries({ queryKey: ['patient-stats'] })
-    },
-  })
-}
+// Doctor mutations
+export const useAddDoctor = () => createMutationHook(
+  (doctorData) => db.doctors.create(doctorData),
+  'doctors'
+)()
 
-// ==================== DOCTOR MUTATIONS ====================
+export const useUpdateDoctor = () => createMutationHook(
+  ({ id, data }) => db.doctors.update(id, data),
+  'doctors'
+)()
 
-// Custom hook for adding a doctor
-export function useAddDoctor() {
-  const queryClient = useQueryClient()
+export const useDeleteDoctor = () => createMutationHook(
+  (id) => db.doctors.delete(id),
+  'doctors'
+)()
 
-  return useMutation({
-    mutationFn: (doctorData) => db.doctors.create(doctorData),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['doctors'] })
-    },
-  })
-}
+// Appointment mutations
+export const useAddAppointment = () => createMutationHook(
+  (appointmentData) => db.appointments.create(appointmentData),
+  'appointments'
+)()
 
-// Custom hook for updating a doctor
-export function useUpdateDoctor() {
-  const queryClient = useQueryClient()
+export const useUpdateAppointment = () => createMutationHook(
+  ({ id, data }) => db.appointments.update(id, data),
+  'appointments'
+)()
 
-  return useMutation({
-    mutationFn: ({ id, data }) => db.doctors.update(id, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['doctors'] })
-    },
-  })
-}
+export const useCancelAppointment = () => createMutationHook(
+  (id) => db.appointments.update(id, { status: 'Cancelled' }),
+  'appointments'
+)()
 
-// Custom hook for deleting a doctor
-export function useDeleteDoctor() {
-  const queryClient = useQueryClient()
+export const useDeleteAppointment = () => createMutationHook(
+  (id) => db.appointments.delete(id),
+  'appointments'
+)()
 
-  return useMutation({
-    mutationFn: (id) => db.doctors.delete(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['doctors'] })
-    },
-  })
-}
+// Invoice mutations
+export const useAddInvoice = () => createMutationHook(
+  (invoiceData) => db.invoices.create(invoiceData),
+  'invoices'
+)()
 
-// ==================== APPOINTMENT MUTATIONS ====================
+export const useUpdateInvoice = () => createMutationHook(
+  ({ id, data }) => db.invoices.update(id, data),
+  'invoices'
+)()
 
-// Custom hook for adding an appointment
-export function useAddAppointment() {
-  const queryClient = useQueryClient()
+export const useAddInvoiceCharges = () => createMutationHook(
+  ({ invoiceId, charges }) => db.invoices.addCharges?.(invoiceId, charges),
+  'invoices'
+)()
 
-  return useMutation({
-    mutationFn: (appointmentData) => db.appointments.create(appointmentData),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['appointments'] })
-    },
-  })
-}
+export const useMarkInvoicePaid = () => createMutationHook(
+  (id) => db.invoices.update(id, { status: 'Paid', paid_date: new Date().toISOString() }),
+  'invoices'
+)()
 
-// Custom hook for updating an appointment
-export function useUpdateAppointment() {
-  const queryClient = useQueryClient()
+export const useDeleteInvoice = () => createMutationHook(
+  (id) => db.invoices.delete(id),
+  'invoices'
+)()
 
-  return useMutation({
-    mutationFn: ({ id, data }) => db.appointments.update(id, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['appointments'] })
-    },
-  })
-}
+// Service mutations
+export const useAddService = () => createMutationHook(
+  (serviceData) => db.services.create(serviceData),
+  'services'
+)()
 
-// Custom hook for cancelling an appointment
-export function useCancelAppointment() {
-  const queryClient = useQueryClient()
+export const useUpdateService = () => createMutationHook(
+  ({ id, data }) => db.services.update(id, data),
+  'services'
+)()
 
-  return useMutation({
-    mutationFn: (id) => db.appointments.update(id, { status: 'Cancelled' }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['appointments'] })
-    },
-  })
-}
+export const useDeleteService = () => createMutationHook(
+  (id) => db.services.delete(id),
+  'services'
+)()
 
-// Custom hook for deleting an appointment
-export function useDeleteAppointment() {
-  const queryClient = useQueryClient()
+// Staff mutations
+export const useAddStaff = () => createMutationHook(
+  (staffData) => db.staff.create(staffData),
+  'staff'
+)()
 
-  return useMutation({
-    mutationFn: (id) => db.appointments.delete(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['appointments'] })
-    },
-  })
-}
+export const useUpdateStaff = () => createMutationHook(
+  ({ id, data }) => db.staff.update(id, data),
+  'staff'
+)()
 
-// ==================== INVOICE MUTATIONS ====================
+export const useDeleteStaff = () => createMutationHook(
+  (id) => db.staff.delete(id),
+  'staff'
+)()
 
-// Custom hook for adding an invoice
-export function useAddInvoice() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: (invoiceData) => db.invoices.create(invoiceData),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['invoices'] })
-    },
-  })
-}
-
-// Custom hook for updating an invoice
-export function useUpdateInvoice() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: ({ id, data }) => db.invoices.update(id, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['invoices'] })
-    },
-  })
-}
-
-// Custom hook for adding charges to an invoice
-export function useAddInvoiceCharges() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: ({ invoiceId, charges }) => db.invoices.addCharges(invoiceId, charges),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['invoices'] })
-    },
-  })
-}
-
-// Custom hook for marking an invoice as paid
-export function useMarkInvoicePaid() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: (id) => db.invoices.update(id, { status: 'Paid', paid_date: new Date().toISOString() }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['invoices'] })
-    },
-  })
-}
-
-// Custom hook for deleting an invoice
-export function useDeleteInvoice() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: (id) => db.invoices.delete(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['invoices'] })
-    },
-  })
-}
-
-// ==================== SERVICE MUTATIONS ====================
-
-// Custom hook for adding a service
-export function useAddService() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: (serviceData) => db.services.create(serviceData),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['services'] })
-    },
-  })
-}
-
-// Custom hook for updating a service
-export function useUpdateService() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: ({ id, data }) => db.services.update(id, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['services'] })
-    },
-  })
-}
-
-// Custom hook for deleting a service
-export function useDeleteService() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: (id) => db.services.delete(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['services'] })
-    },
-  })
-}
-
-// ==================== STAFF MUTATIONS ====================
-
-// Custom hook for adding a staff member
-export function useAddStaff() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: (staffData) => db.staff.create(staffData),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['staff'] })
-    },
-  })
-}
-
-// Custom hook for updating a staff member
-export function useUpdateStaff() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: ({ id, data }) => db.staff.update(id, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['staff'] })
-    },
-  })
-}
-
-// Custom hook for deleting a staff member
-export function useDeleteStaff() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: (id) => db.staff.delete(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['staff'] })
-    },
-  })
-}
-
-// ==================== PATIENT SERVICES MUTATIONS ====================
-
-// Custom hook for adding patient services
-export function useAddPatientServices() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: ({ patientId, serviceIds }) => db.patientServices?.create({ patientId, serviceIds }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['patients'] })
-      queryClient.invalidateQueries({ queryKey: ['services'] })
-    },
-  })
-}
+// Patient services mutations
+export const useAddPatientServices = () => createMutationHook(
+  ({ patientId, serviceIds }) => db.patientServices?.create({ patientId, serviceIds }),
+  'patients'
+)()
 
 // ==================== UTILITY HOOKS ====================
 
-// Hook to invalidate queries after mutations
-export function useInvalidateQueries() {
-  const queryClient = useQueryClient()
-
+// Manual refetch trigger
+export function useRefetch() {
   return {
-    invalidatePatients: () => {
-      queryClient.invalidateQueries({ queryKey: ['patients'] })
-      queryClient.invalidateQueries({ queryKey: ['patient-stats'] })
-    },
-    invalidateDoctors: () => queryClient.invalidateQueries({ queryKey: ['doctors'] }),
-    invalidateAppointments: () => queryClient.invalidateQueries({ queryKey: ['appointments'] }),
-    invalidateInvoices: () => queryClient.invalidateQueries({ queryKey: ['invoices'] }),
-    invalidateServices: () => queryClient.invalidateQueries({ queryKey: ['services'] }),
-    invalidateStaff: () => queryClient.invalidateQueries({ queryKey: ['staff'] }),
-    invalidateAll: () => queryClient.invalidateQueries(),
+    refetchPatients: () => emitDataChange('patients'),
+    refetchDoctors: () => emitDataChange('doctors'),
+    refetchAppointments: () => emitDataChange('appointments'),
+    refetchInvoices: () => emitDataChange('invoices'),
+    refetchServices: () => emitDataChange('services'),
+    refetchStaff: () => emitDataChange('staff'),
+    refetchAll: () => emitDataChange('data-change'),
+  }
+}
+
+// Alias for backward compatibility
+export function useInvalidateQueries() {
+  return {
+    invalidatePatients: () => emitDataChange('patients'),
+    invalidateDoctors: () => emitDataChange('doctors'),
+    invalidateAppointments: () => emitDataChange('appointments'),
+    invalidateInvoices: () => emitDataChange('invoices'),
+    invalidateServices: () => emitDataChange('services'),
+    invalidateStaff: () => emitDataChange('staff'),
+    invalidateAll: () => emitDataChange('data-change'),
   }
 }

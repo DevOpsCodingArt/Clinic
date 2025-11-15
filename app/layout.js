@@ -1,7 +1,6 @@
 import "./globals.css"
 import { AuthProvider } from '@/lib/AuthContext'
 import { ToastProvider } from '@/shared/components/ui'
-import QueryProvider from '@/lib/QueryProvider'
 import { ErrorBoundary } from '@/shared/components/ErrorBoundary'
 
 export const metadata = {
@@ -14,13 +13,11 @@ export default function RootLayout({ children }) {
     <html lang="en" data-scroll-behavior="smooth">
       <body className="antialiased">
         <ErrorBoundary>
-          <QueryProvider>
-            <AuthProvider>
-              <ToastProvider>
-                {children}
-              </ToastProvider>
-            </AuthProvider>
-          </QueryProvider>
+          <AuthProvider>
+            <ToastProvider>
+              {children}
+            </ToastProvider>
+          </AuthProvider>
         </ErrorBoundary>
       </body>
     </html>
