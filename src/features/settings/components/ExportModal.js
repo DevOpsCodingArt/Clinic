@@ -2,9 +2,6 @@
 
 import { useState } from 'react';
 import { X, Download, FileJson, FileSpreadsheet, FileText, Check } from 'lucide-react';
-import * as XLSX from 'xlsx';
-import jsPDF from 'jspdf';
-import 'jspdf-autotable';
 
 export default function ExportModal({ isOpen, onClose, onExport, loading }) {
   const [exportSelection, setExportSelection] = useState({

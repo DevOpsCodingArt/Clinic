@@ -8,3 +8,4 @@ export { default as ConfirmDialog } from './ConfirmDialog';
 export { default as Pagination } from './Pagination';
 export { default as DateRangePicker } from './DateRangePicker';
 export { default as CalendarView } from './CalendarView';
+export { default as PersonAvatar } from './PersonAvatar';

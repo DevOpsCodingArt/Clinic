@@ -19,9 +19,7 @@ import {
 import { useToast, ConfirmDialog } from "@/shared/components/ui";
 import { useAuth } from "@/lib/AuthContext";
 import { ExportModal, ImportModal } from "@/features/settings/components";
-import * as XLSX from 'xlsx';
-import jsPDF from 'jspdf';
-import 'jspdf-autotable';
+import * as XLSX from "xlsx";
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -220,13 +218,13 @@ export default function SettingsPage() {
       console.log("Verifying password for user:", user.email);
 
       // Call the API endpoint to verify password (bcrypt comparison must happen server-side)
-      const response = await fetch('/api/auth/verify-password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const response = await fetch("/api/auth/verify-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           email: user.email,
-          password
-        })
+          password,
+        }),
       });
 
       const result = await response.json();
@@ -276,17 +274,36 @@ export default function SettingsPage() {
 
   const handleCreateBackup = async () => {
     setLoading(true);
+
     try {
-      // Fetch all data from database
-      const [patients, doctors, staff, appointments, services, invoices] =
-        await Promise.all([
-          db.patients.getAll({}),
-          db.doctors.getAll({}),
-          db.staff.getAll({}),
-          db.appointments.getAll({}),
-          db.services.getAll({}),
-          db.invoices.getAll({}),
-        ]);
+      toast.info("Creating backup...");
+
+      // Fetch all data from database WITHOUT pagination limits
+      const results = await Promise.all([
+        db.patients.getAll({ limit: 10000, page: 1 }),
+        db.doctors.getAll({ limit: 10000, page: 1 }),
+        db.staff.getAll({ limit: 10000, page: 1 }),
+        db.appointments.getAll({ limit: 10000, page: 1 }),
+        db.services.getAll({ limit: 10000, page: 1 }),
+        db.invoices.getAll({ limit: 10000, page: 1 }),
+      ]);
+
+      // Extract data from database response objects
+      const patients = results[0]?.data || [];
+      const doctors = results[1]?.data || [];
+      const staff = results[2]?.data || [];
+      const appointments = results[3]?.data || [];
+      const services = results[4]?.data || [];
+      const invoices = results[5]?.data || [];
+
+      const totalRecords = patients.length + doctors.length + staff.length +
+                          appointments.length + services.length + invoices.length;
+
+      if (totalRecords === 0) {
+        toast.warning("No data available to backup.");
+        setLoading(false);
+        return;
+      }
 
       const backupData = {
         created_at: new Date().toISOString(),
@@ -313,14 +330,12 @@ export default function SettingsPage() {
           total_appointments: appointments.length,
           total_services: services.length,
           total_invoices: invoices.length,
+          total_records: totalRecords,
         },
       };
 
       // Save backup to localStorage
-      localStorage.setItem(
-        "clinical_latest_backup",
-        JSON.stringify(backupData)
-      );
+      localStorage.setItem("clinical_latest_backup", JSON.stringify(backupData));
 
       // Download as JSON file
       const blob = new Blob([JSON.stringify(backupData, null, 2)], {
@@ -337,10 +352,10 @@ export default function SettingsPage() {
       setBackupSettings((prev) => ({ ...prev, last_backup: now }));
       await db.settings.upsert("backup", "last_backup", now, "string");
 
-      toast.success("Backup created and downloaded successfully!");
+      toast.success(`Backup created successfully! ${totalRecords} records backed up.`);
     } catch (error) {
       console.error("Backup error:", error);
-      toast.error("Failed to create backup. Please try again.");
+      toast.error(`Backup failed: ${error.message || "Unknown error occurred"}`);
     } finally {
       setLoading(false);
     }
@@ -353,155 +368,263 @@ export default function SettingsPage() {
     input.onchange = async (e) => {
       const file = e.target.files[0];
       if (file) {
-        setLoading(true);
         try {
           const text = await file.text();
           const backupData = JSON.parse(text);
 
           // Validate backup data structure
           if (!backupData.data || !backupData.version) {
-            throw new Error("Invalid backup file format");
+            toast.error("Invalid backup file format");
+            return;
           }
 
-          // Import data to database
-          const { data, settings } = backupData;
-
-          // Import patients
-          if (data.patients?.length > 0) {
-            for (const patient of data.patients) {
-              await db.patients.create(patient);
-            }
-          }
-
-          // Import doctors
-          if (data.doctors?.length > 0) {
-            for (const doctor of data.doctors) {
-              await db.doctors.create(doctor);
-            }
-          }
-
-          // Import staff
-          if (data.staff?.length > 0) {
-            for (const staffMember of data.staff) {
-              await db.staff.create(staffMember);
-            }
-          }
-
-          // Import services
-          if (data.services?.length > 0) {
-            for (const service of data.services) {
-              await db.services.create(service);
-            }
-          }
-
-          // Import appointments
-          if (data.appointments?.length > 0) {
-            for (const appointment of data.appointments) {
-              await db.appointments.create(appointment);
-            }
-          }
-
-          // Import invoices
-          if (data.invoices?.length > 0) {
-            for (const invoice of data.invoices) {
-              await db.invoices.create(invoice);
-            }
-          }
-
-          // Import settings if available
-          if (settings) {
-            if (settings.clinicSettings) {
-              for (const [key, value] of Object.entries(
-                settings.clinicSettings
-              )) {
-                await db.settings.upsert("clinic", key, value, typeof value);
-              }
-            }
-          }
-
-          toast.success(
-            `Data imported successfully! Imported ${
-              data.patients?.length || 0
-            } patients, ${data.doctors?.length || 0} doctors, ${
-              data.appointments?.length || 0
-            } appointments.`
-          );
-
-          // Reload page to reflect changes
-          setTimeout(() => router.refresh(), 2000);
+          // Show preview modal
+          setImportPreviewData(backupData);
+          setImportFile(file);
+          setShowImportModal(true);
         } catch (error) {
           console.error("Import error:", error);
           toast.error(
-            "Failed to import data. Invalid file format or database error."
+            "Failed to read file. Please select a valid JSON backup file."
           );
-        } finally {
-          setLoading(false);
         }
       }
     };
     input.click();
   };
 
-  const handleExportData = async () => {
+  const confirmImport = async () => {
+    if (!importPreviewData) return;
+
     setLoading(true);
+
     try {
-      // Fetch all data from database
-      const [patients, doctors, staff, appointments, services, invoices] =
-        await Promise.all([
-          db.patients.getAll({}),
-          db.doctors.getAll({}),
-          db.staff.getAll({}),
-          db.appointments.getAll({}),
-          db.services.getAll({}),
-          db.invoices.getAll({}),
-        ]);
+      toast.info("Starting data import...");
 
-      const exportData = {
-        exported_at: new Date().toISOString(),
-        version: "1.0",
-        clinic_name: clinicSettings.name || "Clinical Management System",
-        settings: {
-          clinicSettings,
-          businessHours,
-          billingSettings,
-          backupSettings,
-        },
-        data: {
-          patients,
-          doctors,
-          staff,
-          appointments,
-          services,
-          invoices,
-        },
-        statistics: {
-          total_patients: patients.length,
-          total_doctors: doctors.length,
-          total_staff: staff.length,
-          total_appointments: appointments.length,
-          total_services: services.length,
-          total_invoices: invoices.length,
-        },
-      };
+      const { data, settings } = importPreviewData;
+      let totalImported = 0;
+      const importedCounts = {};
 
-      const blob = new Blob([JSON.stringify(exportData, null, 2)], {
-        type: "application/json",
-      });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `clinical-backup-${
-        new Date().toISOString().split("T")[0]
-      }-${Date.now()}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
+      // Import patients
+      if (data.patients?.length > 0) {
+        toast.info(`Importing ${data.patients.length} patients...`);
+        for (const patient of data.patients) {
+          await db.patients.create(patient);
+          totalImported++;
+        }
+        importedCounts.patients = data.patients.length;
+      }
 
-      toast.success(
-        `Data exported successfully! ${exportData.statistics.total_patients} patients, ${exportData.statistics.total_appointments} appointments included.`
+      // Import doctors
+      if (data.doctors?.length > 0) {
+        toast.info(`Importing ${data.doctors.length} doctors...`);
+        for (const doctor of data.doctors) {
+          await db.doctors.create(doctor);
+          totalImported++;
+        }
+        importedCounts.doctors = data.doctors.length;
+      }
+
+      // Import staff
+      if (data.staff?.length > 0) {
+        toast.info(`Importing ${data.staff.length} staff members...`);
+        for (const staffMember of data.staff) {
+          await db.staff.create(staffMember);
+          totalImported++;
+        }
+        importedCounts.staff = data.staff.length;
+      }
+
+      // Import services
+      if (data.services?.length > 0) {
+        toast.info(`Importing ${data.services.length} services...`);
+        for (const service of data.services) {
+          await db.services.create(service);
+          totalImported++;
+        }
+        importedCounts.services = data.services.length;
+      }
+
+      // Import appointments
+      if (data.appointments?.length > 0) {
+        toast.info(`Importing ${data.appointments.length} appointments...`);
+        for (const appointment of data.appointments) {
+          await db.appointments.create(appointment);
+          totalImported++;
+        }
+        importedCounts.appointments = data.appointments.length;
+      }
+
+      // Import invoices
+      if (data.invoices?.length > 0) {
+        toast.info(`Importing ${data.invoices.length} invoices...`);
+        for (const invoice of data.invoices) {
+          await db.invoices.create(invoice);
+          totalImported++;
+        }
+        importedCounts.invoices = data.invoices.length;
+      }
+
+      // Import settings if available
+      if (settings?.clinicSettings) {
+        for (const [key, value] of Object.entries(settings.clinicSettings)) {
+          await db.settings.upsert("clinic", key, value, typeof value);
+        }
+      }
+
+      setShowImportModal(false);
+      setImportPreviewData(null);
+      setImportFile(null);
+
+      const importSummary = Object.entries(importedCounts)
+        .map(([type, count]) => `${count} ${type}`)
+        .join(", ");
+
+      toast.success(`Import completed! Successfully imported ${totalImported} records: ${importSummary}`);
+
+      // Reload page to reflect changes
+      setTimeout(() => router.refresh(), 2000);
+    } catch (error) {
+      console.error("Import error:", error);
+      toast.error(`Import failed: ${error.message || "Database error occurred"}`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleExportWithSelection = async (selection, format) => {
+    setLoading(true);
+
+    try {
+      // Show starting toast
+      toast.info("Preparing export...");
+
+      // Validate selection
+      const hasSelection = Object.values(selection).some(v => v === true);
+      if (!hasSelection) {
+        toast.warning("Please select at least one data type to export.");
+        setLoading(false);
+        return;
+      }
+
+      // Fetch only selected data types WITHOUT pagination limits
+      const dataPromises = [];
+
+      if (selection.patients) {
+        dataPromises.push({
+          key: 'patients',
+          promise: db.patients.getAll({ limit: 10000, page: 1 })
+        });
+      }
+      if (selection.doctors) {
+        dataPromises.push({
+          key: 'doctors',
+          promise: db.doctors.getAll({ limit: 10000, page: 1 })
+        });
+      }
+      if (selection.staff) {
+        dataPromises.push({
+          key: 'staff',
+          promise: db.staff.getAll({ limit: 10000, page: 1 })
+        });
+      }
+      if (selection.appointments) {
+        dataPromises.push({
+          key: 'appointments',
+          promise: db.appointments.getAll({ limit: 10000, page: 1 })
+        });
+      }
+      if (selection.services) {
+        dataPromises.push({
+          key: 'services',
+          promise: db.services.getAll({ limit: 10000, page: 1 })
+        });
+      }
+      if (selection.invoices) {
+        dataPromises.push({
+          key: 'invoices',
+          promise: db.invoices.getAll({ limit: 10000, page: 1 })
+        });
+      }
+
+      // Fetch all selected data
+      const results = await Promise.all(
+        dataPromises.map(async ({ key, promise }) => {
+          try {
+            const result = await promise;
+            return { key, data: result?.data || [] };
+          } catch (error) {
+            console.error(`Error fetching ${key}:`, error);
+            toast.error(`Failed to fetch ${key} data`);
+            return { key, data: [] };
+          }
+        })
       );
+
+      // Build data object
+      const data = {};
+      let totalRecords = 0;
+
+      results.forEach(({ key, data: records }) => {
+        data[key] = records;
+        totalRecords += records.length;
+      });
+
+      // Check if we have any data
+      if (totalRecords === 0) {
+        toast.warning("No data available to export. Please add some data first.");
+        setShowExportModal(false);
+        setLoading(false);
+        return;
+      }
+
+      // Generate filename
+      const timestamp = new Date().toISOString().split("T")[0];
+      const timeMs = Date.now();
+      const filename = `clinical-export-${timestamp}-${timeMs}`;
+
+      // Show export progress
+      const exportSummary = results
+        .filter(({ data: records }) => records.length > 0)
+        .map(({ key, data: records }) => `${key}: ${records.length}`)
+        .join(", ");
+
+      toast.info(`Exporting ${totalRecords} records...`);
+
+      // Export based on format
+      if (format === "json") {
+        const { exportToJSON } = await import("@/features/settings/utils/exportUtils");
+        const exportData = {
+          exported_at: new Date().toISOString(),
+          version: "1.0",
+          clinic_name: clinicSettings.clinic_name || "Clinical Management System",
+          total_records: totalRecords,
+          data,
+        };
+        exportToJSON(exportData, `${filename}.json`);
+        toast.success(`Successfully exported ${totalRecords} records as JSON!`);
+
+      } else if (format === "excel") {
+        const { exportToExcel } = await import("@/features/settings/utils/exportUtils");
+        await exportToExcel(data, `${filename}.xlsx`);
+        toast.success(`Successfully exported ${totalRecords} records as Excel!`);
+
+      } else if (format === "pdf") {
+        const { exportToPDF } = await import("@/features/settings/utils/exportUtils");
+        await exportToPDF(
+          data,
+          clinicSettings.clinic_name || "Clinical Management System",
+          `${filename}.pdf`
+        );
+        toast.success(`Successfully exported ${totalRecords} records as PDF!`);
+      }
+
+      // Close modal
+      setShowExportModal(false);
+
     } catch (error) {
       console.error("Export error:", error);
-      toast.error("Failed to export data.");
+      toast.error(`Export failed: ${error.message || "Unknown error occurred"}`);
     } finally {
       setLoading(false);
     }
@@ -509,11 +632,20 @@ export default function SettingsPage() {
 
   const handleClearData = async () => {
     setLoading(true);
-    try {
-      // WARNING: This clears all data from the database
-      // In production, you might want to keep certain data or create an automatic backup first
 
-      // Create automatic backup before clearing
+    try {
+      toast.info("Creating automatic backup before clearing data...");
+
+      // Create automatic backup before clearing - fetch ALL records
+      const results = await Promise.all([
+        db.patients.getAll({ limit: 10000, page: 1 }),
+        db.doctors.getAll({ limit: 10000, page: 1 }),
+        db.staff.getAll({ limit: 10000, page: 1 }),
+        db.appointments.getAll({ limit: 10000, page: 1 }),
+        db.services.getAll({ limit: 10000, page: 1 }),
+        db.invoices.getAll({ limit: 10000, page: 1 }),
+      ]);
+
       const backupData = {
         created_at: new Date().toISOString(),
         version: "1.0",
@@ -525,18 +657,18 @@ export default function SettingsPage() {
           backupSettings,
         },
         data: {
-          patients: await db.patients.getAll({}),
-          doctors: await db.doctors.getAll({}),
-          staff: await db.staff.getAll({}),
-          appointments: await db.appointments.getAll({}),
-          services: await db.services.getAll({}),
-          invoices: await db.invoices.getAll({}),
+          patients: results[0]?.data || [],
+          doctors: results[1]?.data || [],
+          staff: results[2]?.data || [],
+          appointments: results[3]?.data || [],
+          services: results[4]?.data || [],
+          invoices: results[5]?.data || [],
         },
       };
-      localStorage.setItem(
-        "clinical_backup_before_clear",
-        JSON.stringify(backupData)
-      );
+
+      localStorage.setItem("clinical_backup_before_clear", JSON.stringify(backupData));
+
+      toast.info("Clearing all data...");
 
       // Clear all data tables
       await Promise.all([
@@ -548,17 +680,13 @@ export default function SettingsPage() {
         db.services.deleteAll?.() || Promise.resolve(),
       ]);
 
-      toast.success(
-        "All data cleared successfully! An automatic backup was saved to browser storage."
-      );
+      toast.success("All data cleared successfully! Automatic backup saved to browser storage.");
 
       // Reload page to reflect changes
       setTimeout(() => router.refresh(), 2000);
     } catch (error) {
       console.error("Clear data error:", error);
-      toast.warning(
-        "Some data could not be cleared. This feature requires additional database permissions."
-      );
+      toast.error(`Failed to clear data: ${error.message || "Unknown error occurred"}`);
     } finally {
       setLoading(false);
     }
@@ -585,7 +713,7 @@ export default function SettingsPage() {
     },
     {
       id: "backup",
-      label: "Backup & Security",
+      label: "Backup",
       icon: Database,
       color: "from-indigo-500 to-indigo-600",
     },
@@ -601,6 +729,27 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-6 animate-fade-in">
+      {/* Export Modal */}
+      <ExportModal
+        isOpen={showExportModal}
+        onClose={() => setShowExportModal(false)}
+        onExport={handleExportWithSelection}
+        loading={loading}
+      />
+
+      {/* Import Modal */}
+      <ImportModal
+        isOpen={showImportModal}
+        onClose={() => {
+          setShowImportModal(false);
+          setImportPreviewData(null);
+          setImportFile(null);
+        }}
+        previewData={importPreviewData}
+        onConfirm={confirmImport}
+        loading={loading}
+      />
+
       {/* Password Dialog */}
       <ConfirmDialog
         isOpen={showPasswordDialog}
@@ -618,7 +767,8 @@ export default function SettingsPage() {
             </p>
             {user && (
               <p className="text-sm text-slate-500">
-                Logged in as: <span className="font-semibold">{user.email}</span>
+                Logged in as:{" "}
+                <span className="font-semibold">{user.email}</span>
               </p>
             )}
             <input
@@ -1068,76 +1218,6 @@ export default function SettingsPage() {
               </h2>
 
               <div className="space-y-6">
-                {/* Backup Section */}
-                <div className="p-6 bg-indigo-50 rounded-lg border border-indigo-200">
-                  <h3 className="text-lg font-bold text-slate-900 mb-4">
-                    Backup Information
-                  </h3>
-                  <div className="flex items-center justify-between mb-4">
-                    <div>
-                      <label className="text-sm font-medium text-slate-700">
-                        Last Backup
-                      </label>
-                      <p className="text-lg font-semibold text-indigo-600 mt-1">
-                        {backupSettings.last_backup}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between p-4 bg-white rounded-lg mb-4">
-                    <div>
-                      <label className="text-sm font-medium text-slate-700">
-                        Auto Backup
-                      </label>
-                      <p className="text-xs text-slate-500 mt-1">
-                        Automatically backup data based on schedule
-                      </p>
-                    </div>
-                    <button
-                      onClick={() =>
-                        setBackupSettings({
-                          ...backupSettings,
-                          auto_backup: !backupSettings.auto_backup,
-                        })
-                      }
-                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                        backupSettings.auto_backup
-                          ? "bg-green-500"
-                          : "bg-slate-300"
-                      }`}
-                    >
-                      <span
-                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                          backupSettings.auto_backup
-                            ? "translate-x-6"
-                            : "translate-x-1"
-                        }`}
-                      />
-                    </button>
-                  </div>
-
-                  <div className="mb-4">
-                    <label className="block text-sm font-medium text-slate-700 mb-2">
-                      Backup Frequency
-                    </label>
-                    <select
-                      value={backupSettings.backup_frequency || "Daily"}
-                      onChange={(e) =>
-                        setBackupSettings({
-                          ...backupSettings,
-                          backup_frequency: e.target.value,
-                        })
-                      }
-                      disabled={!backupSettings.auto_backup}
-                      className="w-full md:w-1/2 px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none disabled:bg-slate-100 disabled:text-slate-500"
-                    >
-                      <option value="Daily">Daily</option>
-                      <option value="Weekly">Weekly</option>
-                      <option value="Monthly">Monthly</option>
-                    </select>
-                  </div>
-                </div>
-
                 {/* Password Protected Actions */}
                 <div className="bg-gradient-to-r from-orange-50 to-red-50 rounded-lg p-6 border border-orange-200">
                   <div className="flex items-center gap-2 mb-4">
@@ -1185,17 +1265,6 @@ export default function SettingsPage() {
                     </button>
                   </div>
                 </div>
-              </div>
-
-              <div className="mt-6">
-                <button
-                  onClick={() => saveSettings("backup", backupSettings)}
-                  disabled={loading}
-                  className="px-6 py-2.5 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white rounded-lg hover:from-indigo-700 hover:to-indigo-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 shadow-md"
-                >
-                  <Save className="w-4 h-4" />
-                  Save Settings
-                </button>
               </div>
             </div>
           )}

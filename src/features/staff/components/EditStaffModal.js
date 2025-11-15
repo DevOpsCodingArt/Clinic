@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { Modal } from "@/shared/components/ui";
 import { db } from "@/lib/supabase";
 import { Edit, Save } from "lucide-react";
+import { formatErrorMessage, logError } from "@/shared/utils/errorUtils";
 
 export default function EditStaffModal({
   isOpen,
@@ -79,8 +80,9 @@ export default function EditStaffModal({
         });
       }
     } catch (err) {
-      console.error("Error loading staff:", err);
-      setError("Failed to load staff data");
+      logError("Staff Load", err);
+      const errorMessage = formatErrorMessage(err, "Failed to load staff data");
+      setError(errorMessage);
     } finally {
       setLoadingData(false);
     }
@@ -126,7 +128,16 @@ export default function EditStaffModal({
       setLoading(true);
       setError("");
 
-      await db.staff.update(staffId, formData);
+      // Clean up data before sending
+      const cleanedData = { ...formData };
+
+      // Convert empty strings to null for date fields
+      if (cleanedData.date_of_joining === "") cleanedData.date_of_joining = null;
+
+      // Convert empty strings to null for numeric fields
+      if (cleanedData.salary === "") cleanedData.salary = null;
+
+      await db.staff.update(staffId, cleanedData);
 
       if (onSuccess) {
         onSuccess();
@@ -134,8 +145,9 @@ export default function EditStaffModal({
 
       onClose();
     } catch (err) {
-      console.error("Error updating staff:", err);
-      setError("Failed to update staff member. Please try again.");
+      logError("Staff Update", err);
+      const errorMessage = formatErrorMessage(err, "Failed to update staff member. Please try again.");
+      setError(errorMessage);
     } finally {
       setLoading(false);
     }

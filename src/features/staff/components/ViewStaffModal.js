@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Modal } from "@/shared/components/ui";
+import { Modal, PersonAvatar } from "@/shared/components/ui";
 import EditStaffModal from "./EditStaffModal";
 import { db } from "@/lib/supabase";
 import {
@@ -72,16 +72,12 @@ export default function ViewStaffModal({ isOpen, onClose, staffId, onUpdate }) {
       ) : staff ? (
         <div className="space-y-6">
           <div className="flex items-start gap-4 pb-4 border-b border-slate-200">
-            <div className="w-20 h-20 rounded-full bg-gradient-to-br from-indigo-400 via-indigo-500 to-purple-600 flex items-center justify-center text-white text-2xl font-bold shadow-lg">
-              {staff.name
-                ? staff.name
-                    .split(" ")
-                    .map((n) => n[0])
-                    .join("")
-                    .substring(0, 2)
-                    .toUpperCase()
-                : "ST"}
-            </div>
+            <PersonAvatar
+              role="staff"
+              gender={staff.gender}
+              size="xl"
+              className="shadow-lg"
+            />
             <div className="flex-1">
               <h3 className="text-2xl font-bold text-slate-900">
                 {staff.name || "N/A"}

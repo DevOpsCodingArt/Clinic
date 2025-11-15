@@ -4,7 +4,7 @@ import { Suspense, useState, useMemo, useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Stethoscope, Search, Phone, UserPlus, Briefcase, DollarSign, Building2, Calendar, Edit, Clock, Eye, LayoutGrid, List } from 'lucide-react'
 import { AddDoctorModal, EditDoctorModal, ViewDoctorModal } from '@/features/doctors/components'
-import { useToast, Pagination } from '@/shared/components/ui'
+import { useToast, Pagination, PersonAvatar } from '@/shared/components/ui'
 import { useDoctors, useInvalidateQueries } from '@/hooks/useData'
 import { useDebounce } from '@/hooks/useDebounce'
 
@@ -320,17 +320,13 @@ function DoctorsPageInner() {
                   {/* Doctor Photo/Avatar */}
                   <div className="flex items-start justify-between mb-4">
                     <div className="relative">
-                      {doctor.image_url ? (
-                        <img
-                          src={doctor.image_url}
-                          alt={doctor.name}
-                          className="w-20 h-20 rounded-full object-cover border-4 border-white shadow-lg"
-                        />
-                      ) : (
-                        <div className="w-20 h-20 rounded-full bg-gradient-to-br from-blue-400 via-blue-500 to-purple-600 flex items-center justify-center text-white text-2xl font-bold shadow-lg border-4 border-white">
-                          {getInitials(doctor.name)}
-                        </div>
-                      )}
+                      <PersonAvatar
+                        role="doctor"
+                        gender={doctor.gender}
+                        size="xl"
+                        imageUrl={doctor.image_url}
+                        className="shadow-lg border-4 border-white"
+                      />
                       {/* Status Indicator */}
                       <div className={`absolute -bottom-1 -right-1 w-6 h-6 ${getStatusColor(doctor.status)} border-4 border-white rounded-full shadow-md`}></div>
                     </div>

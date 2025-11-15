@@ -5,6 +5,28 @@ import { Modal, useToast } from "@/shared/components/ui";
 import { db } from "@/lib/supabase";
 import { Edit, Save, User, Briefcase, Clock } from "lucide-react";
 
+// Default fields if no form configuration exists
+const DEFAULT_FIELDS = [
+  { id: 'name', label: 'Name', type: 'text', enabled: true, required: true, order: 1 },
+  { id: 'email', label: 'Email', type: 'email', enabled: true, required: true, order: 2 },
+  { id: 'phone', label: 'Phone', type: 'text', enabled: true, required: true, order: 3 },
+  { id: 'gender', label: 'Gender', type: 'select', enabled: true, required: true, order: 4 },
+  { id: 'specialization', label: 'Specialization', type: 'text', enabled: true, required: true, order: 5 },
+  { id: 'qualification', label: 'Qualification', type: 'text', enabled: true, required: false, order: 6 },
+  { id: 'department', label: 'Department', type: 'select', enabled: true, required: false, order: 7 },
+  { id: 'license_number', label: 'License Number', type: 'text', enabled: true, required: false, order: 8 },
+  { id: 'experience_years', label: 'Experience Years', type: 'number', enabled: false, required: false, order: 9 },
+  { id: 'consultation_fee', label: 'Consultation Fee', type: 'number', enabled: true, required: false, order: 10 },
+  { id: 'city', label: 'City', type: 'text', enabled: false, required: false, order: 11 },
+  { id: 'address', label: 'Address', type: 'textarea', enabled: true, required: false, order: 12 },
+  { id: 'date_of_joining', label: 'Date of Joining', type: 'date', enabled: false, required: false, order: 13 },
+  { id: 'available_days', label: 'Available Days', type: 'text', enabled: false, required: false, order: 14 },
+  { id: 'image_url', label: 'Image URL', type: 'text', enabled: false, required: false, order: 15 },
+  { id: 'about', label: 'About', type: 'textarea', enabled: false, required: false, order: 16 },
+  { id: 'rating', label: 'Rating', type: 'number', enabled: false, required: false, order: 17 },
+  { id: 'status', label: 'Status', type: 'select', enabled: true, required: false, order: 18 }
+];
+
 export default function EditDoctorModal({
   isOpen,
   onClose,
@@ -14,6 +36,7 @@ export default function EditDoctorModal({
   const toast = useToast();
   const [loading, setLoading] = useState(false);
   const [loadingData, setLoadingData] = useState(false);
+  const [formFields, setFormFields] = useState(DEFAULT_FIELDS);
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -28,6 +51,20 @@ export default function EditDoctorModal({
     date_of_joining: "",
     status: "Active",
   });
+
+  // Load form configuration from localStorage
+  useEffect(() => {
+    const savedConfig = localStorage.getItem('doctorFormConfig');
+    if (savedConfig) {
+      try {
+        const parsedConfig = JSON.parse(savedConfig);
+        setFormFields(parsedConfig);
+      } catch (error) {
+        console.error('Error loading form configuration:', error);
+        setFormFields(DEFAULT_FIELDS);
+      }
+    }
+  }, []);
 
   const [workingHours, setWorkingHours] = useState({
     monday_enabled: true,
@@ -131,67 +168,146 @@ export default function EditDoctorModal({
   };
 
   const validateForm = () => {
-    if (!formData.name?.trim()) {
-      toast.error("Name is required");
-      return false;
+    // Get only enabled fields
+    const enabledFields = formFields.filter(field => field.enabled);
+
+    // Validate each required field
+    for (const field of enabledFields) {
+      if (field.required) {
+        const value = formData[field.id];
+
+        // Check if value exists and is not empty
+        if (!value || (typeof value === 'string' && !value.trim())) {
+          toast.error(`${field.label} is required`);
+          return false;
+        }
+      }
+
+      // Validate length constraints for text fields
+      const value = formData[field.id];
+      if (value && typeof value === 'string') {
+        const maxLengths = {
+          name: 100,
+          email: 100,
+          phone: 20,
+          gender: 20,
+          specialization: 100,
+          license_number: 100,
+          department: 100,
+          qualification: 200,
+          city: 100,
+          available_days: 200,
+          image_url: 500,
+        };
+
+        const maxLength = maxLengths[field.id];
+        if (maxLength && value.length > maxLength) {
+          toast.error(`${field.label} must be less than ${maxLength} characters`);
+          return false;
+        }
+      }
     }
-    if (formData.name?.length > 100) {
-      toast.error("Name must be less than 100 characters");
-      return false;
-    }
-    if (!formData.email?.trim()) {
-      toast.error("Email is required");
-      return false;
-    }
-    if (formData.email?.length > 100) {
-      toast.error("Email must be less than 100 characters");
-      return false;
-    }
-    if (!formData.phone?.trim()) {
-      toast.error("Phone is required");
-      return false;
-    }
-    if (formData.phone?.length > 20) {
-      toast.error("Phone must be less than 20 characters");
-      return false;
-    }
-    if (!formData.gender?.trim()) {
-      toast.error("Gender is required");
-      return false;
-    }
-    if (formData.gender.length > 20) {
-      toast.error("Gender must be less than 20 characters");
-      return false;
-    }
-    if (!formData.specialization?.trim()) {
-      toast.error("Specialization is required");
-      return false;
-    }
-    if (formData.specialization?.length > 100) {
-      toast.error("Specialization must be less than 100 characters");
-      return false;
-    }
-    if (!formData.license_number?.trim()) {
-      toast.error("License number is required");
-      return false;
-    }
-    if (formData.license_number.length > 100) {
-      toast.error("License number must be less than 100 characters");
-      return false;
-    }
-    if (!formData.consultation_fee) {
-      toast.error("Consultation fee is required");
-      return false;
-    }
-    if (formData.department && formData.department.length > 100) {
-      toast.error("Department must be less than 100 characters");
-      return false;
-    }
-    if (formData.qualification && formData.qualification.length > 200) {
-      toast.error("Qualification must be less than 200 characters");
-      return false;
-    }
+
     return true;
+  };
+
+  // Helper function to render field based on type
+  const renderField = (field) => {
+    const value = formData[field.id] || "";
+
+    const fieldClasses = "w-full px-4 py-2.5 border border-blue-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-400 outline-none transition-all bg-white hover:border-blue-300 shadow-sm";
+
+    if (field.type === 'textarea') {
+      return (
+        <textarea
+          name={field.id}
+          value={value}
+          onChange={handleChange}
+          className={fieldClasses}
+          placeholder={`Enter ${field.label.toLowerCase()}`}
+          rows="3"
+          disabled={loading}
+        />
+      );
+    }
+
+    if (field.type === 'select') {
+      // Handle specific select fields
+      if (field.id === 'gender') {
+        return (
+          <select
+            name={field.id}
+            value={value}
+            onChange={handleChange}
+            className={fieldClasses}
+            disabled={loading}
+          >
+            <option value="">Select Gender</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Other">Other</option>
+          </select>
+        );
+      }
+
+      if (field.id === 'status') {
+        return (
+          <select
+            name={field.id}
+            value={value}
+            onChange={handleChange}
+            className={fieldClasses}
+            disabled={loading}
+          >
+            <option value="Active">Active</option>
+            <option value="Inactive">Inactive</option>
+            <option value="On Leave">On Leave</option>
+          </select>
+        );
+      }
+
+      if (field.id === 'department') {
+        return (
+          <input
+            type="text"
+            name={field.id}
+            value={value}
+            onChange={handleChange}
+            className={fieldClasses}
+            placeholder="Enter department"
+            disabled={loading}
+          />
+        );
+      }
+
+      // Default select
+      return (
+        <select
+          name={field.id}
+          value={value}
+          onChange={handleChange}
+          className={fieldClasses}
+          disabled={loading}
+        >
+          <option value="">Select {field.label}</option>
+        </select>
+      );
+    }
+
+    // Default input field
+    return (
+      <input
+        type={field.type}
+        name={field.id}
+        value={value}
+        onChange={handleChange}
+        className={fieldClasses}
+        placeholder={`Enter ${field.label.toLowerCase()}`}
+        disabled={loading}
+        min={field.type === 'number' ? '0' : undefined}
+        step={field.type === 'number' ? '1' : undefined}
+      />
+    );
   };
 
   const handleSubmit = async (e) => {
@@ -224,6 +340,24 @@ export default function EditDoctorModal({
       } else {
         delete doctorData.experience_years; // Remove empty field
       }
+
+      if (doctorData.rating && doctorData.rating !== "") {
+        doctorData.rating = parseFloat(doctorData.rating);
+      } else {
+        delete doctorData.rating; // Remove empty field
+      }
+
+      // Handle date fields - set to null if empty
+      if (!doctorData.date_of_joining || doctorData.date_of_joining === "") {
+        doctorData.date_of_joining = null;
+      }
+
+      // Remove any other empty string fields to prevent database errors
+      Object.keys(doctorData).forEach(key => {
+        if (doctorData[key] === "") {
+          delete doctorData[key];
+        }
+      });
 
       await db.doctors.update(doctorId, doctorData);
 
@@ -283,6 +417,11 @@ export default function EditDoctorModal({
     }
   };
 
+  // Get enabled fields sorted by order
+  const enabledFields = formFields
+    .filter(field => field.enabled)
+    .sort((a, b) => a.order - b.order);
+
   return (
     <Modal
       isOpen={isOpen}
@@ -297,212 +436,27 @@ export default function EditDoctorModal({
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Personal Information Section */}
-          <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl border-2 border-blue-200 p-5">
-            <h3 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
-              <User className="w-5 h-5 text-blue-600" />
-              Personal Information
+          {/* Dynamic Form Fields */}
+          <div className="bg-gradient-to-br from-blue-50 via-indigo-50 to-blue-50 rounded-xl border border-blue-300 shadow-sm p-6 hover:shadow-md transition-shadow">
+            <h3 className="text-lg font-semibold text-slate-800 mb-4 flex items-center gap-2">
+              <div className="p-2 bg-blue-600 rounded-lg shadow-sm">
+                <User className="w-5 h-5 text-white" />
+              </div>
+              <span>Doctor Information</span>
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Name */}
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
-                  Name <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  name="name"
-                  value={formData.name}
-                  onChange={handleChange}
-                  className="w-full px-3 py-2 border-2 border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-white"
-                  placeholder="John Doe"
-                  maxLength={100}
-                  disabled={loading}
-                />
-              </div>
-
-              {/* Email */}
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
-                  Email <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  className="w-full px-3 py-2 border-2 border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-white"
-                  placeholder="doctor@example.com"
-                  maxLength={100}
-                  disabled={loading}
-                />
-              </div>
-
-              {/* Phone */}
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
-                  Phone <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="tel"
-                  name="phone"
-                  value={formData.phone}
-                  onChange={handleChange}
-                  className="w-full px-3 py-2 border-2 border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-white"
-                  placeholder="03XX-XXXXXXX"
-                  maxLength={20}
-                  disabled={loading}
-                />
-              </div>
-
-              {/* Gender */}
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
-                  Gender <span className="text-red-500">*</span>
-                </label>
-                <select
-                  name="gender"
-                  value={formData.gender}
-                  onChange={handleChange}
-                  className="w-full px-3 py-2 border-2 border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-white"
-                  disabled={loading}
+              {enabledFields.map((field) => (
+                <div
+                  key={field.id}
+                  className={field.type === 'textarea' ? 'md:col-span-2' : ''}
                 >
-                  <option value="">Select Gender</option>
-                  <option value="Male">Male</option>
-                  <option value="Female">Female</option>
-                  <option value="Other">Other</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
-          {/* Professional Information Section */}
-          <div className="bg-gradient-to-r from-teal-50 to-emerald-50 rounded-xl border-2 border-teal-200 p-5">
-            <h3 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
-              <Briefcase className="w-5 h-5 text-teal-600" />
-              Professional Information
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Specialization */}
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
-                  Specialization <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  name="specialization"
-                  value={formData.specialization}
-                  onChange={handleChange}
-                  className="w-full px-3 py-2 border-2 border-teal-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent outline-none transition-all bg-white"
-                  placeholder="Cardiologist"
-                  maxLength={100}
-                  disabled={loading}
-                />
-              </div>
-
-              {/* Department */}
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
-                  Department
-                </label>
-                <input
-                  type="text"
-                  name="department"
-                  value={formData.department}
-                  onChange={handleChange}
-                  className="w-full px-3 py-2 border-2 border-teal-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent outline-none transition-all bg-white"
-                  placeholder="Cardiology"
-                  maxLength={100}
-                  disabled={loading}
-                />
-              </div>
-
-              {/* License Number */}
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
-                  License Number <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  name="license_number"
-                  value={formData.license_number}
-                  onChange={handleChange}
-                  className="w-full px-3 py-2 border-2 border-teal-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent outline-none transition-all bg-white"
-                  placeholder="LIC-12345"
-                  maxLength={100}
-                  disabled={loading}
-                />
-              </div>
-
-              {/* Consultation Fee */}
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
-                  Consultation Fee (PKR) <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="number"
-                  name="consultation_fee"
-                  value={formData.consultation_fee}
-                  onChange={handleChange}
-                  className="w-full px-3 py-2 border-2 border-teal-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent outline-none transition-all bg-white"
-                  placeholder="2000"
-                  min="0"
-                  step="1"
-                  disabled={loading}
-                />
-              </div>
-
-              {/* Experience Years */}
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
-                  Experience (Years)
-                </label>
-                <input
-                  type="number"
-                  name="experience_years"
-                  value={formData.experience_years}
-                  onChange={handleChange}
-                  className="w-full px-3 py-2 border-2 border-teal-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent outline-none transition-all bg-white"
-                  placeholder="5"
-                  min="0"
-                  disabled={loading}
-                />
-              </div>
-
-              {/* Status */}
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
-                  Status
-                </label>
-                <select
-                  name="status"
-                  value={formData.status}
-                  onChange={handleChange}
-                  className="w-full px-3 py-2 border-2 border-teal-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent outline-none transition-all bg-white"
-                  disabled={loading}
-                >
-                  <option value="Active">Active</option>
-                  <option value="Inactive">Inactive</option>
-                  <option value="On Leave">On Leave</option>
-                </select>
-              </div>
-
-              {/* Qualification */}
-              <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-slate-700 mb-1">
-                  Qualification
-                </label>
-                <input
-                  type="text"
-                  name="qualification"
-                  value={formData.qualification}
-                  onChange={handleChange}
-                  className="w-full px-3 py-2 border-2 border-teal-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent outline-none transition-all bg-white"
-                  placeholder="MBBS, MD"
-                  maxLength={200}
-                  disabled={loading}
-                />
-              </div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">
+                    {field.label}
+                    {field.required && <span className="text-red-500 ml-1">*</span>}
+                  </label>
+                  {renderField(field)}
+                </div>
+              ))}
             </div>
           </div>
 

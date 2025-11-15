@@ -2,9 +2,9 @@
 
 import { Suspense, useState, useMemo, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Users, Search, Phone, Trash2, Eye } from 'lucide-react'
+import { Users, Search, Phone, Trash2, Eye, LayoutGrid, List, Mail, MapPin, Droplet, User } from 'lucide-react'
 import { ViewPatientModal } from '@/features/patients/components'
-import { useToast, ConfirmDialog, Pagination } from '@/shared/components/ui'
+import { useToast, ConfirmDialog, Pagination, PersonAvatar } from '@/shared/components/ui'
 import { usePatients, usePatientStats, useDeletePatient, useInvalidateQueries } from '@/hooks/useData'
 import { useDebounce } from '@/hooks/useDebounce'
 
@@ -18,6 +18,7 @@ function PatientsPageInner() {
   const [genderFilter, setGenderFilter] = useState('All')
   const [selectedPatient, setSelectedPatient] = useState(null)
   const [showViewModal, setShowViewModal] = useState(false)
+  const [viewMode, setViewMode] = useState('list') // 'list' or 'card'
 
   // Pagination states
   const [currentPage, setCurrentPage] = useState(1)
@@ -205,21 +206,49 @@ function PatientsPageInner() {
           </div>
         </div>
 
-        {/* Gender Filter Buttons */}
-        <div className="flex gap-2">
-          {genderButtons.map((gender) => (
+        {/* Gender Filter Buttons and View Toggle */}
+        <div className="flex items-center justify-between">
+          <div className="flex gap-2">
+            {genderButtons.map((gender) => (
+              <button
+                key={gender}
+                onClick={() => setGenderFilter(gender)}
+                className={`px-4 py-2 rounded-lg font-medium transition-all ${
+                  genderFilter === gender
+                    ? 'bg-gradient-to-r from-primary-600 to-primary-700 text-white shadow-md'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                {gender}
+              </button>
+            ))}
+          </div>
+
+          {/* View Mode Toggle */}
+          <div className="flex gap-2 bg-slate-100 p-1 rounded-lg">
             <button
-              key={gender}
-              onClick={() => setGenderFilter(gender)}
-              className={`px-4 py-2 rounded-lg font-medium transition-all ${
-                genderFilter === gender
-                  ? 'bg-gradient-to-r from-primary-600 to-primary-700 text-white shadow-md'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              onClick={() => setViewMode('list')}
+              className={`p-2 rounded-md transition-all ${
+                viewMode === 'list'
+                  ? 'bg-white text-primary-600 shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
               }`}
+              title="List View"
             >
-              {gender}
+              <List className="w-5 h-5" />
             </button>
-          ))}
+            <button
+              onClick={() => setViewMode('card')}
+              className={`p-2 rounded-md transition-all ${
+                viewMode === 'card'
+                  ? 'bg-white text-primary-600 shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+              title="Card View"
+            >
+              <LayoutGrid className="w-5 h-5" />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -234,53 +263,174 @@ function PatientsPageInner() {
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
           </div>
         ) : filteredPatients.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-slate-50 border-b border-slate-200">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">SR</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">MR NUMBER</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">NAME</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">GENDER</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">PHONE</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">BLOOD GROUP</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">CITY</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">ACTIONS</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200">
-                {paginatedPatients.map((patient, index) => (
-                  <tr key={patient.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{startIndex + index + 1}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-primary-600">{patient.mr_number || 'N/A'}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{patient.name || 'N/A'}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">{patient.gender || 'N/A'}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">{patient.phone || 'N/A'}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">{patient.blood_group || 'N/A'}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">{patient.city || 'N/A'}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm">
-                      <div className="flex gap-2">
+          viewMode === 'list' ? (
+            /* List View */
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead className="bg-slate-50 border-b border-slate-200">
+                  <tr>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">SR</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">MR NUMBER</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">NAME</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">GENDER</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">PHONE</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">BLOOD GROUP</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">CITY</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">ACTIONS</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200">
+                  {paginatedPatients.map((patient, index) => (
+                    <tr key={patient.id} className="hover:bg-slate-50 transition-colors">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{startIndex + index + 1}</td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-primary-600">{patient.mr_number || 'N/A'}</td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{patient.name || 'N/A'}</td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">{patient.gender || 'N/A'}</td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">{patient.phone || 'N/A'}</td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">{patient.blood_group || 'N/A'}</td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">{patient.city || 'N/A'}</td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm">
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => handleViewPatient(patient)}
+                            className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                            title="View"
+                          >
+                            <Eye className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => handleDelete(patient.id)}
+                            className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                            title="Delete"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            /* Card View */
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 p-6">
+              {paginatedPatients.map((patient) => {
+                const genderColor = patient.gender === 'Male'
+                  ? { gradient: 'from-blue-500 to-indigo-600', bg: 'bg-blue-50', text: 'text-blue-700', accent: 'bg-blue-500' }
+                  : patient.gender === 'Female'
+                  ? { gradient: 'from-pink-500 to-rose-600', bg: 'bg-pink-50', text: 'text-pink-700', accent: 'bg-pink-500' }
+                  : { gradient: 'from-purple-500 to-violet-600', bg: 'bg-purple-50', text: 'text-purple-700', accent: 'bg-purple-500' };
+
+                return (
+                  <div
+                    key={patient.id}
+                    className="group relative bg-white rounded-xl shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden border border-slate-200 hover:border-transparent"
+                  >
+                    {/* Colorful Top Accent Bar */}
+                    <div className={`h-1.5 bg-gradient-to-r ${genderColor.gradient}`}></div>
+
+                    {/* Card Content */}
+                    <div className="p-6">
+                      {/* Header with Avatar */}
+                      <div className="flex items-start gap-4 mb-5">
+                        {/* Large Avatar with Hover Effect */}
+                        <div className="relative transition-transform group-hover:scale-110">
+                          <PersonAvatar
+                            role="patient"
+                            gender={patient.gender}
+                            size="lg"
+                            className="shadow-lg group-hover:shadow-xl"
+                          />
+                          <div className="absolute inset-0 rounded-full bg-white opacity-0 group-hover:opacity-20 transition-opacity pointer-events-none"></div>
+                        </div>
+
+                        {/* Name and MR */}
+                        <div className="flex-1 min-w-0">
+                          <h3 className="font-bold text-lg text-slate-900 mb-1 truncate group-hover:text-primary-600 transition-colors">
+                            {patient.name || 'N/A'}
+                          </h3>
+                          <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full ${genderColor.bg} ${genderColor.text} text-xs font-semibold`}>
+                            <span className={`w-1.5 h-1.5 rounded-full ${genderColor.accent}`}></span>
+                            {patient.mr_number || 'N/A'}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Info Grid with Icons */}
+                      <div className="space-y-3 mb-5">
+                        {/* Gender Badge */}
+                        <div className="flex items-center gap-3">
+                          <div className={`p-2 rounded-lg ${genderColor.bg}`}>
+                            <User className={`w-4 h-4 ${genderColor.text}`} />
+                          </div>
+                          <div className="flex-1 flex items-center justify-between">
+                            <span className="text-sm text-slate-500 font-medium">Gender</span>
+                            <span className={`px-3 py-1 rounded-full text-xs font-semibold ${genderColor.bg} ${genderColor.text}`}>
+                              {patient.gender || 'N/A'}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Phone */}
+                        <div className="flex items-center gap-3">
+                          <div className="p-2 rounded-lg bg-emerald-50">
+                            <Phone className="w-4 h-4 text-emerald-600" />
+                          </div>
+                          <div className="flex-1 flex items-center justify-between">
+                            <span className="text-sm text-slate-500 font-medium">Phone</span>
+                            <span className="text-sm text-slate-900 font-medium truncate ml-2">{patient.phone || 'N/A'}</span>
+                          </div>
+                        </div>
+
+                        {/* Blood Group */}
+                        <div className="flex items-center gap-3">
+                          <div className="p-2 rounded-lg bg-red-50">
+                            <Droplet className="w-4 h-4 text-red-600" />
+                          </div>
+                          <div className="flex-1 flex items-center justify-between">
+                            <span className="text-sm text-slate-500 font-medium">Blood Group</span>
+                            <span className="text-sm text-red-700 font-bold">{patient.blood_group || 'N/A'}</span>
+                          </div>
+                        </div>
+
+                        {/* City */}
+                        <div className="flex items-center gap-3">
+                          <div className="p-2 rounded-lg bg-amber-50">
+                            <MapPin className="w-4 h-4 text-amber-600" />
+                          </div>
+                          <div className="flex-1 flex items-center justify-between">
+                            <span className="text-sm text-slate-500 font-medium">City</span>
+                            <span className="text-sm text-slate-900 font-medium truncate ml-2">{patient.city || 'N/A'}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Action Buttons */}
+                      <div className="flex gap-2 pt-4 border-t border-slate-100">
                         <button
                           onClick={() => handleViewPatient(patient)}
-                          className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                          title="View"
+                          className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-lg hover:from-blue-600 hover:to-indigo-700 transition-all shadow-md hover:shadow-lg font-semibold text-sm group/btn"
                         >
-                          <Eye className="w-4 h-4" />
+                          <Eye className="w-4 h-4 group-hover/btn:scale-110 transition-transform" />
+                          View
                         </button>
                         <button
                           onClick={() => handleDelete(patient.id)}
-                          className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                          title="Delete"
+                          className="px-4 py-2.5 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-all font-semibold text-sm border border-red-200 hover:border-red-300"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                    </div>
+
+                    {/* Decorative Gradient Overlay on Hover */}
+                    <div className={`absolute inset-0 bg-gradient-to-br ${genderColor.gradient} opacity-0 group-hover:opacity-5 transition-opacity pointer-events-none`}></div>
+                  </div>
+                );
+              })}
+            </div>
+          )
         ) : (
           <div className="text-center py-12 text-slate-500">
             <Users className="w-16 h-16 mx-auto mb-4 opacity-50" />

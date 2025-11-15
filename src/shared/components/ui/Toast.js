@@ -16,7 +16,18 @@ export const useToast = () => {
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
 
-  const addToast = useCallback((message, type = 'info', duration = 4000) => {
+  const addToast = useCallback((message, type = 'info', duration) => {
+    // Set default duration based on type if not provided
+    if (duration === undefined) {
+      if (type === 'error') {
+        duration = 6000; // Errors stay longer (6 seconds)
+      } else if (type === 'warning') {
+        duration = 5000; // Warnings stay a bit longer (5 seconds)
+      } else {
+        duration = 4000; // Success and info (4 seconds)
+      }
+    }
+
     const id = Date.now();
     setToasts((prev) => [...prev, { id, message, type, duration }]);
 
@@ -89,15 +100,24 @@ function Toast({ toast, onClose }) {
     }
   };
 
+  // Truncate message if too long
+  const truncateMessage = (msg, maxLength = 200) => {
+    if (!msg) return '';
+    if (typeof msg !== 'string') msg = String(msg);
+    if (msg.length <= maxLength) return msg;
+    return msg.substring(0, maxLength) + '...';
+  };
+
   const styles = getStyles();
+  const displayMessage = truncateMessage(message);
 
   return (
     <div
-      className={`${styles.bg} text-white rounded-lg shadow-2xl p-4 flex items-start gap-3 min-w-[320px] animate-slide-in-right`}
+      className={`${styles.bg} text-white rounded-lg shadow-2xl p-4 flex items-start gap-3 min-w-[320px] max-w-md animate-slide-in-right`}
       role="alert"
     >
       <div className="flex-shrink-0 mt-0.5">{styles.icon}</div>
-      <div className="flex-1 text-sm font-medium leading-relaxed">{message}</div>
+      <div className="flex-1 text-sm font-medium leading-relaxed break-words">{displayMessage}</div>
       <button
         onClick={onClose}
         className="flex-shrink-0 ml-2 hover:bg-white/20 rounded-lg p-1 transition-colors"

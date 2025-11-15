@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Modal } from "@/shared/components/ui";
+import { Modal, PersonAvatar } from "@/shared/components/ui";
 import EditPatientModal from "./EditPatientModal";
 import { db } from "@/lib/supabase";
 import {
@@ -71,16 +71,12 @@ export default function ViewPatientModal({
         <div className="space-y-6">
           {/* Header with Avatar and Name */}
           <div className="flex items-start gap-4 pb-4 border-b border-slate-200 bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg p-4 -mx-6 px-6">
-            <div className="w-20 h-20 rounded-full bg-gradient-to-br from-green-500 via-emerald-500 to-teal-500 flex items-center justify-center text-white text-2xl font-bold shadow-md ring-4 ring-green-100">
-              {patient.name
-                ? patient.name
-                    .split(" ")
-                    .map((n) => n[0])
-                    .join("")
-                    .substring(0, 2)
-                    .toUpperCase()
-                : "P"}
-            </div>
+            <PersonAvatar
+              role="patient"
+              gender={patient.gender}
+              size="xl"
+              className="shadow-md ring-4 ring-green-100"
+            />
             <div className="flex-1">
               <h3 className="text-2xl font-bold text-slate-900">
                 {patient.name || "N/A"}

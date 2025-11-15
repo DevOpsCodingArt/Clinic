@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { db } from '@/lib/supabase'
 import { UserCog, Search, Users, UserCheck, UserX, Briefcase, Plus, Edit, Eye, LayoutGrid, List } from 'lucide-react'
 import { AddStaffModal, EditStaffModal, ViewStaffModal } from '@/features/staff/components'
-import { useToast, Pagination } from '@/shared/components/ui'
+import { useToast, Pagination, PersonAvatar } from '@/shared/components/ui'
 
 export default function StaffPage() {
   const toast = useToast()
@@ -334,9 +334,12 @@ export default function StaffPage() {
                       {/* Staff Photo/Avatar */}
                       <div className="flex items-start justify-between mb-4">
                         <div className="relative">
-                          <div className="w-20 h-20 rounded-full bg-gradient-to-br from-indigo-400 via-indigo-500 to-purple-600 flex items-center justify-center text-white text-2xl font-bold shadow-lg border-4 border-white">
-                            {getInitials(member.name)}
-                          </div>
+                          <PersonAvatar
+                            role="staff"
+                            gender={member.gender}
+                            size="xl"
+                            className="shadow-lg border-4 border-white"
+                          />
                           {/* Status Indicator */}
                           <div className={`absolute -bottom-1 -right-1 w-6 h-6 ${getStatusColor(member.status)} border-4 border-white rounded-full shadow-md`}></div>
                         </div>
