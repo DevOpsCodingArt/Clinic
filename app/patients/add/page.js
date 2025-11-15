@@ -156,11 +156,24 @@ export default function AddPatientPage() {
 
       const patientData = { ...formData };
 
+      // Handle numeric fields
       if (patientData.height)
         patientData.height = parseFloat(patientData.height);
       if (patientData.weight)
         patientData.weight = parseFloat(patientData.weight);
       if (patientData.bmi) patientData.bmi = parseFloat(patientData.bmi);
+
+      // Handle date fields - convert empty strings to null
+      if (patientData.date_of_birth === "") {
+        patientData.date_of_birth = null;
+      }
+
+      // Remove any other empty string fields
+      Object.keys(patientData).forEach(key => {
+        if (patientData[key] === "") {
+          delete patientData[key];
+        }
+      });
 
       const newPatient = await db.patients.create(patientData);
 

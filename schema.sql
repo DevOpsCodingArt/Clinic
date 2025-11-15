@@ -116,13 +116,13 @@ CREATE INDEX idx_doctors_working_hours ON doctors USING GIN (working_hours);
 CREATE TABLE staff (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     name VARCHAR(255) NOT NULL,
-    email VARCHAR(255) UNIQUE NOT NULL,
+    email VARCHAR(255) UNIQUE,
     phone VARCHAR(20),
     role VARCHAR(50) NOT NULL CHECK (role IN ('Nurse', 'Receptionist', 'Technician', 'Pharmacist', 'Lab Technician', 'Accountant', 'Manager', 'Other')),
     department VARCHAR(100),
     address TEXT,
     qualification VARCHAR(255),
-    gender VARCHAR(20) CHECK (gender IN ('Male', 'Female', 'Other')),
+    gender VARCHAR(20) NOT NULL CHECK (gender IN ('Male', 'Female', 'Other')),
     salary DECIMAL(10,2),
     working_days VARCHAR(50), -- e.g., 'Mon-Fri'
     shift_time VARCHAR(50), -- e.g., '9 AM - 5 PM'

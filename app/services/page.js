@@ -41,8 +41,8 @@ function ServicesPageInner() {
 
     // Calculate stats
     const total = servicesArray.length
-    const consultations = servicesArray.filter(s => s.category === 'Consultation').length
-    const labTests = servicesArray.filter(s => s.category === 'Lab Test').length
+    const consultations = servicesArray.filter(s => s.service_type === 'Consultation').length
+    const labTests = servicesArray.filter(s => s.service_type === 'Lab Test').length
     const avgFee = total > 0 ? servicesArray.reduce((sum, s) => sum + (parseFloat(s.fee) || 0), 0) / total : 0
 
     // Apply filters
@@ -55,7 +55,7 @@ function ServicesPageInner() {
     }
 
     if (typeFilter !== 'All Services') {
-      filtered = filtered.filter(s => s.category === typeFilter)
+      filtered = filtered.filter(s => s.service_type === typeFilter)
     }
 
     return {

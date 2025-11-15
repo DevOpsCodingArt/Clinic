@@ -82,6 +82,10 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
       setError("Phone is required");
       return false;
     }
+    if (!formData.gender?.trim()) {
+      setError("Gender is required");
+      return false;
+    }
     if (!formData.role?.trim()) {
       setError("Role is required");
       return false;
@@ -129,17 +133,14 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
         delete staffData.email;
       }
 
-      // Handle optional fields - convert empty strings to null
+      // Handle date fields - convert empty strings to null
       if (staffData.date_of_joining === "") {
         staffData.date_of_joining = null;
       }
-      if (staffData.gender === "" || !staffData.gender) {
-        staffData.gender = null;
-      }
 
-      // Remove empty string fields
+      // Remove empty string fields (except required fields like gender)
       Object.keys(staffData).forEach(key => {
-        if (staffData[key] === "") {
+        if (staffData[key] === "" && key !== 'gender') {
           delete staffData[key];
         }
       });
@@ -247,7 +248,7 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
             {/* Gender */}
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-2">
-                Gender
+                Gender <span className="text-red-500">*</span>
               </label>
               <select
                 name="gender"
@@ -255,6 +256,7 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
                 onChange={handleChange}
                 className="w-full px-4 py-2.5 border border-indigo-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all bg-white hover:border-indigo-400"
                 disabled={loading}
+                required
               >
                 <option value="">Select Gender</option>
                 <option value="Male">Male</option>
