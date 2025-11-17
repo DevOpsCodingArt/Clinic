@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { db } from "@/lib/supabase";
+import { db, supabase } from "@/lib/supabase";
 import {
   Building2,
   Clock,
@@ -17,11 +17,13 @@ import {
 import { useToast } from "@/shared/components/ui";
 import { useAuth } from "@/lib/AuthContext";
 import { ExportModal, ImportModal } from "@/features/settings/components";
+import { useClinicSettings } from "@/lib/ClinicSettingsContext";
 
 export default function SettingsPage() {
   const router = useRouter();
   const toast = useToast();
   const { user } = useAuth();
+  const { reload: reloadClinicSettings } = useClinicSettings();
   const [loading, setLoading] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("clinic");
@@ -167,6 +169,12 @@ export default function SettingsPage() {
       }));
 
       await db.settings.upsertMultiple(settingsArray);
+
+      // Reload clinic settings context if we saved clinic settings
+      if (category === 'clinic') {
+        await reloadClinicSettings();
+      }
+
       showSuccess(
         `${
           category.charAt(0).toUpperCase() + category.slice(1)
@@ -180,22 +188,79 @@ export default function SettingsPage() {
     }
   };
 
-  const handleLogoUpload = (e) => {
+  const handleLogoUpload = async (e) => {
     const file = e.target.files[0];
-    if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        toast.error("File size should be less than 5MB");
-        return;
+    if (!file) return;
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("File size should be less than 5MB");
+      return;
+    }
+
+    // Show quick preview while uploading
+    const previewUrl = URL.createObjectURL(file);
+    setClinicSettings((prev) => ({ ...prev, logo_url: previewUrl }));
+    toast.info("Uploading logo...");
+
+    try {
+      console.log("[Logo Upload] Starting upload:", {
+        fileSize: file.size,
+        fileType: file.type,
+      });
+
+      // Upload via API route (uses service role key, bypasses RLS)
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('bucket', 'logo');
+
+      const response = await fetch('/api/storage/upload', {
+        method: 'POST',
+        body: formData,
+      });
+
+      console.log('[Logo Upload] Response status:', response.status);
+      console.log('[Logo Upload] Response headers:', response.headers.get('content-type'));
+
+      // Check if response is JSON
+      const contentType = response.headers.get('content-type');
+      if (!contentType || !contentType.includes('application/json')) {
+        const text = await response.text();
+        console.error('[Logo Upload] Non-JSON response:', text.substring(0, 200));
+        throw new Error('Server returned invalid response. Please restart dev server.');
       }
 
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || 'Upload failed');
+      }
+
+      console.log("[Logo Upload] Upload successful:", result);
+
+      setClinicSettings((prev) => ({ ...prev, logo_url: result.publicUrl }));
+      toast.success(
+        "Logo uploaded successfully! Don't forget to save settings."
+      );
+    } catch (err) {
+      console.error("[Logo Upload] Failed:", err);
+      toast.error(
+        `Upload failed: ${
+          err?.message || "Unknown error"
+        }. Falling back to local preview.`
+      );
+
+      // Fallback: convert to base64 for storage in settings table
       const reader = new FileReader();
-      reader.onloadend = () => {
+      reader.onload = () => {
         const base64String = reader.result;
-        setClinicSettings((prev) => ({
-          ...prev,
-          logo_url: base64String,
-        }));
-        toast.success("Logo uploaded! Don't forget to save changes.");
+        setClinicSettings((prev) => ({ ...prev, logo_url: base64String }));
+        toast.success(
+          "Logo saved locally (base64). Don't forget to save settings."
+        );
+      };
+      reader.onerror = () => {
+        console.error("[Logo Upload] FileReader error", reader.error);
+        toast.error("Failed to read file. Please try again.");
       };
       reader.readAsDataURL(file);
     }
@@ -230,7 +295,10 @@ export default function SettingsPage() {
         exportData.staff = data;
       }
       if (selection.appointments) {
-        const { data } = await db.appointments.getAll({ page: 1, limit: 10000 });
+        const { data } = await db.appointments.getAll({
+          page: 1,
+          limit: 10000,
+        });
         exportData.appointments = data;
       }
       if (selection.services) {
@@ -276,7 +344,9 @@ export default function SettingsPage() {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `clinical-export-${new Date().toISOString().split("T")[0]}.json`;
+        a.download = `clinical-export-${
+          new Date().toISOString().split("T")[0]
+        }.json`;
         a.click();
         URL.revokeObjectURL(url);
       }
@@ -392,7 +462,9 @@ export default function SettingsPage() {
       setImportFile(null);
     } catch (error) {
       console.error("Import error:", error);
-      toast.error(`Import failed: ${error.message || "Database error occurred"}`);
+      toast.error(
+        `Import failed: ${error.message || "Database error occurred"}`
+      );
     } finally {
       setLoading(false);
     }
@@ -403,28 +475,28 @@ export default function SettingsPage() {
       id: "clinic",
       label: "Clinic Profile",
       icon: Building2,
-      color: "from-purple-500 to-purple-600",
+      color: "from-primary to-primary",
     },
     {
       id: "hours",
       label: "Business Hours",
       icon: Clock,
-      color: "from-teal-500 to-teal-600",
+      color: "from-secondary to-secondary",
     },
   ];
 
   if (initialLoading) {
     return (
       <div className="flex justify-center items-center min-h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-purple-50">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-primary/5 to-primary/5">
       {/* Header */}
-      <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-8 py-8 shadow-xl">
+      <div className="bg-gradient-to-r from-primary to-primary text-white px-8 py-8 shadow-xl">
         <div className="max-w-7xl mx-auto">
           <div className="flex items-center justify-between">
             <div>
@@ -432,7 +504,7 @@ export default function SettingsPage() {
                 <SettingsIcon className="w-10 h-10" />
                 System Settings
               </h1>
-              <p className="text-blue-100 text-lg">
+              <p className="text-primary-light text-lg">
                 Manage your clinic configuration and preferences
               </p>
             </div>
@@ -462,7 +534,7 @@ export default function SettingsPage() {
       {/* Success Message */}
       {successMessage && (
         <div className="fixed top-4 right-4 z-50 animate-slide-in-right">
-          <div className="bg-green-500 text-white px-6 py-4 rounded-lg shadow-2xl flex items-center gap-3">
+          <div className="bg-secondary text-white px-6 py-4 rounded-lg shadow-2xl flex items-center gap-3">
             <Check className="w-6 h-6" />
             <span className="font-medium">{successMessage}</span>
           </div>
@@ -499,15 +571,25 @@ export default function SettingsPage() {
           {/* Clinic Profile Tab */}
           {activeTab === "clinic" && (
             <div className="animate-fade-in">
-              <h2 className="text-xl font-bold text-slate-900 mb-6 flex items-center gap-2">
-                <Building2 className="w-6 h-6 text-purple-600" />
-                Clinic Profile
-              </h2>
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
+                  <Building2 className="w-6 h-6 text-primary" />
+                  Clinic Profile
+                </h2>
+                <button
+                  onClick={() => saveSettings("clinic", clinicSettings)}
+                  disabled={loading}
+                  className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-primary to-primary text-white rounded-lg hover:from-primary hover:to-primary-dark disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-md hover:shadow-lg"
+                >
+                  <Save className="w-5 h-5" />
+                  {loading ? "Saving..." : "Save Clinic Profile"}
+                </button>
+              </div>
 
               {/* Logo Section */}
-              <div className="mb-8 p-6 bg-gradient-to-r from-purple-50 to-blue-50 rounded-xl border-2 border-purple-200">
+              <div className="mb-8 p-6 bg-gradient-to-r from-primary/5 to-primary/5 rounded-xl border-2 border-primary/20">
                 <h3 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
-                  <Camera className="w-5 h-5 text-purple-600" />
+                  <Camera className="w-5 h-5 text-primary" />
                   Clinic Logo
                 </h3>
                 <div className="flex items-start gap-6">
@@ -528,8 +610,8 @@ export default function SettingsPage() {
                         </button>
                       </div>
                     ) : (
-                      <div className="w-32 h-32 bg-gradient-to-br from-purple-100 to-blue-100 rounded-xl border-4 border-white shadow-lg flex items-center justify-center">
-                        <Building2 className="w-12 h-12 text-purple-400" />
+                      <div className="w-32 h-32 bg-gradient-to-br from-primary/10 to-primary/10 rounded-xl border-4 border-white shadow-lg flex items-center justify-center">
+                        <Building2 className="w-12 h-12 text-primary" />
                       </div>
                     )}
                   </div>
@@ -545,7 +627,7 @@ export default function SettingsPage() {
                     />
                     <button
                       onClick={() => fileInputRef.current?.click()}
-                      className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-purple-500 to-purple-600 text-white rounded-lg hover:from-purple-600 hover:to-purple-700 transition-all shadow-md hover:shadow-lg"
+                      className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-primary to-primary text-white rounded-lg hover:from-primary hover:to-primary-dark transition-all shadow-md hover:shadow-lg"
                     >
                       <Upload className="w-5 h-5" />
                       Upload Logo
@@ -572,7 +654,7 @@ export default function SettingsPage() {
                         clinic_name: e.target.value,
                       })
                     }
-                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none"
+                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
                     placeholder="Enter clinic name"
                   />
                 </div>
@@ -590,7 +672,7 @@ export default function SettingsPage() {
                         registration_number: e.target.value,
                       })
                     }
-                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none"
+                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
                     placeholder="Enter registration number"
                   />
                 </div>
@@ -608,7 +690,7 @@ export default function SettingsPage() {
                         phone: e.target.value,
                       })
                     }
-                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none"
+                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
                     placeholder="Enter phone number"
                   />
                 </div>
@@ -626,7 +708,7 @@ export default function SettingsPage() {
                         email: e.target.value,
                       })
                     }
-                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none"
+                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
                     placeholder="Enter email address"
                   />
                 </div>
@@ -644,7 +726,7 @@ export default function SettingsPage() {
                         website: e.target.value,
                       })
                     }
-                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none"
+                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
                     placeholder="Enter website URL"
                   />
                 </div>
@@ -662,21 +744,10 @@ export default function SettingsPage() {
                       })
                     }
                     rows={3}
-                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none"
+                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
                     placeholder="Enter full address"
                   />
                 </div>
-              </div>
-
-              <div className="mt-6 flex justify-end">
-                <button
-                  onClick={() => saveSettings("clinic", clinicSettings)}
-                  disabled={loading}
-                  className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-purple-500 to-purple-600 text-white rounded-lg hover:from-purple-600 hover:to-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-md hover:shadow-lg"
-                >
-                  <Save className="w-5 h-5" />
-                  {loading ? "Saving..." : "Save Clinic Profile"}
-                </button>
               </div>
             </div>
           )}
@@ -686,7 +757,7 @@ export default function SettingsPage() {
             <div className="animate-fade-in">
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-                  <Clock className="w-6 h-6 text-teal-600" />
+                  <Clock className="w-6 h-6 text-secondary" />
                   Business Hours
                 </h2>
                 <button
@@ -702,7 +773,7 @@ export default function SettingsPage() {
                     );
                   }}
                   disabled={loading}
-                  className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-teal-500 to-teal-600 text-white rounded-lg hover:from-teal-600 hover:to-teal-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-md hover:shadow-lg"
+                  className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-secondary to-secondary text-white rounded-lg hover:from-secondary hover:to-secondary-dark disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-md hover:shadow-lg"
                 >
                   <Save className="w-5 h-5" />
                   {loading ? "Saving..." : "Save Business Hours"}
@@ -710,9 +781,9 @@ export default function SettingsPage() {
               </div>
 
               {/* Appointment Scheduling Settings */}
-              <div className="mb-6 p-5 bg-gradient-to-r from-blue-50 to-teal-50 rounded-xl border-2 border-teal-200">
+              <div className="mb-6 p-5 bg-gradient-to-r from-primary/5 to-secondary/5 rounded-xl border-2 border-secondary/20">
                 <h3 className="text-lg font-bold text-slate-900 mb-3 flex items-center gap-2">
-                  <Clock className="w-5 h-5 text-teal-600" />
+                  <Clock className="w-5 h-5 text-secondary" />
                   Appointment Scheduling
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -729,10 +800,11 @@ export default function SettingsPage() {
                       onChange={(e) =>
                         setBusinessHours({
                           ...businessHours,
-                          appointment_gap_minutes: parseInt(e.target.value) || 15,
+                          appointment_gap_minutes:
+                            parseInt(e.target.value) || 15,
                         })
                       }
-                      className="w-full px-4 py-2 border border-teal-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent outline-none"
+                      className="w-full px-4 py-2 border border-secondary/30 rounded-lg focus:ring-2 focus:ring-secondary focus:border-transparent outline-none"
                     />
                     <p className="text-sm text-slate-500 mt-1">
                       Minimum time gap between appointments
@@ -766,7 +838,7 @@ export default function SettingsPage() {
                             [`${day}_enabled`]: e.target.checked,
                           })
                         }
-                        className="w-5 h-5 text-teal-600 rounded focus:ring-teal-500"
+                        className="w-5 h-5 text-secondary rounded focus:ring-secondary"
                       />
                       <span className="font-medium text-slate-900 w-32 capitalize">
                         {day}
@@ -786,7 +858,7 @@ export default function SettingsPage() {
                                   [`${day}_open`]: e.target.value,
                                 })
                               }
-                              className="px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent outline-none"
+                              className="px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-secondary focus:border-transparent outline-none"
                             />
                           </div>
                           <div>
@@ -802,7 +874,7 @@ export default function SettingsPage() {
                                   [`${day}_close`]: e.target.value,
                                 })
                               }
-                              className="px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent outline-none"
+                              className="px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-secondary focus:border-transparent outline-none"
                             />
                           </div>
                         </div>
