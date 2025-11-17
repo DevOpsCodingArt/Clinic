@@ -86,15 +86,15 @@ export default function DateRangePicker({
     }
 
     if (isStartDate(date) || isEndDate(date)) {
-      return `${baseClasses} bg-blue-600 text-white hover:bg-blue-700 shadow-sm`
+      return `${baseClasses} bg-primary text-white hover:bg-primary-hover shadow-sm`
     }
 
     if (isDateInRange(date)) {
-      return `${baseClasses} bg-blue-100 text-blue-900 hover:bg-blue-200`
+      return `${baseClasses} bg-primary/10 text-primary-dark hover:bg-primary/20`
     }
 
     if (isToday(date)) {
-      return `${baseClasses} text-blue-600 font-bold border border-blue-600 hover:bg-blue-50`
+      return `${baseClasses} text-primary font-bold border border-primary hover:bg-primary/10`
     }
 
     return `${baseClasses} text-slate-700 hover:bg-slate-100`
@@ -111,7 +111,7 @@ export default function DateRangePicker({
       {/* Header */}
       <div className="flex items-center justify-between mb-3">
         <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-          <Calendar className="w-4 h-4 text-blue-600" />
+          <Calendar className="w-4 h-4 text-primary" />
           Select Date Range
         </h3>
         <button
@@ -123,7 +123,7 @@ export default function DateRangePicker({
       </div>
 
       {/* Selected Range Display */}
-      <div className="mb-3 p-2 bg-blue-50 rounded border border-blue-200">
+      <div className="mb-3 p-2 bg-primary/5 rounded border border-primary/20">
         <div className="flex items-center justify-between text-xs">
           <div>
             <span className="text-slate-600 font-medium">Start:</span>
@@ -238,7 +238,7 @@ export default function DateRangePicker({
         <button
           onClick={handleApply}
           disabled={!tempStartDate || !tempEndDate}
-          className="flex-1 px-3 py-1.5 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded hover:from-blue-700 hover:to-blue-800 transition-all font-medium text-xs shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+          className="flex-1 px-3 py-1.5 bg-gradient-to-r from-primary to-primary-dark text-white rounded hover:from-primary-dark hover:to-primary-dark transition-all font-medium text-xs shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
         >
           Apply
         </button>

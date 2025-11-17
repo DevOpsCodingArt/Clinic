@@ -60,14 +60,14 @@ export default function CalendarView({ items = [], onItemClick, onStatusChange, 
     timeFormat = "h:mm a",
     maxItemsPerDay = 3,
     statusColors = {
-      Completed: "bg-emerald-500",
+      Completed: "bg-secondary",
       Cancelled: "bg-red-500",
-      Confirmed: "bg-blue-500",
-      Scheduled: "bg-purple-500",
-      "No Show": "bg-orange-500",
+      Confirmed: "bg-primary",
+      Scheduled: "bg-primary",
+      "No Show": "bg-accent",
       default: "bg-slate-400",
     },
-    headerGradient = "from-indigo-500 via-purple-500 to-pink-500",
+    headerGradient = "from-primary via-primary to-primary",
     accentColor = "indigo",
     showTime = true,
     customItemRender = null,
@@ -180,11 +180,11 @@ export default function CalendarView({ items = [], onItemClick, onStatusChange, 
   // Get status badge color for modal
   const getStatusBadgeColor = (status) => {
     const colors = {
-      Completed: "bg-emerald-100 text-emerald-800",
+      Completed: "bg-secondary/10 text-secondary-dark",
       Cancelled: "bg-red-100 text-red-800",
-      Confirmed: "bg-blue-100 text-blue-800",
-      Scheduled: "bg-purple-100 text-purple-800",
-      "No Show": "bg-orange-100 text-orange-800",
+      Confirmed: "bg-primary/10 text-primary-dark",
+      Scheduled: "bg-primary/10 text-primary-dark",
+      "No Show": "bg-accent/10 text-accent-dark",
     };
     return colors[status] || "bg-slate-100 text-slate-800";
   };
@@ -287,7 +287,7 @@ export default function CalendarView({ items = [], onItemClick, onStatusChange, 
               onClick={() => setViewMode('month')}
               className={`px-6 py-2.5 rounded-lg font-semibold text-sm transition-all ${
                 viewMode === 'month'
-                  ? 'bg-white text-indigo-600 shadow-md'
+                  ? 'bg-white text-primary shadow-md'
                   : 'text-white hover:bg-white/20'
               }`}
             >
@@ -297,7 +297,7 @@ export default function CalendarView({ items = [], onItemClick, onStatusChange, 
               onClick={() => setViewMode('week')}
               className={`px-6 py-2.5 rounded-lg font-semibold text-sm transition-all ${
                 viewMode === 'week'
-                  ? 'bg-white text-indigo-600 shadow-md'
+                  ? 'bg-white text-primary shadow-md'
                   : 'text-white hover:bg-white/20'
               }`}
             >
@@ -307,7 +307,7 @@ export default function CalendarView({ items = [], onItemClick, onStatusChange, 
               onClick={() => setViewMode('day')}
               className={`px-6 py-2.5 rounded-lg font-semibold text-sm transition-all ${
                 viewMode === 'day'
-                  ? 'bg-white text-indigo-600 shadow-md'
+                  ? 'bg-white text-primary shadow-md'
                   : 'text-white hover:bg-white/20'
               }`}
             >
@@ -348,9 +348,9 @@ export default function CalendarView({ items = [], onItemClick, onStatusChange, 
                       className={`relative min-h-[140px] rounded-xl border-2 p-3 transition-all cursor-pointer ${
                         isCurrentMonth
                           ? isTodayDate
-                            ? "bg-gradient-to-br from-indigo-50 to-purple-50 border-indigo-500 ring-2 ring-indigo-300 shadow-lg"
+                            ? "bg-gradient-to-br from-primary/5 to-primary/5 border-primary ring-2 ring-primary/30 shadow-lg"
                             : hasItems
-                            ? "bg-white border-slate-300 hover:border-indigo-400 hover:shadow-xl hover:scale-105"
+                            ? "bg-white border-slate-300 hover:border-primary hover:shadow-xl hover:scale-105"
                             : "bg-slate-50/50 border-slate-200 hover:border-slate-300 hover:shadow-md"
                           : "bg-slate-50/30 border-slate-100/50"
                       } ${isPast && !isTodayDate ? "opacity-60" : ""}`}
@@ -361,7 +361,7 @@ export default function CalendarView({ items = [], onItemClick, onStatusChange, 
                           className={`text-lg font-bold ${
                             isCurrentMonth
                               ? isTodayDate
-                                ? "text-indigo-700"
+                                ? "text-primary-dark"
                                 : "text-slate-800"
                               : "text-slate-400"
                           }`}
@@ -371,7 +371,7 @@ export default function CalendarView({ items = [], onItemClick, onStatusChange, 
 
                         {/* Item count badge - Larger */}
                         {dayItems.length > 0 && (
-                          <div className="flex items-center justify-center min-w-[24px] h-[24px] px-2 bg-indigo-600 text-white text-xs font-bold rounded-full shadow-md">
+                          <div className="flex items-center justify-center min-w-[24px] h-[24px] px-2 bg-primary text-white text-xs font-bold rounded-full shadow-md">
                             {dayItems.length}
                           </div>
                         )}
@@ -384,7 +384,7 @@ export default function CalendarView({ items = [], onItemClick, onStatusChange, 
                           .map((item) => renderItem(item, true))}
 
                         {dayItems.length > maxItemsPerDay && (
-                          <div className="text-xs text-center py-2 px-2 bg-gradient-to-r from-indigo-100 to-purple-100 text-indigo-700 font-bold rounded-lg cursor-pointer hover:from-indigo-200 hover:to-purple-200 transition-all">
+                          <div className="text-xs text-center py-2 px-2 bg-gradient-to-r from-primary/10 to-primary/10 text-primary-dark font-bold rounded-lg cursor-pointer hover:from-primary/20 hover:to-primary/20 transition-all">
                             +{dayItems.length - maxItemsPerDay} more
                           </div>
                         )}
@@ -392,7 +392,7 @@ export default function CalendarView({ items = [], onItemClick, onStatusChange, 
 
                       {/* Today indicator - More prominent */}
                       {isTodayDate && (
-                        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-indigo-600 to-transparent rounded-t-xl"></div>
+                        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-primary to-transparent rounded-t-xl"></div>
                       )}
                     </div>
                   );
@@ -413,11 +413,11 @@ export default function CalendarView({ items = [], onItemClick, onStatusChange, 
                       const date = addDays(weekStart, i);
                       const isTodayDate = isToday(date);
                       return (
-                        <div key={i} className={`text-center p-3 rounded-lg ${isTodayDate ? 'bg-indigo-100' : 'bg-slate-50'}`}>
-                          <div className={`text-xs font-medium ${isTodayDate ? 'text-indigo-600' : 'text-slate-500'}`}>
+                        <div key={i} className={`text-center p-3 rounded-lg ${isTodayDate ? 'bg-primary/10' : 'bg-slate-50'}`}>
+                          <div className={`text-xs font-medium ${isTodayDate ? 'text-primary' : 'text-slate-500'}`}>
                             {format(date, 'EEE')}
                           </div>
-                          <div className={`text-lg font-bold ${isTodayDate ? 'text-indigo-700' : 'text-slate-900'}`}>
+                          <div className={`text-lg font-bold ${isTodayDate ? 'text-primary-dark' : 'text-slate-900'}`}>
                             {format(date, 'd')}
                           </div>
                         </div>
@@ -479,16 +479,16 @@ export default function CalendarView({ items = [], onItemClick, onStatusChange, 
                     key={hour}
                     className={`flex gap-4 p-4 rounded-xl border-2 ${
                       isCurrentHour
-                        ? 'border-indigo-500 bg-indigo-50'
+                        ? 'border-primary bg-primary/5'
                         : 'border-slate-200 bg-white hover:border-slate-300'
                     } transition-all`}
                   >
                     <div className="w-24 flex-shrink-0">
-                      <div className={`text-sm font-bold ${isCurrentHour ? 'text-indigo-600' : 'text-slate-600'}`}>
+                      <div className={`text-sm font-bold ${isCurrentHour ? 'text-primary' : 'text-slate-600'}`}>
                         {format(setHours(new Date(), hour), 'h:mm a')}
                       </div>
                       {isCurrentHour && (
-                        <div className="text-xs text-indigo-500 font-medium">Now</div>
+                        <div className="text-xs text-primary font-medium">Now</div>
                       )}
                     </div>
                     <div className="flex-1 space-y-2">
@@ -497,12 +497,12 @@ export default function CalendarView({ items = [], onItemClick, onStatusChange, 
                           <div
                             key={item.id}
                             onClick={() => onItemClick?.(item.id)}
-                            className="p-4 rounded-lg border-2 border-slate-200 hover:border-indigo-400 hover:shadow-lg transition-all cursor-pointer group"
+                            className="p-4 rounded-lg border-2 border-slate-200 hover:border-primary hover:shadow-lg transition-all cursor-pointer group"
                             style={{ backgroundColor: `${getStatusColor(item[statusField])}10` }}
                           >
                             <div className="flex items-start justify-between">
                               <div className="flex-1">
-                                <div className="font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">
+                                <div className="font-bold text-slate-900 group-hover:text-primary transition-colors">
                                   {getNestedValue(item, titleField)}
                                 </div>
                                 <div className="text-sm text-slate-600 mt-1">
@@ -656,7 +656,7 @@ export default function CalendarView({ items = [], onItemClick, onStatusChange, 
                       return (
                         <div
                           key={item.id}
-                          className="bg-slate-50 rounded-xl p-5 border-2 border-slate-200 hover:border-indigo-400 hover:shadow-lg transition-all group"
+                          className="bg-slate-50 rounded-xl p-5 border-2 border-slate-200 hover:border-primary hover:shadow-lg transition-all group"
                         >
                           <div className="flex items-start justify-between mb-4">
                             <div
@@ -675,7 +675,7 @@ export default function CalendarView({ items = [], onItemClick, onStatusChange, 
                                 {patientName.charAt(0).toUpperCase()}
                               </div>
                               <div>
-                                <h4 className="text-lg font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">
+                                <h4 className="text-lg font-bold text-slate-900 group-hover:text-primary transition-colors">
                                   {patientName}
                                 </h4>
                                 <div className="flex items-center gap-2 text-sm text-slate-600 mt-0.5">
@@ -708,7 +708,7 @@ export default function CalendarView({ items = [], onItemClick, onStatusChange, 
                                     onStatusChange(item.id, newStatus);
                                   }}
                                   onClick={(e) => e.stopPropagation()}
-                                  className="px-3 py-1.5 text-xs font-medium border-2 border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent cursor-pointer hover:border-indigo-400 transition-all bg-white"
+                                  className="px-3 py-1.5 text-xs font-medium border-2 border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer hover:border-primary transition-all bg-white"
                                 >
                                   <option value="Scheduled">Scheduled</option>
                                   <option value="Completed">Completed</option>
@@ -726,13 +726,13 @@ export default function CalendarView({ items = [], onItemClick, onStatusChange, 
                             }}
                           >
                             <div className="flex items-center gap-2 text-sm text-slate-700">
-                              <User className="w-4 h-4 text-indigo-500" />
+                              <User className="w-4 h-4 text-primary" />
                               <span className="font-medium">Doctor:</span>
                               <span>{doctorName}</span>
                             </div>
 
                             <div className="flex items-start gap-2 text-sm text-slate-700">
-                              <FileText className="w-4 h-4 text-indigo-500 mt-0.5" />
+                              <FileText className="w-4 h-4 text-primary mt-0.5" />
                               <div>
                                 <span className="font-medium">Reason:</span>
                                 <span className="ml-2">{reason}</span>

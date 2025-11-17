@@ -13,7 +13,7 @@ export default function ImportModal({ isOpen, onClose, previewData, onConfirm, l
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
         {/* Header */}
-        <div className="sticky top-0 bg-gradient-to-r from-green-600 to-emerald-600 text-white px-6 py-4 rounded-t-xl flex items-center justify-between">
+        <div className="sticky top-0 bg-gradient-to-r from-secondary to-secondary text-white px-6 py-4 rounded-t-xl flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Upload className="w-6 h-6" />
             <h2 className="text-xl font-bold">Import Data Preview</h2>
@@ -30,9 +30,9 @@ export default function ImportModal({ isOpen, onClose, previewData, onConfirm, l
         {/* Body */}
         <div className="p-6 space-y-6">
           {/* File Info */}
-          <div className="bg-blue-50 border-2 border-blue-200 rounded-lg p-4">
+          <div className="bg-primary/5 border-2 border-primary/20 rounded-lg p-4">
             <div className="flex items-start gap-3">
-              <FileJson className="w-6 h-6 text-blue-600 flex-shrink-0 mt-0.5" />
+              <FileJson className="w-6 h-6 text-primary flex-shrink-0 mt-0.5" />
               <div className="flex-1">
                 <h3 className="font-semibold text-slate-900">File Information</h3>
                 <div className="mt-2 space-y-1 text-sm">
@@ -82,7 +82,7 @@ export default function ImportModal({ isOpen, onClose, previewData, onConfirm, l
                         {type}
                       </span>
                     </div>
-                    <div className="text-2xl font-bold text-blue-600">{count}</div>
+                    <div className="text-2xl font-bold text-primary">{count}</div>
                     <div className="text-xs text-slate-600 mt-1">
                       {count === 1 ? 'record' : 'records'}
                     </div>
@@ -92,11 +92,11 @@ export default function ImportModal({ isOpen, onClose, previewData, onConfirm, l
             </div>
 
             {dataTypes.length === 0 && (
-              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 flex items-start gap-3">
-                <AlertTriangle className="w-5 h-5 text-yellow-600 flex-shrink-0 mt-0.5" />
+              <div className="bg-accent/5 border border-accent/20 rounded-lg p-4 flex items-start gap-3">
+                <AlertTriangle className="w-5 h-5 text-accent flex-shrink-0 mt-0.5" />
                 <div>
-                  <p className="font-medium text-yellow-900">No Data Found</p>
-                  <p className="text-sm text-yellow-700 mt-1">
+                  <p className="font-medium text-accent-dark">No Data Found</p>
+                  <p className="text-sm text-accent-dark mt-1">
                     The selected file doesn't contain any data to import.
                   </p>
                 </div>
@@ -105,12 +105,12 @@ export default function ImportModal({ isOpen, onClose, previewData, onConfirm, l
           </div>
 
           {/* Warning */}
-          <div className="bg-orange-50 border border-orange-200 rounded-lg p-4">
+          <div className="bg-accent/5 border border-accent/20 rounded-lg p-4">
             <div className="flex items-start gap-3">
-              <AlertTriangle className="w-5 h-5 text-orange-600 flex-shrink-0 mt-0.5" />
+              <AlertTriangle className="w-5 h-5 text-accent flex-shrink-0 mt-0.5" />
               <div>
-                <h4 className="font-semibold text-orange-900">Important Note</h4>
-                <p className="text-sm text-orange-700 mt-1">
+                <h4 className="font-semibold text-accent-dark">Important Note</h4>
+                <p className="text-sm text-accent-dark mt-1">
                   Importing data will add new records to your database. Existing records will not be affected.
                   Make sure to create a backup before importing if needed.
                 </p>
@@ -131,7 +131,7 @@ export default function ImportModal({ isOpen, onClose, previewData, onConfirm, l
           <button
             onClick={onConfirm}
             disabled={loading || dataTypes.length === 0}
-            className="px-6 py-2.5 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-lg hover:from-green-700 hover:to-emerald-700 transition-all shadow-md hover:shadow-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+            className="px-6 py-2.5 bg-gradient-to-r from-secondary to-secondary text-white rounded-lg hover:from-secondary-dark hover:to-secondary-dark transition-all shadow-md hover:shadow-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
           >
             {loading ? (
               <>

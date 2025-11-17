@@ -341,9 +341,9 @@ export default function AddAppointmentModal({ isOpen, onClose, onSuccess }) {
         )}
 
         {/* Appointment Selection Section */}
-        <div className="bg-gradient-to-br from-blue-50 via-cyan-50 to-blue-50 border border-blue-200 rounded-xl p-5 space-y-4">
+        <div className="bg-gradient-to-br from-primary/5 via-secondary/5 to-primary/5 border border-primary/20 rounded-xl p-5 space-y-4">
           <div className="flex items-center gap-3 mb-4">
-            <div className="p-2 bg-blue-600 rounded-lg shadow-sm">
+            <div className="p-2 bg-primary rounded-lg shadow-sm">
               <Calendar className="w-5 h-5 text-white" />
             </div>
             <h3 className="font-bold text-slate-800">Appointment Details</h3>
@@ -400,15 +400,15 @@ export default function AddAppointmentModal({ isOpen, onClose, onSuccess }) {
               onChange={handleChange}
               className={`w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:border-transparent outline-none transition-all font-medium ${
                 timeConflictWarning
-                  ? "border-amber-400 focus:ring-amber-500 bg-amber-50"
-                  : "border-blue-300 focus:ring-blue-500 hover:border-blue-400"
+                  ? "border-accent focus:ring-accent bg-accent/5"
+                  : "border-primary/30 focus:ring-primary hover:border-primary"
               }`}
               disabled={loading}
             />
             {timeConflictWarning && (
-              <div className="mt-3 flex items-start gap-2 p-3 bg-amber-50 border border-amber-300 rounded-lg">
-                <AlertCircle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
-                <p className="text-sm text-amber-800 font-medium leading-relaxed">
+              <div className="mt-3 flex items-start gap-2 p-3 bg-accent/5 border border-accent/30 rounded-lg">
+                <AlertCircle className="w-5 h-5 text-accent flex-shrink-0 mt-0.5" />
+                <p className="text-sm text-accent-dark font-medium leading-relaxed">
                   {timeConflictWarning}
                 </p>
               </div>
@@ -425,16 +425,16 @@ export default function AddAppointmentModal({ isOpen, onClose, onSuccess }) {
               onChange={handleChange}
               placeholder="Describe the reason for this appointment..."
               rows="3"
-              className="w-full px-4 py-2.5 border border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all resize-none hover:border-blue-400"
+              className="w-full px-4 py-2.5 border border-primary/30 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all resize-none hover:border-primary"
               disabled={loading}
             />
           </div>
         </div>
 
         {/* Payment Section */}
-        <div className="bg-gradient-to-br from-purple-50 via-pink-50 to-purple-50 border border-purple-200 rounded-xl p-5 space-y-4">
+        <div className="bg-gradient-to-br from-primary/5 via-primary/5 to-primary/5 border border-primary/20 rounded-xl p-5 space-y-4">
           <div className="flex items-center gap-3 mb-4">
-            <div className="p-2 bg-purple-600 rounded-lg shadow-sm">
+            <div className="p-2 bg-primary rounded-lg shadow-sm">
               <Save className="w-5 h-5 text-white" />
             </div>
             <h3 className="font-bold text-slate-800">Payment Information</h3>
@@ -453,7 +453,7 @@ export default function AddAppointmentModal({ isOpen, onClose, onSuccess }) {
                 min="0"
                 step="0.01"
                 placeholder="0.00"
-                className="w-full px-4 py-2.5 border border-purple-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all hover:border-purple-400"
+                className="w-full px-4 py-2.5 border border-primary/30 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all hover:border-primary"
                 disabled={loading}
               />
             </div>
@@ -470,7 +470,7 @@ export default function AddAppointmentModal({ isOpen, onClose, onSuccess }) {
                 min="0"
                 step="0.01"
                 placeholder="0.00"
-                className="w-full px-4 py-2.5 border border-purple-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all hover:border-purple-400"
+                className="w-full px-4 py-2.5 border border-primary/30 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all hover:border-primary"
                 disabled={loading}
               />
             </div>
@@ -485,7 +485,7 @@ export default function AddAppointmentModal({ isOpen, onClose, onSuccess }) {
                 name="payment_status"
                 value={formData.payment_status}
                 onChange={handleChange}
-                className="w-full px-4 py-2.5 border border-purple-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all hover:border-purple-400 bg-white"
+                className="w-full px-4 py-2.5 border border-primary/30 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all hover:border-primary bg-white"
                 disabled={loading}
               >
                 <option value="Pending">Pending</option>
@@ -503,7 +503,7 @@ export default function AddAppointmentModal({ isOpen, onClose, onSuccess }) {
                 name="payment_method"
                 value={formData.payment_method}
                 onChange={handleChange}
-                className="w-full px-4 py-2.5 border border-purple-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all hover:border-purple-400 bg-white"
+                className="w-full px-4 py-2.5 border border-primary/30 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all hover:border-primary bg-white"
                 disabled={loading}
               >
                 <option value="">Not Paid</option>
@@ -518,16 +518,16 @@ export default function AddAppointmentModal({ isOpen, onClose, onSuccess }) {
 
           {/* Outstanding Amount Indicator */}
           {outstandingAmount > 0 && (
-            <div className="bg-gradient-to-r from-amber-100 to-orange-100 border border-amber-400 border-l-4 border-l-amber-600 p-4 rounded-lg">
+            <div className="bg-gradient-to-r from-accent/10 to-accent/10 border border-accent border-l-4 border-l-accent-dark p-4 rounded-lg">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-bold text-amber-900">
+                <span className="text-sm font-bold text-accent-dark">
                   Outstanding Amount:
                 </span>
-                <span className="text-xl font-bold text-amber-950">
+                <span className="text-xl font-bold text-accent-dark">
                   PKR {outstandingAmount.toFixed(2)}
                 </span>
               </div>
-              <p className="text-xs text-amber-800 mt-2 font-medium">
+              <p className="text-xs text-accent-dark mt-2 font-medium">
                 Will be collected at invoice creation
               </p>
             </div>
@@ -546,7 +546,7 @@ export default function AddAppointmentModal({ isOpen, onClose, onSuccess }) {
           <button
             type="submit"
             disabled={loading}
-            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-green-600 via-teal-600 to-cyan-600 text-white rounded-lg hover:from-green-700 hover:via-teal-700 hover:to-cyan-700 transition-all shadow-lg hover:shadow-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-[1.02] active:scale-[0.98]"
+            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-primary via-primary to-primary text-white rounded-lg hover:from-primary-dark hover:via-primary-dark hover:to-primary-dark transition-all shadow-lg hover:shadow-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-[1.02] active:scale-[0.98]"
           >
             {loading ? (
               <>

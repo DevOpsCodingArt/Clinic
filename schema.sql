@@ -124,16 +124,17 @@ CREATE TABLE staff (
     qualification VARCHAR(255),
     gender VARCHAR(20) NOT NULL CHECK (gender IN ('Male', 'Female', 'Other')),
     salary DECIMAL(10,2),
-    working_days VARCHAR(50), -- e.g., 'Mon-Fri'
-    shift_time VARCHAR(50), -- e.g., '9 AM - 5 PM'
+    -- Working days and hours (structured, compatible with doctors table)
+    available_days TEXT[], -- e.g., ['Monday','Tuesday']
+    working_hours JSONB DEFAULT '[]'::jsonb, -- Array of objects: [{day: 'Monday', start_time: '09:00', end_time: '17:00'}]
     date_of_joining DATE,
-    status VARCHAR(20) DEFAULT 'Active' CHECK (status IN ('Active', 'Inactive', 'On Leave')),
+    -- status removed for staff; UI no longer relies on this column
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
 CREATE INDEX idx_staff_role ON staff(role);
-CREATE INDEX idx_staff_status ON staff(status);
+CREATE INDEX idx_staff_working_hours ON staff USING GIN (working_hours);
 
 -- ============================================
 -- SERVICES TABLE

@@ -1,13 +1,15 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Drawer } from "@/shared/components/ui";
+import { Drawer, useToast } from "@/shared/components/ui";
+import { useAddService } from "@/hooks/useData";
 import { db } from "@/lib/supabase";
 import { Briefcase, Save } from "lucide-react";
 
 export default function AddServiceModal({ isOpen, onClose, onSuccess }) {
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const toast = useToast();
+  const { mutateAsync: addService } = useAddService();
   const [formData, setFormData] = useState({
     name: "",
     service_type: "Consultation",
@@ -18,6 +20,7 @@ export default function AddServiceModal({ isOpen, onClose, onSuccess }) {
     icon: "",
     status: "Active",
   });
+  const [error, setError] = useState("");
 
   useEffect(() => {
     if (!isOpen) {
@@ -40,16 +43,19 @@ export default function AddServiceModal({ isOpen, onClose, onSuccess }) {
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
-    setError("");
   };
 
   const validateForm = () => {
     if (!formData.name?.trim()) {
-      setError("Service name is required");
+      toast.error("Service name is required");
       return false;
     }
-    if (!formData.fee) {
-      setError("Fee is required");
+    if (
+      formData.fee === "" ||
+      formData.fee === null ||
+      formData.fee === undefined
+    ) {
+      toast.error("Fee is required");
       return false;
     }
     return true;
@@ -61,7 +67,6 @@ export default function AddServiceModal({ isOpen, onClose, onSuccess }) {
 
     try {
       setLoading(true);
-      setError("");
 
       const serviceData = {
         ...formData,
@@ -69,18 +74,22 @@ export default function AddServiceModal({ isOpen, onClose, onSuccess }) {
       };
 
       // Convert duration to integer if provided, otherwise remove it
-      if (formData.duration && formData.duration.trim() !== "") {
+      if (formData.duration && String(formData.duration).trim() !== "") {
         serviceData.duration = parseInt(formData.duration);
       } else {
-        delete serviceData.duration; // Remove empty duration field
+        delete serviceData.duration;
       }
 
-      await db.services.create(serviceData);
+      // Use mutation hook which emits data-change for refetch
+      await addService(serviceData);
+      toast.success(`${serviceData.name || "Service"} added successfully`);
       if (onSuccess) onSuccess();
       onClose();
     } catch (err) {
       console.error("Error creating service:", err);
-      setError("Failed to create service. Please try again.");
+      const msg = err?.message || "Failed to create service. Please try again.";
+      toast.error(msg);
+      setError(msg);
     } finally {
       setLoading(false);
     }
@@ -95,16 +104,12 @@ export default function AddServiceModal({ isOpen, onClose, onSuccess }) {
       closeOnBackdropClick={!loading}
     >
       <form onSubmit={handleSubmit} className="space-y-6">
-        {error && (
-          <div className="bg-red-50 border-l-4 border-red-500 text-red-700 px-4 py-3 rounded-lg">
-            {error}
-          </div>
-        )}
+        {/* Errors are displayed via toast notifications */}
 
         {/* Service Details Section */}
-        <div className="bg-gradient-to-br from-orange-50 via-amber-50 to-orange-50 border border-orange-200 rounded-xl p-5 space-y-4">
+        <div className="bg-gradient-to-br from-accent/5 via-accent/5 to-accent/5 border border-accent/20 rounded-xl p-5 space-y-4">
           <div className="flex items-center gap-3 mb-4">
-            <div className="p-2 bg-orange-600 rounded-lg shadow-sm">
+            <div className="p-2 bg-accent rounded-lg shadow-sm">
               <Briefcase className="w-5 h-5 text-white" />
             </div>
             <h3 className="font-bold text-slate-800">Service Details</h3>
@@ -119,7 +124,7 @@ export default function AddServiceModal({ isOpen, onClose, onSuccess }) {
               name="name"
               value={formData.name}
               onChange={handleChange}
-              className="w-full px-4 py-2.5 border border-orange-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none transition-all bg-white hover:border-orange-400 shadow-sm"
+              className="w-full px-4 py-2.5 border border-accent/30 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent outline-none transition-all bg-white hover:border-accent shadow-sm"
               placeholder="e.g., General Consultation"
               disabled={loading}
             />
@@ -134,7 +139,7 @@ export default function AddServiceModal({ isOpen, onClose, onSuccess }) {
                 name="service_type"
                 value={formData.service_type}
                 onChange={handleChange}
-                className="w-full px-4 py-2.5 border border-orange-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none transition-all bg-white hover:border-orange-400"
+                className="w-full px-4 py-2.5 border border-accent/30 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent outline-none transition-all bg-white hover:border-accent"
                 disabled={loading}
               >
                 <option value="Consultation">Consultation</option>
@@ -155,7 +160,7 @@ export default function AddServiceModal({ isOpen, onClose, onSuccess }) {
                 name="fee"
                 value={formData.fee}
                 onChange={handleChange}
-                className="w-full px-4 py-2.5 border border-orange-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none transition-all bg-white hover:border-orange-400"
+                className="w-full px-4 py-2.5 border border-accent/30 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent outline-none transition-all bg-white hover:border-accent"
                 placeholder="e.g., 1500"
                 min="0"
                 step="0.01"
@@ -174,7 +179,7 @@ export default function AddServiceModal({ isOpen, onClose, onSuccess }) {
                 name="duration"
                 value={formData.duration}
                 onChange={handleChange}
-                className="w-full px-4 py-2.5 border border-orange-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none transition-all bg-white hover:border-orange-400"
+                className="w-full px-4 py-2.5 border border-accent/30 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent outline-none transition-all bg-white hover:border-accent"
                 placeholder="e.g., 30"
                 min="0"
                 disabled={loading}
@@ -190,7 +195,7 @@ export default function AddServiceModal({ isOpen, onClose, onSuccess }) {
                 name="department"
                 value={formData.department}
                 onChange={handleChange}
-                className="w-full px-4 py-2.5 border border-orange-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none transition-all bg-white hover:border-orange-400"
+                className="w-full px-4 py-2.5 border border-accent/30 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent outline-none transition-all bg-white hover:border-accent"
                 placeholder="e.g., Cardiology"
                 disabled={loading}
               />
@@ -207,7 +212,7 @@ export default function AddServiceModal({ isOpen, onClose, onSuccess }) {
                 name="icon"
                 value={formData.icon}
                 onChange={handleChange}
-                className="w-full px-4 py-2.5 border border-orange-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none transition-all bg-white hover:border-orange-400"
+                className="w-full px-4 py-2.5 border border-accent/30 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent outline-none transition-all bg-white hover:border-accent"
                 placeholder="e.g., Stethoscope"
                 disabled={loading}
               />
@@ -221,7 +226,7 @@ export default function AddServiceModal({ isOpen, onClose, onSuccess }) {
                 name="status"
                 value={formData.status}
                 onChange={handleChange}
-                className="w-full px-4 py-2.5 border border-orange-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none transition-all bg-white hover:border-orange-400"
+                className="w-full px-4 py-2.5 border border-accent/30 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent outline-none transition-all bg-white hover:border-accent"
                 disabled={loading}
               >
                 <option value="Active">Active</option>
@@ -240,7 +245,7 @@ export default function AddServiceModal({ isOpen, onClose, onSuccess }) {
               onChange={handleChange}
               placeholder="Enter service description (optional)"
               rows="3"
-              className="w-full px-4 py-2.5 border border-orange-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none transition-all resize-none hover:border-orange-400"
+              className="w-full px-4 py-2.5 border border-accent/30 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent outline-none transition-all resize-none hover:border-accent"
               disabled={loading}
             />
           </div>
@@ -258,7 +263,7 @@ export default function AddServiceModal({ isOpen, onClose, onSuccess }) {
           <button
             type="submit"
             disabled={loading}
-            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-orange-600 via-amber-600 to-orange-600 text-white rounded-lg hover:from-orange-700 hover:via-amber-700 hover:to-orange-700 transition-all shadow-lg hover:shadow-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-[1.02] active:scale-[0.98]"
+            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-accent via-accent to-accent text-white rounded-lg hover:from-accent-dark hover:via-accent-dark hover:to-accent-dark transition-all shadow-lg hover:shadow-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-[1.02] active:scale-[0.98]"
           >
             {loading ? (
               <>

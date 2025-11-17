@@ -80,7 +80,7 @@ export default function Pagination({
           id="itemsPerPage"
           value={itemsPerPage}
           onChange={handleItemsPerPageChange}
-          className="px-3 py-1.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
+          className="px-3 py-1.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
         >
           {itemsPerPageOptions.map((option) => (
             <option key={option} value={option}>
@@ -142,7 +142,7 @@ export default function Pagination({
                 onClick={() => handlePageChange(page)}
                 className={`min-w-[36px] px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
                   currentPage === page
-                    ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-md'
+                    ? 'bg-gradient-to-r from-primary to-primary text-white shadow-md'
                     : 'text-slate-700 hover:bg-slate-100'
                 }`}
               >

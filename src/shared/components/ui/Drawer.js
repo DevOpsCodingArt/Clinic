@@ -153,7 +153,7 @@ export default function Drawer({
           >
             {/* Header with slide animation */}
             <div
-              className={`sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-4 transition-all duration-300 ease-out ${
+              className={`sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-gradient-to-r from-primary to-primary px-6 py-4 transition-all duration-300 ease-out ${
                 isAnimatingIn
                   ? "translate-y-0 opacity-100"
                   : "-translate-y-4 opacity-0"

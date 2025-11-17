@@ -32,7 +32,7 @@ export default function ViewServiceModal({ isOpen, onClose, serviceId }) {
 
   const getStatusColor = (status) => {
     return status === "active" || status === "Active"
-      ? "bg-green-100 text-green-700 border-green-200"
+      ? "bg-secondary/10 text-secondary-dark border-secondary/20"
       : "bg-gray-100 text-gray-700 border-gray-200";
   };
 
@@ -40,7 +40,7 @@ export default function ViewServiceModal({ isOpen, onClose, serviceId }) {
     <Drawer isOpen={isOpen} onClose={onClose} title="Service Details" size="xl">
       {loading ? (
         <div className="flex justify-center py-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
         </div>
       ) : service ? (
         <div className="space-y-6">
@@ -49,7 +49,7 @@ export default function ViewServiceModal({ isOpen, onClose, serviceId }) {
               {service.service_name || service.name || "N/A"}
             </h3>
             <div className="flex items-center gap-2 mt-2">
-              <span className="inline-flex items-center px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm font-semibold border border-blue-200">
+              <span className="inline-flex items-center px-3 py-1 bg-primary/10 text-primary-dark rounded-full text-sm font-semibold border border-primary/20">
                 <Briefcase className="w-4 h-4 mr-1" />
                 {service.service_type || "General"}
               </span>
@@ -69,12 +69,12 @@ export default function ViewServiceModal({ isOpen, onClose, serviceId }) {
             </h4>
             <div className="space-y-4">
               <div className="flex items-start gap-3">
-                <div className="bg-green-100 p-2 rounded-lg">
-                  <DollarSign className="w-5 h-5 text-green-600" />
+                <div className="bg-secondary/10 p-2 rounded-lg">
+                  <DollarSign className="w-5 h-5 text-secondary" />
                 </div>
                 <div>
                   <p className="text-xs text-slate-600">Service Fee</p>
-                  <p className="text-xl font-bold text-green-600">
+                  <p className="text-xl font-bold text-secondary">
                     Rs{" "}
                     {service.fees || service.fee
                       ? parseFloat(service.fees || service.fee).toLocaleString()
@@ -85,8 +85,8 @@ export default function ViewServiceModal({ isOpen, onClose, serviceId }) {
 
               {service.description && (
                 <div className="flex items-start gap-3">
-                  <div className="bg-blue-100 p-2 rounded-lg">
-                    <FileText className="w-5 h-5 text-blue-600" />
+                  <div className="bg-primary/10 p-2 rounded-lg">
+                    <FileText className="w-5 h-5 text-primary" />
                   </div>
                   <div className="flex-1">
                     <p className="text-xs text-slate-600 mb-1">Description</p>

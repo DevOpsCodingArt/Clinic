@@ -136,7 +136,7 @@ export default function AddPaymentModal({
     >
       {loadingData ? (
         <div className="flex justify-center py-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -148,16 +148,16 @@ export default function AddPaymentModal({
 
           {/* Invoice Summary Section */}
           {invoice && (
-            <div className="bg-gradient-to-br from-blue-50 via-indigo-50 to-blue-50 border border-blue-200 rounded-xl p-5 space-y-3">
+            <div className="bg-gradient-to-br from-primary/5 via-primary/5 to-primary/5 border border-primary/20 rounded-xl p-5 space-y-3">
               <div className="flex items-center gap-3 mb-4">
-                <div className="p-2 bg-blue-600 rounded-lg shadow-sm">
+                <div className="p-2 bg-primary rounded-lg shadow-sm">
                   <DollarSign className="w-5 h-5 text-white" />
                 </div>
                 <h3 className="font-bold text-slate-800">Invoice Details</h3>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
-                <div className="bg-white rounded-lg p-3 border border-blue-200">
+                <div className="bg-white rounded-lg p-3 border border-primary/20">
                   <span className="text-xs text-slate-600 font-semibold uppercase">
                     Invoice #
                   </span>
@@ -166,7 +166,7 @@ export default function AddPaymentModal({
                   </div>
                 </div>
 
-                <div className="bg-white rounded-lg p-3 border border-blue-200">
+                <div className="bg-white rounded-lg p-3 border border-primary/20">
                   <span className="text-xs text-slate-600 font-semibold uppercase">
                     Patient
                   </span>
@@ -175,7 +175,7 @@ export default function AddPaymentModal({
                   </div>
                 </div>
 
-                <div className="bg-white rounded-lg p-3 border border-blue-200">
+                <div className="bg-white rounded-lg p-3 border border-primary/20">
                   <span className="text-xs text-slate-600 font-semibold uppercase">
                     Total
                   </span>
@@ -184,16 +184,16 @@ export default function AddPaymentModal({
                   </div>
                 </div>
 
-                <div className="bg-white rounded-lg p-3 border border-green-200">
-                  <span className="text-xs text-green-600 font-semibold uppercase">
+                <div className="bg-white rounded-lg p-3 border border-secondary/20">
+                  <span className="text-xs text-secondary font-semibold uppercase">
                     Paid
                   </span>
-                  <div className="text-lg font-bold text-green-600 mt-1">
+                  <div className="text-lg font-bold text-secondary mt-1">
                     PKR {parseFloat(invoice.paid_amount || 0).toLocaleString()}
                   </div>
                 </div>
 
-                <div className="col-span-2 bg-gradient-to-r from-red-50 to-orange-50 rounded-lg p-3 border border-red-200">
+                <div className="col-span-2 bg-gradient-to-r from-red-50 to-accent/5 rounded-lg p-3 border border-red-200">
                   <span className="text-xs text-red-600 font-semibold uppercase">
                     Outstanding
                   </span>
@@ -206,9 +206,9 @@ export default function AddPaymentModal({
           )}
 
           {/* Payment Details Section */}
-          <div className="bg-gradient-to-br from-purple-50 via-pink-50 to-purple-50 border border-purple-200 rounded-xl p-5 space-y-4">
+          <div className="bg-gradient-to-br from-primary/5 via-primary/5 to-primary/5 border border-primary/20 rounded-xl p-5 space-y-4">
             <div className="flex items-center gap-3 mb-4">
-              <div className="p-2 bg-purple-600 rounded-lg shadow-sm">
+              <div className="p-2 bg-primary rounded-lg shadow-sm">
                 <Save className="w-5 h-5 text-white" />
               </div>
               <h3 className="font-bold text-slate-800">Payment Information</h3>
@@ -223,7 +223,7 @@ export default function AddPaymentModal({
                 name="payment_amount"
                 value={formData.payment_amount}
                 onChange={handleChange}
-                className="w-full px-4 py-2.5 border border-purple-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all bg-white hover:border-purple-400 shadow-sm"
+                className="w-full px-4 py-2.5 border border-primary/30 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all bg-white hover:border-primary shadow-sm"
                 placeholder="0.00"
                 min="0"
                 step="0.01"
@@ -240,7 +240,7 @@ export default function AddPaymentModal({
                   name="payment_method"
                   value={formData.payment_method}
                   onChange={handleChange}
-                  className="w-full px-4 py-2.5 border border-purple-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all bg-white hover:border-purple-400"
+                  className="w-full px-4 py-2.5 border border-primary/30 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all bg-white hover:border-primary"
                   disabled={loading}
                 >
                   <option value="Cash">Cash</option>
@@ -261,7 +261,7 @@ export default function AddPaymentModal({
                   name="payment_date"
                   value={formData.payment_date}
                   onChange={handleChange}
-                  className="w-full px-4 py-2.5 border border-purple-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all bg-white hover:border-purple-400"
+                  className="w-full px-4 py-2.5 border border-primary/30 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all bg-white hover:border-primary"
                   disabled={loading}
                 />
               </div>
@@ -281,7 +281,7 @@ export default function AddPaymentModal({
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 text-white rounded-lg hover:from-purple-700 hover:via-pink-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-[1.02] active:scale-[0.98]"
+              className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-primary via-primary to-primary text-white rounded-lg hover:from-primary-dark hover:via-primary-dark hover:to-primary-dark transition-all shadow-lg hover:shadow-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-[1.02] active:scale-[0.98]"
             >
               {loading ? (
                 <>

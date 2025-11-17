@@ -1,175 +1,238 @@
-'use client'
+"use client";
 
-import { Suspense, useEffect, useState, useMemo } from 'react'
-import { useSearchParams } from 'next/navigation'
-import { db } from '@/lib/supabase'
-import { Briefcase, Search, Edit, DollarSign, Trash2, Stethoscope, TestTube, Scissors, Activity, Heart, Zap, Clock, Eye, UserPlus, LayoutGrid, List } from 'lucide-react'
-import { AddServiceModal, EditServiceModal, ViewServiceModal, AddPatientServicesModal } from '@/features/services/components'
-import { useToast, ConfirmDialog, Pagination } from '@/shared/components/ui'
-import { useServices } from '@/hooks/useData'
+import { Suspense, useEffect, useState, useMemo } from "react";
+import { useSearchParams } from "next/navigation";
+import { db } from "@/lib/supabase";
+import {
+  Briefcase,
+  Search,
+  Edit,
+  DollarSign,
+  Trash2,
+  Stethoscope,
+  TestTube,
+  Scissors,
+  Activity,
+  Heart,
+  Zap,
+  Clock,
+  Eye,
+  UserPlus,
+  LayoutGrid,
+  List,
+} from "lucide-react";
+import {
+  AddServiceModal,
+  EditServiceModal,
+  ViewServiceModal,
+  AddPatientServicesModal,
+} from "@/features/services/components";
+import { useToast, ConfirmDialog, Pagination } from "@/shared/components/ui";
+import { useDeleteService } from "@/hooks/useData";
+import { useServices } from "@/hooks/useData";
 
 function ServicesPageInner() {
-  const toast = useToast()
-  const searchParams = useSearchParams()
-  const [searchTerm, setSearchTerm] = useState('')
-  const [typeFilter, setTypeFilter] = useState('All Services')
-  const [viewMode, setViewMode] = useState('card') // 'list' or 'card'
+  const toast = useToast();
+  const searchParams = useSearchParams();
+  const [searchTerm, setSearchTerm] = useState("");
+  const [typeFilter, setTypeFilter] = useState("All Services");
+  const [viewMode, setViewMode] = useState("card"); // 'list' or 'card'
 
   // Pagination states
-  const [currentPage, setCurrentPage] = useState(1)
-  const [itemsPerPage, setItemsPerPage] = useState(10)
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
   // Modal states
-  const [showAddModal, setShowAddModal] = useState(false)
-  const [showEditModal, setShowEditModal] = useState(false)
-  const [showViewModal, setShowViewModal] = useState(false)
-  const [showAddPatientServicesModal, setShowAddPatientServicesModal] = useState(false)
-  const [selectedServiceId, setSelectedServiceId] = useState(null)
-  const [preSelectedService, setPreSelectedService] = useState(null)
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [showViewModal, setShowViewModal] = useState(false);
+  const [showAddPatientServicesModal, setShowAddPatientServicesModal] =
+    useState(false);
+  const [selectedServiceId, setSelectedServiceId] = useState(null);
+  const [preSelectedService, setPreSelectedService] = useState(null);
 
   // Confirm dialog states
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
-  const [confirmLoading, setConfirmLoading] = useState(false)
-  const [serviceToDelete, setServiceToDelete] = useState(null)
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [confirmLoading, setConfirmLoading] = useState(false);
+  const [serviceToDelete, setServiceToDelete] = useState(null);
 
   // Fetch services with event-based data synchronization
-  const { data: services, isLoading: loading } = useServices({ page: 1, limit: 200 })
+  const { data: services, isLoading: loading } = useServices({
+    page: 1,
+    limit: 200,
+  });
 
   // Calculate stats and filter services
   const { stats, filteredServices } = useMemo(() => {
-    const servicesArray = services || []
+    const servicesArray = services || [];
 
     // Calculate stats
-    const total = servicesArray.length
-    const consultations = servicesArray.filter(s => s.service_type === 'Consultation').length
-    const labTests = servicesArray.filter(s => s.service_type === 'Lab Test').length
-    const avgFee = total > 0 ? servicesArray.reduce((sum, s) => sum + (parseFloat(s.fee) || 0), 0) / total : 0
+    const total = servicesArray.length;
+    const consultations = servicesArray.filter(
+      (s) => s.service_type === "Consultation"
+    ).length;
+    const labTests = servicesArray.filter(
+      (s) => s.service_type === "Lab Test"
+    ).length;
+    const avgFee =
+      total > 0
+        ? servicesArray.reduce((sum, s) => sum + (parseFloat(s.fee) || 0), 0) /
+          total
+        : 0;
 
     // Apply filters
-    let filtered = [...servicesArray]
+    let filtered = [...servicesArray];
 
     if (searchTerm.trim()) {
-      filtered = filtered.filter(s =>
+      filtered = filtered.filter((s) =>
         s.name?.toLowerCase().includes(searchTerm.toLowerCase())
-      )
+      );
     }
 
-    if (typeFilter !== 'All Services') {
-      filtered = filtered.filter(s => s.service_type === typeFilter)
+    if (typeFilter !== "All Services") {
+      filtered = filtered.filter((s) => s.service_type === typeFilter);
     }
 
     return {
       stats: { total, consultations, labTests, avgFee },
-      filteredServices: filtered
-    }
-  }, [services, searchTerm, typeFilter])
+      filteredServices: filtered,
+    };
+  }, [services, searchTerm, typeFilter]);
 
   // Check for action parameter to open add modal
   useEffect(() => {
-    const action = searchParams.get('action')
-    if (action === 'add') {
-      setShowAddModal(true)
+    const action = searchParams.get("action");
+    if (action === "add") {
+      setShowAddModal(true);
     }
-  }, [searchParams])
+  }, [searchParams]);
 
   const handleDelete = (id) => {
-    setServiceToDelete(id)
-    setShowDeleteConfirm(true)
-  }
+    setServiceToDelete(id);
+    setShowDeleteConfirm(true);
+  };
+
+  const { mutate: deleteService, isPending: isDeletingService } =
+    useDeleteService();
 
   const confirmDelete = async () => {
     try {
-      setConfirmLoading(true)
-      await db.services.delete(serviceToDelete)
-      toast.success('Service deleted successfully!')
-      setShowDeleteConfirm(false)
-      setServiceToDelete(null)
-      // Data will auto-refresh via event system
+      setConfirmLoading(true);
+      await deleteService(serviceToDelete);
+      toast.success("Service deleted successfully!");
+      setShowDeleteConfirm(false);
+      setServiceToDelete(null);
     } catch (error) {
-      console.error('Error deleting service:', error)
-      toast.error('Failed to delete service. Please try again.')
+      console.error("Error deleting service:", error);
+      const msg =
+        error?.message || "Failed to delete service. Please try again.";
+      toast.error(msg);
     } finally {
-      setConfirmLoading(false)
+      setConfirmLoading(false);
     }
-  }
+  };
 
   const handleAddServiceToPatient = (service) => {
-    setPreSelectedService(service)
-    setShowAddPatientServicesModal(true)
-  }
+    setPreSelectedService(service);
+    setShowAddPatientServicesModal(true);
+  };
 
-  const typeFilters = ['All Services', 'Consultation', 'Lab Test', 'Operation', 'Imaging', 'Therapy', 'Other']
+  const typeFilters = [
+    "All Services",
+    "Consultation",
+    "Lab Test",
+    "Operation",
+    "Imaging",
+    "Therapy",
+    "Other",
+  ];
 
   const getServiceIcon = (serviceType) => {
-    switch(serviceType) {
-      case 'Consultation': return <Stethoscope className="w-8 h-8" />
-      case 'Lab Test': return <TestTube className="w-8 h-8" />
-      case 'Operation': return <Scissors className="w-8 h-8" />
-      case 'Imaging': return <Activity className="w-8 h-8" />
-      case 'Therapy': return <Heart className="w-8 h-8" />
-      default: return <Zap className="w-8 h-8" />
+    switch (serviceType) {
+      case "Consultation":
+        return <Stethoscope className="w-8 h-8" />;
+      case "Lab Test":
+        return <TestTube className="w-8 h-8" />;
+      case "Operation":
+        return <Scissors className="w-8 h-8" />;
+      case "Imaging":
+        return <Activity className="w-8 h-8" />;
+      case "Therapy":
+        return <Heart className="w-8 h-8" />;
+      default:
+        return <Zap className="w-8 h-8" />;
     }
-  }
+  };
 
   const getServiceTypeColor = (serviceType) => {
-    switch(serviceType) {
-      case 'Consultation': return {
-        bg: 'from-blue-500 to-blue-600',
-        badge: 'bg-blue-100 text-blue-700 border-blue-200',
-        icon: 'text-blue-600',
-        hover: 'hover:from-blue-600 hover:to-blue-700'
-      }
-      case 'Lab Test': return {
-        bg: 'from-purple-500 to-purple-600',
-        badge: 'bg-purple-100 text-purple-700 border-purple-200',
-        icon: 'text-purple-600',
-        hover: 'hover:from-purple-600 hover:to-purple-700'
-      }
-      case 'Operation': return {
-        bg: 'from-red-500 to-red-600',
-        badge: 'bg-red-100 text-red-700 border-red-200',
-        icon: 'text-red-600',
-        hover: 'hover:from-red-600 hover:to-red-700'
-      }
-      case 'Imaging': return {
-        bg: 'from-cyan-500 to-cyan-600',
-        badge: 'bg-cyan-100 text-cyan-700 border-cyan-200',
-        icon: 'text-cyan-600',
-        hover: 'hover:from-cyan-600 hover:to-cyan-700'
-      }
-      case 'Therapy': return {
-        bg: 'from-pink-500 to-pink-600',
-        badge: 'bg-pink-100 text-pink-700 border-pink-200',
-        icon: 'text-pink-600',
-        hover: 'hover:from-pink-600 hover:to-pink-700'
-      }
-      default: return {
-        bg: 'from-indigo-500 to-indigo-600',
-        badge: 'bg-indigo-100 text-indigo-700 border-indigo-200',
-        icon: 'text-indigo-600',
-        hover: 'hover:from-indigo-600 hover:to-indigo-700'
-      }
+    switch (serviceType) {
+      case "Consultation":
+        return {
+          bg: "from-primary to-primary",
+          badge: "bg-primary/10 text-primary-dark border-primary/20",
+          icon: "text-primary",
+          hover: "hover:from-primary hover:to-primary-dark",
+        };
+      case "Lab Test":
+        return {
+          bg: "from-primary to-primary",
+          badge: "bg-primary/10 text-primary-dark border-primary/20",
+          icon: "text-primary",
+          hover: "hover:from-primary hover:to-primary-dark",
+        };
+      case "Operation":
+        return {
+          bg: "from-red-500 to-red-600",
+          badge: "bg-red-100 text-red-700 border-red-200",
+          icon: "text-red-600",
+          hover: "hover:from-red-600 hover:to-red-700",
+        };
+      case "Imaging":
+        return {
+          bg: "from-secondary to-secondary",
+          badge: "bg-secondary/10 text-secondary-dark border-secondary/20",
+          icon: "text-secondary",
+          hover: "hover:from-secondary hover:to-secondary-dark",
+        };
+      case "Therapy":
+        return {
+          bg: "from-primary to-primary",
+          badge: "bg-primary/10 text-primary-dark border-primary/20",
+          icon: "text-primary",
+          hover: "hover:from-primary hover:to-primary-dark",
+        };
+      default:
+        return {
+          bg: "from-primary to-primary",
+          badge: "bg-primary/10 text-primary-dark border-primary/20",
+          icon: "text-primary",
+          hover: "hover:from-primary hover:to-primary-dark",
+        };
     }
-  }
+  };
 
   // Calculate pagination
-  const totalPages = Math.ceil(filteredServices.length / itemsPerPage)
-  const startIndex = (currentPage - 1) * itemsPerPage
-  const endIndex = startIndex + itemsPerPage
-  const paginatedServices = filteredServices.slice(startIndex, endIndex)
+  const totalPages = Math.ceil(filteredServices.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const paginatedServices = filteredServices.slice(startIndex, endIndex);
 
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900">Services & Procedures</h1>
-          <p className="text-slate-600 mt-1">Manage clinic services and pricing</p>
+          <h1 className="text-3xl font-bold text-slate-900">
+            Services & Procedures
+          </h1>
+          <p className="text-slate-600 mt-1">
+            Manage clinic services and pricing
+          </p>
         </div>
         <div className="flex gap-3">
           <button
             onClick={() => setShowAddPatientServicesModal(true)}
-            className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-green-600 to-green-700 text-white rounded-lg hover:from-green-700 hover:to-green-800 transition-all shadow-lg hover:shadow-xl"
+            className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-secondary to-secondary-dark text-white rounded-lg hover:from-secondary-dark hover:to-secondary-dark transition-all shadow-lg hover:shadow-xl"
           >
             <UserPlus className="w-5 h-5" />
             <span className="font-medium">Add Patient Services</span>
@@ -186,44 +249,56 @@ function ServicesPageInner() {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
+        <div className="bg-gradient-to-br from-primary to-primary rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
           <div className="flex items-center justify-between mb-4">
             <div className="bg-white/20 p-3 rounded-lg">
               <Briefcase className="w-6 h-6" />
             </div>
           </div>
-          <h3 className="text-white/80 text-sm font-medium mb-2">Total Services</h3>
-          <p className="text-3xl font-bold">{loading ? '...' : stats.total}</p>
+          <h3 className="text-white/80 text-sm font-medium mb-2">
+            Total Services
+          </h3>
+          <p className="text-3xl font-bold">{loading ? "..." : stats.total}</p>
         </div>
 
-        <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
+        <div className="bg-gradient-to-br from-primary to-primary rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
           <div className="flex items-center justify-between mb-4">
             <div className="bg-white/20 p-3 rounded-lg">
               <Briefcase className="w-6 h-6" />
             </div>
           </div>
-          <h3 className="text-white/80 text-sm font-medium mb-2">Consultations</h3>
-          <p className="text-3xl font-bold">{loading ? '...' : stats.consultations}</p>
+          <h3 className="text-white/80 text-sm font-medium mb-2">
+            Consultations
+          </h3>
+          <p className="text-3xl font-bold">
+            {loading ? "..." : stats.consultations}
+          </p>
         </div>
 
-        <div className="bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
+        <div className="bg-gradient-to-br from-primary to-primary rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
           <div className="flex items-center justify-between mb-4">
             <div className="bg-white/20 p-3 rounded-lg">
               <Briefcase className="w-6 h-6" />
             </div>
           </div>
           <h3 className="text-white/80 text-sm font-medium mb-2">Lab Tests</h3>
-          <p className="text-3xl font-bold">{loading ? '...' : stats.labTests}</p>
+          <p className="text-3xl font-bold">
+            {loading ? "..." : stats.labTests}
+          </p>
         </div>
 
-        <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
+        <div className="bg-gradient-to-br from-secondary to-secondary rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
           <div className="flex items-center justify-between mb-4">
             <div className="bg-white/20 p-3 rounded-lg">
               <DollarSign className="w-6 h-6" />
             </div>
           </div>
-          <h3 className="text-white/80 text-sm font-medium mb-2">Avg. Service Fee</h3>
-          <p className="text-3xl font-bold">Rs {loading ? '...' : stats.avgFee.toLocaleString()}</p>
+          <h3 className="text-white/80 text-sm font-medium mb-2">
+            Avg. Service Fee
+          </h3>
+          <p className="text-3xl font-bold">
+            Rs {loading ? "..." : stats.avgFee.toLocaleString()}
+          </p>
         </div>
       </div>
 
@@ -251,8 +326,8 @@ function ServicesPageInner() {
                 onClick={() => setTypeFilter(type)}
                 className={`px-4 py-2 rounded-lg font-medium transition-all ${
                   typeFilter === type
-                    ? 'bg-gradient-to-r from-primary-600 to-primary-700 text-white shadow-md'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    ? "bg-gradient-to-r from-primary-600 to-primary-700 text-white shadow-md"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                 }`}
               >
                 {type}
@@ -262,22 +337,22 @@ function ServicesPageInner() {
           {/* View Toggle */}
           <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg">
             <button
-              onClick={() => setViewMode('list')}
+              onClick={() => setViewMode("list")}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md font-medium text-sm transition-all ${
-                viewMode === 'list'
-                  ? 'bg-white text-primary-600 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+                viewMode === "list"
+                  ? "bg-white text-primary-600 shadow-sm"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
               <List className="w-4 h-4" />
               List
             </button>
             <button
-              onClick={() => setViewMode('card')}
+              onClick={() => setViewMode("card")}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md font-medium text-sm transition-all ${
-                viewMode === 'card'
-                  ? 'bg-white text-primary-600 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+                viewMode === "card"
+                  ? "bg-white text-primary-600 shadow-sm"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
               <LayoutGrid className="w-4 h-4" />
@@ -289,142 +364,162 @@ function ServicesPageInner() {
 
       {/* Results Count */}
       <div className="text-slate-600 font-medium">
-        {filteredServices.length} result{filteredServices.length !== 1 ? 's' : ''}
+        {filteredServices.length} result
+        {filteredServices.length !== 1 ? "s" : ""}
       </div>
 
       {/* Services List/Cards */}
       {loading ? (
         <div className="flex justify-center py-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
         </div>
       ) : filteredServices.length > 0 ? (
         <>
-          {viewMode === 'card' ? (
+          {viewMode === "card" ? (
             /* Card View - Grid */
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {paginatedServices.map((service) => {
-            const colors = getServiceTypeColor(service.service_type)
-            const statusColor = service.status === 'Active' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700'
+                const colors = getServiceTypeColor(service.service_type);
+                const statusColor =
+                  service.status === "Active"
+                    ? "bg-secondary/10 text-secondary-dark"
+                    : "bg-gray-100 text-gray-700";
 
-            return (
-              <div
-                key={service.id}
-                className="group bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden hover:shadow-xl transition-all duration-300 hover:scale-105"
-              >
-                {/* Icon Header */}
-                <div className={`bg-gradient-to-br ${colors.bg} p-6 relative overflow-hidden`}>
-                  {/* Background Pattern */}
-                  <div className="absolute inset-0 opacity-10">
-                    <div className="absolute top-0 right-0 w-32 h-32 bg-white rounded-full -mr-16 -mt-16"></div>
-                    <div className="absolute bottom-0 left-0 w-24 h-24 bg-white rounded-full -ml-12 -mb-12"></div>
-                  </div>
-
-                  <div className="relative flex items-start justify-between">
-                    <div className="bg-white/20 backdrop-blur-sm p-3 rounded-xl shadow-lg">
-                      <div className="text-white">
-                        {getServiceIcon(service.service_type)}
-                      </div>
-                    </div>
-                    <span className={`px-3 py-1 ${statusColor} rounded-full text-xs font-semibold`}>
-                      {service.status || 'Active'}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Content */}
-                <div className="p-6">
-                  {/* Service Name */}
-                  <h3 className="text-xl font-bold text-slate-900 mb-2 group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-gradient-to-r group-hover:from-blue-600 group-hover:to-purple-600 transition-all">
-                    {service.name || service.service_name || 'Service'}
-                  </h3>
-
-                  {/* Service Type Badge */}
-                  <div className="mb-4">
-                    <span className={`inline-flex items-center px-3 py-1 ${colors.badge} rounded-full text-sm font-semibold border`}>
-                      {service.service_type || 'General'}
-                    </span>
-                  </div>
-
-                  {/* Description */}
-                  <p className="text-slate-600 text-sm mb-4 min-h-[60px] line-clamp-3">
-                    {service.description || 'Professional medical service available at our facility.'}
-                  </p>
-
-                  {/* Details Grid */}
-                  <div className="space-y-3 mb-4">
-                    {/* Fee */}
-                    <div className="flex items-center justify-between p-3 bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg border border-green-200">
-                      <div className="flex items-center gap-2">
-                        <DollarSign className="w-5 h-5 text-green-600" />
-                        <span className="text-sm text-slate-700 font-medium">Service Fee</span>
-                      </div>
-                      <span className="text-xl font-bold text-green-600">
-                        Rs {parseFloat(service.fee || service.fees || 0).toLocaleString()}
-                      </span>
-                    </div>
-
-                    {/* Duration and Department */}
-                    <div className="grid grid-cols-2 gap-2">
-                      {service.duration && (
-                        <div className="flex items-center gap-1 text-slate-600">
-                          <Clock className="w-4 h-4" />
-                          <span className="text-xs font-medium">{service.duration} min</span>
-                        </div>
-                      )}
-                      {service.department && (
-                        <div className="flex items-center gap-1 text-slate-600">
-                          <Briefcase className="w-4 h-4" />
-                          <span className="text-xs font-medium truncate">{service.department}</span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Actions */}
-                  <div className="space-y-2 pt-4 border-t border-slate-200">
-                    {/* Add to Patient Button - Prominent */}
-                    <button
-                      onClick={() => handleAddServiceToPatient(service)}
-                      className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-green-600 to-green-700 text-white rounded-lg hover:from-green-700 hover:to-green-800 transition-all shadow-md hover:shadow-lg font-medium text-sm hover:scale-105"
+                return (
+                  <div
+                    key={service.id}
+                    className="group bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden hover:shadow-xl transition-all duration-300 hover:scale-105"
+                  >
+                    {/* Icon Header */}
+                    <div
+                      className={`bg-gradient-to-br ${colors.bg} p-6 relative overflow-hidden`}
                     >
-                      <UserPlus className="w-4 h-4" />
-                      Add to Patient
-                    </button>
+                      {/* Background Pattern */}
+                      <div className="absolute inset-0 opacity-10">
+                        <div className="absolute top-0 right-0 w-32 h-32 bg-white rounded-full -mr-16 -mt-16"></div>
+                        <div className="absolute bottom-0 left-0 w-24 h-24 bg-white rounded-full -ml-12 -mb-12"></div>
+                      </div>
 
-                    {/* Secondary Actions */}
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => {
-                          setSelectedServiceId(service.id)
-                          setShowViewModal(true)
-                        }}
-                        className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-purple-500 to-purple-600 text-white rounded-lg hover:from-purple-600 hover:to-purple-700 transition-all shadow-md hover:shadow-lg font-medium text-sm"
-                      >
-                        <Eye className="w-4 h-4" />
-                        View
-                      </button>
-                      <button
-                        onClick={() => {
-                          setSelectedServiceId(service.id)
-                          setShowEditModal(true)
-                        }}
-                        className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r ${colors.bg} text-white rounded-lg ${colors.hover} transition-all shadow-md hover:shadow-lg font-medium text-sm`}
-                      >
-                        <Edit className="w-4 h-4" />
-                        Edit
-                      </button>
-                      <button
-                        onClick={() => handleDelete(service.id)}
-                        className="px-4 py-2.5 bg-gradient-to-r from-red-500 to-red-600 text-white rounded-lg hover:from-red-600 hover:to-red-700 transition-all shadow-md hover:shadow-lg"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      <div className="relative flex items-start justify-between">
+                        <div className="bg-white/20 backdrop-blur-sm p-3 rounded-xl shadow-lg">
+                          <div className="text-white">
+                            {getServiceIcon(service.service_type)}
+                          </div>
+                        </div>
+                        <span
+                          className={`px-3 py-1 ${statusColor} rounded-full text-xs font-semibold`}
+                        >
+                          {service.status || "Active"}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Content */}
+                    <div className="p-6">
+                      {/* Service Name */}
+                      <h3 className="text-xl font-bold text-slate-900 mb-2 group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-gradient-to-r group-hover:from-primary group-hover:to-primary transition-all">
+                        {service.name || service.service_name || "Service"}
+                      </h3>
+
+                      {/* Service Type Badge */}
+                      <div className="mb-4">
+                        <span
+                          className={`inline-flex items-center px-3 py-1 ${colors.badge} rounded-full text-sm font-semibold border`}
+                        >
+                          {service.service_type || "General"}
+                        </span>
+                      </div>
+
+                      {/* Description */}
+                      <p className="text-slate-600 text-sm mb-4 min-h-[60px] line-clamp-3">
+                        {service.description ||
+                          "Professional medical service available at our facility."}
+                      </p>
+
+                      {/* Details Grid */}
+                      <div className="space-y-3 mb-4">
+                        {/* Fee */}
+                        <div className="flex items-center justify-between p-3 bg-gradient-to-r from-secondary/5 to-secondary/5 rounded-lg border border-secondary/20">
+                          <div className="flex items-center gap-2">
+                            <DollarSign className="w-5 h-5 text-secondary" />
+                            <span className="text-sm text-slate-700 font-medium">
+                              Service Fee
+                            </span>
+                          </div>
+                          <span className="text-xl font-bold text-secondary">
+                            Rs{" "}
+                            {parseFloat(
+                              service.fee || service.fees || 0
+                            ).toLocaleString()}
+                          </span>
+                        </div>
+
+                        {/* Duration and Department */}
+                        <div className="grid grid-cols-2 gap-2">
+                          {service.duration && (
+                            <div className="flex items-center gap-1 text-slate-600">
+                              <Clock className="w-4 h-4" />
+                              <span className="text-xs font-medium">
+                                {service.duration} min
+                              </span>
+                            </div>
+                          )}
+                          {service.department && (
+                            <div className="flex items-center gap-1 text-slate-600">
+                              <Briefcase className="w-4 h-4" />
+                              <span className="text-xs font-medium truncate">
+                                {service.department}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Actions */}
+                      <div className="space-y-2 pt-4 border-t border-slate-200">
+                        {/* Add to Patient Button - Prominent */}
+                        <button
+                          onClick={() => handleAddServiceToPatient(service)}
+                          className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-secondary to-secondary-dark text-white rounded-lg hover:from-secondary-dark hover:to-secondary-dark transition-all shadow-md hover:shadow-lg font-medium text-sm hover:scale-105"
+                        >
+                          <UserPlus className="w-4 h-4" />
+                          Add to Patient
+                        </button>
+
+                        {/* Secondary Actions */}
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => {
+                              setSelectedServiceId(service.id);
+                              setShowViewModal(true);
+                            }}
+                            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-primary to-primary text-white rounded-lg hover:from-primary hover:to-primary-dark transition-all shadow-md hover:shadow-lg font-medium text-sm"
+                          >
+                            <Eye className="w-4 h-4" />
+                            View
+                          </button>
+                          <button
+                            onClick={() => {
+                              setSelectedServiceId(service.id);
+                              setShowEditModal(true);
+                            }}
+                            className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r ${colors.bg} text-white rounded-lg ${colors.hover} transition-all shadow-md hover:shadow-lg font-medium text-sm`}
+                          >
+                            <Edit className="w-4 h-4" />
+                            Edit
+                          </button>
+                          <button
+                            onClick={() => handleDelete(service.id)}
+                            className="px-4 py-2.5 bg-gradient-to-r from-red-500 to-red-600 text-white rounded-lg hover:from-red-600 hover:to-red-700 transition-all shadow-md hover:shadow-lg"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
                     </div>
                   </div>
-                </div>
-              </div>
-            )
-          })}
+                );
+              })}
             </div>
           ) : (
             /* List View - Table */
@@ -433,66 +528,104 @@ function ServicesPageInner() {
                 <table className="w-full">
                   <thead className="bg-slate-50 border-b border-slate-200">
                     <tr>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">SR</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">SERVICE NAME</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">TYPE</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">DEPARTMENT</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">FEE</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">DURATION</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">STATUS</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">ACTIONS</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">
+                        SR
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">
+                        SERVICE NAME
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">
+                        TYPE
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">
+                        DEPARTMENT
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">
+                        FEE
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">
+                        DURATION
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">
+                        STATUS
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">
+                        ACTIONS
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200">
                     {paginatedServices.map((service, index) => {
-                      const colors = getServiceTypeColor(service.service_type)
+                      const colors = getServiceTypeColor(service.service_type);
                       return (
-                        <tr key={service.id} className="hover:bg-slate-50 transition-colors">
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{startIndex + index + 1}</td>
-                          <td className="px-6 py-4 text-sm font-medium text-slate-900">{service.name || service.service_name || 'Service'}</td>
+                        <tr
+                          key={service.id}
+                          className="hover:bg-slate-50 transition-colors"
+                        >
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">
+                            {startIndex + index + 1}
+                          </td>
+                          <td className="px-6 py-4 text-sm font-medium text-slate-900">
+                            {service.name || service.service_name || "Service"}
+                          </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm">
-                            <span className={`px-3 py-1 ${colors.badge} rounded-full text-xs font-medium border`}>
-                              {service.service_type || 'General'}
+                            <span
+                              className={`px-3 py-1 ${colors.badge} rounded-full text-xs font-medium border`}
+                            >
+                              {service.service_type || "General"}
                             </span>
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">{service.department || 'N/A'}</td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-green-600">
-                            Rs {parseFloat(service.fee || service.fees || 0).toLocaleString()}
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
+                            {service.department || "N/A"}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-secondary">
+                            Rs{" "}
+                            {parseFloat(
+                              service.fee || service.fees || 0
+                            ).toLocaleString()}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
-                            {service.duration ? `${service.duration} min` : 'N/A'}
+                            {service.duration
+                              ? `${service.duration} min`
+                              : "N/A"}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm">
-                            <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-                              service.status === 'Active' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700'
-                            }`}>
-                              {service.status || 'Active'}
+                            <span
+                              className={`px-3 py-1 rounded-full text-xs font-medium ${
+                                service.status === "Active"
+                                  ? "bg-secondary/10 text-secondary-dark"
+                                  : "bg-gray-100 text-gray-700"
+                              }`}
+                            >
+                              {service.status || "Active"}
                             </span>
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm">
                             <div className="flex gap-2">
                               <button
-                                onClick={() => handleAddServiceToPatient(service)}
-                                className="text-green-600 hover:text-green-800 font-medium"
+                                onClick={() =>
+                                  handleAddServiceToPatient(service)
+                                }
+                                className="text-secondary hover:text-secondary-dark font-medium"
                                 title="Add to Patient"
                               >
                                 Add
                               </button>
                               <button
                                 onClick={() => {
-                                  setSelectedServiceId(service.id)
-                                  setShowViewModal(true)
+                                  setSelectedServiceId(service.id);
+                                  setShowViewModal(true);
                                 }}
-                                className="text-purple-600 hover:text-purple-800 font-medium"
+                                className="text-primary hover:text-primary-dark font-medium"
                               >
                                 View
                               </button>
                               <button
                                 onClick={() => {
-                                  setSelectedServiceId(service.id)
-                                  setShowEditModal(true)
+                                  setSelectedServiceId(service.id);
+                                  setShowEditModal(true);
                                 }}
-                                className="text-blue-600 hover:text-blue-800 font-medium"
+                                className="text-primary hover:text-primary-dark font-medium"
                               >
                                 Edit
                               </button>
@@ -505,7 +638,7 @@ function ServicesPageInner() {
                             </div>
                           </td>
                         </tr>
-                      )
+                      );
                     })}
                   </tbody>
                 </table>
@@ -526,8 +659,12 @@ function ServicesPageInner() {
       ) : (
         <div className="text-center py-12 text-slate-500 bg-white rounded-xl border border-slate-200 shadow-sm">
           <Briefcase className="w-16 h-16 mx-auto mb-4 opacity-50 text-slate-400" />
-          <p className="text-lg font-medium text-slate-900">No services found</p>
-          <p className="text-sm">Try adjusting your search filters or add a new service</p>
+          <p className="text-lg font-medium text-slate-900">
+            No services found
+          </p>
+          <p className="text-sm">
+            Try adjusting your search filters or add a new service
+          </p>
         </div>
       )}
 
@@ -535,8 +672,8 @@ function ServicesPageInner() {
       <AddPatientServicesModal
         isOpen={showAddPatientServicesModal}
         onClose={() => {
-          setShowAddPatientServicesModal(false)
-          setPreSelectedService(null)
+          setShowAddPatientServicesModal(false);
+          setPreSelectedService(null);
         }}
         preSelectedService={preSelectedService}
       />
@@ -547,16 +684,16 @@ function ServicesPageInner() {
       <EditServiceModal
         isOpen={showEditModal}
         onClose={() => {
-          setShowEditModal(false)
-          setSelectedServiceId(null)
+          setShowEditModal(false);
+          setSelectedServiceId(null);
         }}
         serviceId={selectedServiceId}
       />
       <ViewServiceModal
         isOpen={showViewModal}
         onClose={() => {
-          setShowViewModal(false)
-          setSelectedServiceId(null)
+          setShowViewModal(false);
+          setSelectedServiceId(null);
         }}
         serviceId={selectedServiceId}
       />
@@ -565,8 +702,8 @@ function ServicesPageInner() {
       <ConfirmDialog
         isOpen={showDeleteConfirm}
         onClose={() => {
-          setShowDeleteConfirm(false)
-          setServiceToDelete(null)
+          setShowDeleteConfirm(false);
+          setServiceToDelete(null);
         }}
         onConfirm={confirmDelete}
         title="Delete Service"
@@ -577,7 +714,7 @@ function ServicesPageInner() {
         loading={confirmLoading}
       />
     </div>
-  )
+  );
 }
 
 export default function ServicesPage() {
@@ -587,5 +724,5 @@ export default function ServicesPage() {
     <Suspense fallback={<div className="p-6">Loading...</div>}>
       <ServicesPageInner />
     </Suspense>
-  )
+  );
 }

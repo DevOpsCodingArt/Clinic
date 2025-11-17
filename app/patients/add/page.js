@@ -193,7 +193,7 @@ export default function AddPatientPage() {
     const value = formData[id] || "";
 
     const baseClasses =
-      "w-full px-4 py-3 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 placeholder:text-slate-400 text-base";
+      "w-full px-4 py-3 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200 placeholder:text-slate-400 text-base";
 
     switch (type) {
       case "select":
@@ -202,7 +202,7 @@ export default function AddPatientPage() {
           <div className="space-y-2">
             <label className="block text-sm font-semibold text-slate-700">
               {label}
-              {required && <span className="text-rose-500 ml-1">*</span>}
+              {required && <span className="text-accent ml-1">*</span>}
             </label>
             <select
               name={id}
@@ -226,7 +226,7 @@ export default function AddPatientPage() {
           <div className="space-y-2">
             <label className="block text-sm font-semibold text-slate-700">
               {label}
-              {required && <span className="text-rose-500 ml-1">*</span>}
+              {required && <span className="text-accent ml-1">*</span>}
             </label>
             <textarea
               name={id}
@@ -245,7 +245,7 @@ export default function AddPatientPage() {
           <div className="space-y-2">
             <label className="block text-sm font-semibold text-slate-700">
               {label}
-              {required && <span className="text-rose-500 ml-1">*</span>}
+              {required && <span className="text-accent ml-1">*</span>}
             </label>
             <input
               type={type}
@@ -265,13 +265,13 @@ export default function AddPatientPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 py-8">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-primary/5 to-primary/5 py-8">
       <div className="max-w-6xl mx-auto px-6">
         {/* Modern Header */}
         <div className="mb-6">
           <div className="flex items-center justify-between mb-5">
             <div className="flex items-center gap-3">
-              <div className="p-3 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl shadow-lg shadow-blue-500/30">
+              <div className="p-3 bg-gradient-to-br from-primary to-primary rounded-xl shadow-lg shadow-blue-500/30">
                 <UserPlus className="w-7 h-7 text-white" />
               </div>
               <div>
@@ -285,17 +285,17 @@ export default function AddPatientPage() {
             </div>
             <Link
               href="/patients/form-designer"
-              className="group flex items-center gap-2 px-5 py-3 bg-white rounded-xl shadow-sm hover:shadow-md transition-all duration-200 border border-slate-200 hover:border-purple-300"
+              className="group flex items-center gap-2 px-5 py-3 bg-white rounded-xl shadow-sm hover:shadow-md transition-all duration-200 border border-slate-200 hover:border-primary/30"
             >
-              <Settings className="w-5 h-5 text-purple-600" />
-              <span className="text-base font-medium text-slate-700 group-hover:text-purple-600 transition-colors">
+              <Settings className="w-5 h-5 text-primary" />
+              <span className="text-base font-medium text-slate-700 group-hover:text-primary transition-colors">
                 Customize
               </span>
             </Link>
           </div>
 
           {/* MR Number Banner */}
-          <div className="relative overflow-hidden bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 rounded-xl p-4 shadow-lg">
+          <div className="relative overflow-hidden bg-gradient-to-r from-primary via-primary to-primary rounded-xl p-4 shadow-lg">
             <div className="relative z-10 flex items-center gap-3">
               <div className="p-2 bg-white/20 backdrop-blur-sm rounded-lg">
                 <Sparkles className="w-5 h-5 text-white" />
@@ -325,16 +325,16 @@ export default function AddPatientPage() {
 
             {/* BMI Display */}
             {bmi && (
-              <div className="mt-6 p-4 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-xl border border-emerald-200">
+              <div className="mt-6 p-4 bg-gradient-to-r from-secondary/5 to-secondary/5 rounded-xl border border-secondary/20">
                 <div className="flex items-center gap-3">
-                  <div className="p-2.5 bg-emerald-500 rounded-lg">
+                  <div className="p-2.5 bg-secondary rounded-lg">
                     <Activity className="w-5 h-5 text-white" />
                   </div>
                   <div>
                     <p className="text-sm font-medium text-slate-700">
                       Body Mass Index (BMI)
                     </p>
-                    <p className="text-xl font-bold text-emerald-700 mt-1">
+                    <p className="text-xl font-bold text-secondary-dark mt-1">
                       {bmi}
                       <span className="text-sm font-normal text-slate-600 ml-2">
                         (
@@ -368,7 +368,7 @@ export default function AddPatientPage() {
               <button
                 onClick={handleSubmit}
                 disabled={loading}
-                className="flex-1 max-w-md flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold text-sm rounded-xl hover:from-blue-700 hover:to-indigo-700 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-blue-500/30 hover:shadow-xl hover:shadow-blue-500/40"
+                className="flex-1 max-w-md flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-primary to-primary text-white font-semibold text-sm rounded-xl hover:from-primary-dark hover:to-primary-dark transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-blue-500/30 hover:shadow-xl hover:shadow-blue-500/40"
               >
                 {loading ? (
                   <>
@@ -389,8 +389,8 @@ export default function AddPatientPage() {
         {/* Info Card */}
         <div className="mt-5 p-4 bg-white/60 backdrop-blur-sm rounded-xl border border-slate-200 shadow-sm">
           <div className="flex items-start gap-3">
-            <div className="p-2 bg-purple-100 rounded-lg">
-              <Settings className="w-4 h-4 text-purple-600" />
+            <div className="p-2 bg-primary/10 rounded-lg">
+              <Settings className="w-4 h-4 text-primary" />
             </div>
             <div className="flex-1">
               <p className="text-sm text-slate-600">
@@ -400,7 +400,7 @@ export default function AddPatientPage() {
                 This form adapts to your preferences. Visit the{" "}
                 <Link
                   href="/patients/form-designer"
-                  className="text-purple-600 font-semibold hover:text-purple-700 underline decoration-purple-300 hover:decoration-purple-500 transition-colors"
+                  className="text-primary font-semibold hover:text-primary-dark underline decoration-purple-300 hover:decoration-purple-500 transition-colors"
                 >
                   Form Designer
                 </Link>{" "}

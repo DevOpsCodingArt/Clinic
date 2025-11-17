@@ -215,9 +215,9 @@ export default function AddDoctorModal({ isOpen, onClose, onSuccess }) {
     >
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Doctor Information */}
-        <div className="bg-gradient-to-br from-blue-50 via-indigo-50 to-blue-50 rounded-xl border border-blue-300 shadow-sm p-6 hover:shadow-md transition-shadow">
+        <div className="bg-gradient-to-br from-primary/5 via-primary/5 to-primary/5 rounded-xl border border-primary/30 shadow-sm p-6 hover:shadow-md transition-shadow">
           <h3 className="text-lg font-semibold text-slate-800 mb-4 flex items-center gap-2">
-            <div className="p-2 bg-blue-600 rounded-lg shadow-sm">
+            <div className="p-2 bg-primary rounded-lg shadow-sm">
               <User className="w-5 h-5 text-white" />
             </div>
             <span>Doctor Information</span>
@@ -232,7 +232,7 @@ export default function AddDoctorModal({ isOpen, onClose, onSuccess }) {
                 name="name"
                 value={formData.name}
                 onChange={handleChange}
-                className="w-full px-4 py-2.5 border border-blue-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-400 outline-none transition-all bg-white hover:border-blue-300 shadow-sm"
+                className="w-full px-4 py-2.5 border border-primary/20 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary outline-none transition-all bg-white hover:border-primary/30 shadow-sm"
                 placeholder="Enter name"
                 disabled={loading}
               />
@@ -247,7 +247,7 @@ export default function AddDoctorModal({ isOpen, onClose, onSuccess }) {
                 name="email"
                 value={formData.email}
                 onChange={handleChange}
-                className="w-full px-4 py-2.5 border border-blue-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-400 outline-none transition-all bg-white hover:border-blue-300 shadow-sm"
+                className="w-full px-4 py-2.5 border border-primary/20 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary outline-none transition-all bg-white hover:border-primary/30 shadow-sm"
                 placeholder="Enter email"
                 disabled={loading}
               />
@@ -262,7 +262,7 @@ export default function AddDoctorModal({ isOpen, onClose, onSuccess }) {
                 name="phone"
                 value={formData.phone}
                 onChange={handleChange}
-                className="w-full px-4 py-2.5 border border-blue-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-400 outline-none transition-all bg-white hover:border-blue-300 shadow-sm"
+                className="w-full px-4 py-2.5 border border-primary/20 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary outline-none transition-all bg-white hover:border-primary/30 shadow-sm"
                 placeholder="Enter phone"
                 disabled={loading}
               />
@@ -277,7 +277,7 @@ export default function AddDoctorModal({ isOpen, onClose, onSuccess }) {
                 name="specialization"
                 value={formData.specialization}
                 onChange={handleChange}
-                className="w-full px-4 py-2.5 border border-blue-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-400 outline-none transition-all bg-white hover:border-blue-300 shadow-sm"
+                className="w-full px-4 py-2.5 border border-primary/20 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary outline-none transition-all bg-white hover:border-primary/30 shadow-sm"
                 placeholder="Enter specialization"
                 disabled={loading}
               />
@@ -292,7 +292,7 @@ export default function AddDoctorModal({ isOpen, onClose, onSuccess }) {
                 name="qualification"
                 value={formData.qualification}
                 onChange={handleChange}
-                className="w-full px-4 py-2.5 border border-blue-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-400 outline-none transition-all bg-white hover:border-blue-300 shadow-sm"
+                className="w-full px-4 py-2.5 border border-primary/20 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary outline-none transition-all bg-white hover:border-primary/30 shadow-sm"
                 placeholder="Enter qualification"
                 disabled={loading}
               />
@@ -307,7 +307,7 @@ export default function AddDoctorModal({ isOpen, onClose, onSuccess }) {
                 name="department"
                 value={formData.department}
                 onChange={handleChange}
-                className="w-full px-4 py-2.5 border border-blue-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-400 outline-none transition-all bg-white hover:border-blue-300 shadow-sm"
+                className="w-full px-4 py-2.5 border border-primary/20 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary outline-none transition-all bg-white hover:border-primary/30 shadow-sm"
                 placeholder="Enter department"
                 disabled={loading}
               />
@@ -322,7 +322,7 @@ export default function AddDoctorModal({ isOpen, onClose, onSuccess }) {
                 name="license_number"
                 value={formData.license_number}
                 onChange={handleChange}
-                className="w-full px-4 py-2.5 border border-blue-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-400 outline-none transition-all bg-white hover:border-blue-300 shadow-sm"
+                className="w-full px-4 py-2.5 border border-primary/20 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary outline-none transition-all bg-white hover:border-primary/30 shadow-sm"
                 placeholder="Enter license number (optional)"
                 disabled={loading}
               />
@@ -337,7 +337,7 @@ export default function AddDoctorModal({ isOpen, onClose, onSuccess }) {
                 name="experience_years"
                 value={formData.experience_years}
                 onChange={handleChange}
-                className="w-full px-4 py-2.5 border border-blue-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-400 outline-none transition-all bg-white hover:border-blue-300 shadow-sm"
+                className="w-full px-4 py-2.5 border border-primary/20 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary outline-none transition-all bg-white hover:border-primary/30 shadow-sm"
                 placeholder="Enter experience years"
                 disabled={loading}
                 min="0"
@@ -353,7 +353,7 @@ export default function AddDoctorModal({ isOpen, onClose, onSuccess }) {
                 name="consultation_fee"
                 value={formData.consultation_fee}
                 onChange={handleChange}
-                className="w-full px-4 py-2.5 border border-blue-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-400 outline-none transition-all bg-white hover:border-blue-300 shadow-sm"
+                className="w-full px-4 py-2.5 border border-primary/20 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary outline-none transition-all bg-white hover:border-primary/30 shadow-sm"
                 placeholder="Enter fee"
                 disabled={loading}
                 min="0"
@@ -370,7 +370,7 @@ export default function AddDoctorModal({ isOpen, onClose, onSuccess }) {
                 name="city"
                 value={formData.city}
                 onChange={handleChange}
-                className="w-full px-4 py-2.5 border border-blue-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-400 outline-none transition-all bg-white hover:border-blue-300 shadow-sm"
+                className="w-full px-4 py-2.5 border border-primary/20 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary outline-none transition-all bg-white hover:border-primary/30 shadow-sm"
                 placeholder="Enter city"
                 disabled={loading}
               />
@@ -385,7 +385,7 @@ export default function AddDoctorModal({ isOpen, onClose, onSuccess }) {
                 name="date_of_joining"
                 value={formData.date_of_joining}
                 onChange={handleChange}
-                className="w-full px-4 py-2.5 border border-blue-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-400 outline-none transition-all bg-white hover:border-blue-300 shadow-sm"
+                className="w-full px-4 py-2.5 border border-primary/20 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary outline-none transition-all bg-white hover:border-primary/30 shadow-sm"
                 disabled={loading}
               />
             </div>
@@ -398,7 +398,7 @@ export default function AddDoctorModal({ isOpen, onClose, onSuccess }) {
                 name="about"
                 value={formData.about}
                 onChange={handleChange}
-                className="w-full px-4 py-2.5 border border-blue-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-400 outline-none transition-all bg-white hover:border-blue-300 shadow-sm"
+                className="w-full px-4 py-2.5 border border-primary/20 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary outline-none transition-all bg-white hover:border-primary/30 shadow-sm"
                 placeholder="Enter about information (optional)"
                 rows="3"
                 disabled={loading}
@@ -408,10 +408,10 @@ export default function AddDoctorModal({ isOpen, onClose, onSuccess }) {
         </div>
 
         {/* Working Hours Section */}
-        <div className="bg-gradient-to-br from-purple-50 via-pink-50 to-purple-50 rounded-xl border border-purple-300 shadow-sm p-6 hover:shadow-md transition-shadow">
+        <div className="bg-gradient-to-br from-primary/5 via-primary/5 to-primary/5 rounded-xl border border-primary/30 shadow-sm p-6 hover:shadow-md transition-shadow">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-lg font-semibold text-slate-800 flex items-center gap-2">
-              <div className="p-2 bg-purple-600 rounded-lg shadow-sm">
+              <div className="p-2 bg-primary rounded-lg shadow-sm">
                 <Clock className="w-5 h-5 text-white" />
               </div>
               <span>Working Hours</span>
@@ -420,7 +420,7 @@ export default function AddDoctorModal({ isOpen, onClose, onSuccess }) {
               type="button"
               onClick={addWorkingHour}
               disabled={loading}
-              className="flex items-center gap-2 px-3 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-all text-sm font-medium disabled:opacity-50"
+              className="flex items-center gap-2 px-3 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark transition-all text-sm font-medium disabled:opacity-50"
             >
               <Plus className="w-4 h-4" />
               Add Time Slot
@@ -429,14 +429,14 @@ export default function AddDoctorModal({ isOpen, onClose, onSuccess }) {
 
           <div className="space-y-3">
             {workingHours.map((hour, index) => (
-              <div key={index} className="flex items-center gap-3 bg-white rounded-lg p-4 border border-purple-200">
+              <div key={index} className="flex items-center gap-3 bg-white rounded-lg p-4 border border-primary/20">
                 <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-3">
                   <div>
                     <label className="block text-xs font-medium text-slate-600 mb-1">Day</label>
                     <select
                       value={hour.day}
                       onChange={(e) => updateWorkingHour(index, 'day', e.target.value)}
-                      className="w-full px-3 py-2 border border-purple-200 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none text-sm"
+                      className="w-full px-3 py-2 border border-primary/20 rounded-lg focus:ring-2 focus:ring-primary outline-none text-sm"
                       disabled={loading}
                     >
                       {daysOfWeek.map(day => (
@@ -450,7 +450,7 @@ export default function AddDoctorModal({ isOpen, onClose, onSuccess }) {
                       type="time"
                       value={hour.start_time}
                       onChange={(e) => updateWorkingHour(index, 'start_time', e.target.value)}
-                      className="w-full px-3 py-2 border border-purple-200 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none text-sm"
+                      className="w-full px-3 py-2 border border-primary/20 rounded-lg focus:ring-2 focus:ring-primary outline-none text-sm"
                       disabled={loading}
                     />
                   </div>
@@ -460,7 +460,7 @@ export default function AddDoctorModal({ isOpen, onClose, onSuccess }) {
                       type="time"
                       value={hour.end_time}
                       onChange={(e) => updateWorkingHour(index, 'end_time', e.target.value)}
-                      className="w-full px-3 py-2 border border-purple-200 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none text-sm"
+                      className="w-full px-3 py-2 border border-primary/20 rounded-lg focus:ring-2 focus:ring-primary outline-none text-sm"
                       disabled={loading}
                     />
                   </div>
@@ -497,7 +497,7 @@ export default function AddDoctorModal({ isOpen, onClose, onSuccess }) {
           <button
             type="submit"
             disabled={loading}
-            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg hover:from-blue-700 hover:to-indigo-700 transition-all shadow-md hover:shadow-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-[1.02] active:scale-[0.98]"
+            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-primary to-primary text-white rounded-lg hover:from-primary-dark hover:to-primary-dark transition-all shadow-md hover:shadow-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-[1.02] active:scale-[0.98]"
           >
             {loading ? (
               <>

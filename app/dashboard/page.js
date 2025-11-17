@@ -64,11 +64,11 @@ export default function DashboardPage() {
   const getStatusColor = (status) => {
     switch (status) {
       case "Completed":
-        return "bg-green-100 text-green-700 border-green-200";
+        return "bg-secondary/10 text-secondary-dark border-secondary/20";
       case "Cancelled":
         return "bg-red-100 text-red-700 border-red-200";
       case "Scheduled":
-        return "bg-blue-100 text-blue-700 border-blue-200";
+        return "bg-primary/10 text-primary-dark border-primary/20";
       default:
         return "bg-slate-100 text-slate-700 border-slate-200";
     }
@@ -78,25 +78,25 @@ export default function DashboardPage() {
     {
       label: "Add Patient",
       icon: UserPlus,
-      color: "from-blue-500 to-blue-600",
+      color: "from-primary to-primary",
       href: "/patients/add",
     },
     {
       label: "Schedule",
       icon: CalendarPlus,
-      color: "from-purple-500 to-purple-600",
+      color: "from-primary to-primary",
       href: "/appointments?action=add",
     },
     {
       label: "Add Doctor",
       icon: UserCog,
-      color: "from-green-500 to-green-600",
+      color: "from-secondary to-secondary",
       href: "/doctors?action=add",
     },
     {
       label: "Add Service",
       icon: Briefcase,
-      color: "from-orange-500 to-orange-600",
+      color: "from-accent to-accent",
       href: "/services?action=add",
     },
   ];
@@ -163,9 +163,9 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Recent Appointments */}
         <div className="lg:col-span-2 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-          <div className="bg-gradient-to-r from-blue-50 to-indigo-50 px-6 py-4 border-b border-slate-200">
+          <div className="bg-gradient-to-r from-primary/5 to-primary/5 px-6 py-4 border-b border-slate-200">
             <div className="flex items-center gap-3">
-              <div className="bg-blue-500 p-2 rounded-lg">
+              <div className="bg-primary p-2 rounded-lg">
                 <Clock className="w-5 h-5 text-white" />
               </div>
               <div>
@@ -190,26 +190,26 @@ export default function DashboardPage() {
                   <div
                     key={appointment.id}
                     onClick={() => handleAppointmentClick(appointment)}
-                    className="group relative bg-gradient-to-r from-slate-50 to-blue-50 rounded-xl p-4 border border-slate-200 hover:border-blue-300 hover:shadow-lg transition-all duration-300 cursor-pointer overflow-hidden"
+                    className="group relative bg-gradient-to-r from-slate-50 to-primary/5 rounded-xl p-4 border border-slate-200 hover:border-primary/30 hover:shadow-lg transition-all duration-300 cursor-pointer overflow-hidden"
                   >
                     {/* Hover effect background */}
-                    <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 to-purple-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                    <div className="absolute inset-0 bg-gradient-to-r from-primary/5 to-primary/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
 
                     <div className="relative flex items-center justify-between">
                       <div className="flex items-center gap-4">
                         {/* Avatar */}
                         <div className="relative">
-                          <div className="bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-full w-14 h-14 flex items-center justify-center font-bold text-xl shadow-lg group-hover:scale-110 transition-transform duration-300">
+                          <div className="bg-gradient-to-br from-primary to-primary text-white rounded-full w-14 h-14 flex items-center justify-center font-bold text-xl shadow-lg group-hover:scale-110 transition-transform duration-300">
                             {appointment.patients?.name
                               ?.charAt(0)
                               ?.toUpperCase() || "P"}
                           </div>
-                          <div className="absolute -bottom-1 -right-1 bg-green-500 w-4 h-4 rounded-full border-2 border-white"></div>
+                          <div className="absolute -bottom-1 -right-1 bg-secondary w-4 h-4 rounded-full border-2 border-white"></div>
                         </div>
 
                         {/* Patient Info */}
                         <div className="flex-1">
-                          <h3 className="font-bold text-slate-900 text-lg group-hover:text-blue-600 transition-colors">
+                          <h3 className="font-bold text-slate-900 text-lg group-hover:text-primary transition-colors">
                             {appointment.patients?.name || "Unknown Patient"}
                           </h3>
                           <div className="flex items-center gap-2 mt-1">
@@ -249,7 +249,7 @@ export default function DashboardPage() {
 
                     {/* Click indicator */}
                     <div className="absolute right-3 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                      <Activity className="w-5 h-5 text-blue-500 animate-pulse" />
+                      <Activity className="w-5 h-5 text-primary animate-pulse" />
                     </div>
                   </div>
                 ))}
@@ -272,10 +272,10 @@ export default function DashboardPage() {
 
         {/* Quick Actions */}
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-          <div className="bg-gradient-to-r from-orange-50 to-amber-50 px-6 py-4 border-b border-slate-200">
+          <div className="bg-gradient-to-r from-accent/5 to-accent/5 px-6 py-4 border-b border-slate-200">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="bg-gradient-to-br from-orange-500 to-amber-500 p-2.5 rounded-xl shadow-lg">
+                <div className="bg-gradient-to-br from-accent to-accent p-2.5 rounded-xl shadow-lg">
                   <TrendingUp className="w-5 h-5 text-white" />
                 </div>
                 <div>
@@ -345,12 +345,12 @@ export default function DashboardPage() {
             {/* Patient Header */}
             <div className="flex items-center gap-6 pb-6 border-b border-slate-200">
               <div className="relative">
-                <div className="bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-full w-20 h-20 flex items-center justify-center font-bold text-3xl shadow-xl">
+                <div className="bg-gradient-to-br from-primary to-primary text-white rounded-full w-20 h-20 flex items-center justify-center font-bold text-3xl shadow-xl">
                   {selectedAppointment.patients?.name
                     ?.charAt(0)
                     ?.toUpperCase() || "P"}
                 </div>
-                <div className="absolute -bottom-2 -right-2 bg-green-500 w-6 h-6 rounded-full border-4 border-white"></div>
+                <div className="absolute -bottom-2 -right-2 bg-secondary w-6 h-6 rounded-full border-4 border-white"></div>
               </div>
               <div className="flex-1">
                 <h2 className="text-2xl font-bold text-slate-900 mb-1">
@@ -372,9 +372,9 @@ export default function DashboardPage() {
             {/* Patient Details Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Contact Information */}
-              <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-4 border border-blue-200">
+              <div className="bg-gradient-to-br from-primary/5 to-primary/10 rounded-xl p-4 border border-primary/20">
                 <h3 className="font-bold text-slate-900 mb-3 flex items-center gap-2">
-                  <Phone className="w-5 h-5 text-blue-600" />
+                  <Phone className="w-5 h-5 text-primary" />
                   Contact Information
                 </h3>
                 <div className="space-y-2 text-sm">
@@ -405,9 +405,9 @@ export default function DashboardPage() {
               </div>
 
               {/* Medical Information */}
-              <div className="bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl p-4 border border-purple-200">
+              <div className="bg-gradient-to-br from-primary/5 to-primary/10 rounded-xl p-4 border border-primary/20">
                 <h3 className="font-bold text-slate-900 mb-3 flex items-center gap-2">
-                  <FileText className="w-5 h-5 text-purple-600" />
+                  <FileText className="w-5 h-5 text-primary" />
                   Medical Information
                 </h3>
                 <div className="space-y-2 text-sm">
@@ -444,9 +444,9 @@ export default function DashboardPage() {
             </div>
 
             {/* Appointment Details */}
-            <div className="bg-gradient-to-br from-green-50 to-emerald-100 rounded-xl p-4 border border-green-200">
+            <div className="bg-gradient-to-br from-secondary/5 to-secondary/10 rounded-xl p-4 border border-secondary/20">
               <h3 className="font-bold text-slate-900 mb-3 flex items-center gap-2">
-                <Stethoscope className="w-5 h-5 text-green-600" />
+                <Stethoscope className="w-5 h-5 text-secondary" />
                 Appointment Details
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
@@ -488,13 +488,13 @@ export default function DashboardPage() {
             <div className="flex gap-3 pt-4 border-t border-slate-200">
               <a
                 href={`/patients?search=${selectedAppointment.patients?.mr_number}`}
-                className="flex-1 px-4 py-2.5 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-lg hover:from-blue-700 hover:to-blue-800 transition-colors font-medium text-center shadow-md"
+                className="flex-1 px-4 py-2.5 bg-gradient-to-r from-primary to-primary-dark text-white rounded-lg hover:from-primary-dark hover:to-primary-dark transition-colors font-medium text-center shadow-md"
               >
                 View Full Profile
               </a>
               <a
                 href={`/appointments?search=${selectedAppointment.patients?.name}`}
-                className="flex-1 px-4 py-2.5 bg-gradient-to-r from-purple-600 to-purple-700 text-white rounded-lg hover:from-purple-700 hover:to-purple-800 transition-colors font-medium text-center shadow-md"
+                className="flex-1 px-4 py-2.5 bg-gradient-to-r from-primary to-primary-dark text-white rounded-lg hover:from-primary-dark hover:to-primary-dark transition-colors font-medium text-center shadow-md"
               >
                 View All Appointments
               </a>

@@ -2,11 +2,12 @@
 
 import { useState, useEffect } from "react";
 import { Drawer } from "@/shared/components/ui";
-import { SearchableSelect } from "@/shared/components/ui";
-import { db } from "@/lib/supabase";
+import { SearchableSelect, useToast } from "@/shared/components/ui";
+import { db, supabase } from "@/lib/supabase";
 import { Plus, Trash2, FileText, Save } from "lucide-react";
 
 export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
+  const toast = useToast();
   // Form state
   const [formData, setFormData] = useState({
     appointmentId: "",
@@ -68,8 +69,60 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
         db.services.getAll({ status: "Active" }),
       ]);
       // Extract data array from responses (getAll returns {data, count, page...})
-      const appointmentsData = appointmentsResponse?.data || [];
+      let appointmentsData = appointmentsResponse?.data || [];
+      // Only allow Scheduled and Completed appointments in the selector
+      appointmentsData = appointmentsData.filter(
+        (a) => a.status === "Scheduled" || a.status === "Completed"
+      );
       const servicesData = servicesResponse?.data || [];
+      // Prefetch invoice_items to mark already-invoiced appointments as disabled
+      try {
+        const aptIds = appointmentsData.map((a) => a.id).filter(Boolean);
+        if (aptIds.length > 0) {
+          // Get invoice_items for these appointments (we need invoice_id)
+          const { data: invoicedItems } = await supabase
+            .from("invoice_items")
+            .select("appointment_id,invoice_id")
+            .in("appointment_id", aptIds);
+
+          const invoiceIds = Array.from(
+            new Set(
+              (invoicedItems || []).map((i) => i.invoice_id).filter(Boolean)
+            )
+          );
+
+          // Fetch invoice numbers for those invoice ids
+          let invoiceMap = {};
+          if (invoiceIds.length > 0) {
+            const { data: invoicesData } = await supabase
+              .from("invoices")
+              .select("id,invoice_number")
+              .in("id", invoiceIds);
+
+            (invoicesData || []).forEach((inv) => {
+              invoiceMap[inv.id] = inv.invoice_number || inv.id;
+            });
+          }
+
+          // Map appointment_id -> invoice_number (if any)
+          const aptToInv = {};
+          (invoicedItems || []).forEach((it) => {
+            const invNum = invoiceMap[it.invoice_id] || it.invoice_id;
+            if (it.appointment_id) aptToInv[it.appointment_id] = invNum;
+          });
+
+          appointmentsData = appointmentsData.map((a) => ({
+            ...a,
+            disabled: !!aptToInv[a.id],
+            disabledReason: aptToInv[a.id]
+              ? `Already invoiced (Invoice #${aptToInv[a.id]})`
+              : undefined,
+          }));
+        }
+      } catch (e) {
+        // Non-fatal: if this fails, continue without marking disabled
+        console.warn("Failed to prefetch invoiced appointment ids", e);
+      }
       // Ensure data is always an array
       setAppointments(Array.isArray(appointmentsData) ? appointmentsData : []);
       setServices(Array.isArray(servicesData) ? servicesData : []);
@@ -127,6 +180,16 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
     // When appointment is selected, load appointment details and charges
     if (field === "appointmentId" && value) {
       const appointment = appointments.find((apt) => apt.id === value);
+      // Guard: if appointment is marked disabled, do not proceed
+      if (appointment?.disabled) {
+        const msg = `This appointment already has an invoice.`;
+        if (toast?.error) toast.error(msg);
+        else setError(msg);
+        // Revert selection in form state
+        setFormData((prev) => ({ ...prev, appointmentId: "" }));
+        setSelectedAppointment(null);
+        return;
+      }
       setSelectedAppointment(appointment);
 
       try {
@@ -308,6 +371,39 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
     try {
       setLoading(true);
 
+      // Enforce: only one invoice per appointment
+      if (selectedAppointment?.id || formData.appointmentId) {
+        const aptId = selectedAppointment?.id || formData.appointmentId;
+        const { data: existingItem, error: existingErr } = await supabase
+          .from("invoice_items")
+          .select("invoice_id")
+          .eq("appointment_id", aptId)
+          .limit(1)
+          .maybeSingle();
+
+        if (existingErr) {
+          console.error(
+            "Error checking existing invoice for appointment",
+            existingErr
+          );
+        }
+
+        if (existingItem && existingItem.invoice_id) {
+          const { data: inv, error: invErr } = await supabase
+            .from("invoices")
+            .select("invoice_number")
+            .eq("id", existingItem.invoice_id)
+            .single();
+
+          const invNum = inv?.invoice_number || existingItem.invoice_id;
+          setError(
+            `An invoice already exists for this appointment (Invoice #${invNum}).`
+          );
+          setLoading(false);
+          return;
+        }
+      }
+
       // Get patient_id and doctor_id from selected appointment
       const patient_id = selectedAppointment?.patient_id;
       const doctor_id = selectedAppointment?.doctor_id;
@@ -422,11 +518,11 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
       onClose={onClose}
       title="Create New Invoice"
       size="xl"
-      closeOnBackdropClick={false}
+      closeOnBackdropClick={true}
     >
       {loadingData ? (
         <div className="flex justify-center py-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -437,15 +533,15 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
             </div>
           )}
           {success && (
-            <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg">
+            <div className="bg-secondary/5 border border-secondary/20 text-secondary-dark px-4 py-3 rounded-lg">
               {success}
             </div>
           )}
 
           {/* Basic Information - Modern Section */}
-          <div className="bg-gradient-to-br from-blue-50 via-indigo-50 to-blue-50 border border-blue-200 rounded-xl p-5 space-y-4">
+          <div className="bg-gradient-to-br from-primary/5 via-primary/5 to-primary/5 border border-primary/20 rounded-xl p-5 space-y-4">
             <div className="flex items-center gap-3 mb-4">
-              <div className="p-2 bg-blue-600 rounded-lg shadow-sm">
+              <div className="p-2 bg-primary rounded-lg shadow-sm">
                 <FileText className="w-5 h-5 text-white" />
               </div>
               <h3 className="font-bold text-slate-800">Invoice Information</h3>
@@ -473,7 +569,7 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
                 required={true}
               />
               {selectedAppointment && (
-                <div className="mt-3 p-3 bg-blue-100 rounded-lg border border-blue-300">
+                <div className="mt-3 p-3 bg-primary/10 rounded-lg border border-primary/30">
                   <div className="text-sm text-slate-700">
                     <div>
                       <strong>Patient:</strong>{" "}
@@ -506,7 +602,7 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
                   onChange={(e) =>
                     handleFormChange("invoiceNumber", e.target.value)
                   }
-                  className="w-full px-4 py-2.5 border border-blue-300 rounded-lg bg-blue-50 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all font-semibold"
+                  className="w-full px-4 py-2.5 border border-primary/30 rounded-lg bg-primary/5 focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all font-semibold"
                   readOnly
                 />
               </div>
@@ -522,7 +618,7 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
                   onChange={(e) =>
                     handleFormChange("invoiceDate", e.target.value)
                   }
-                  className="w-full px-4 py-2.5 border border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all hover:border-blue-400"
+                  className="w-full px-4 py-2.5 border border-primary/30 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all hover:border-primary"
                   required
                 />
               </div>
@@ -536,7 +632,7 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
                   type="date"
                   value={formData.dueDate}
                   onChange={(e) => handleFormChange("dueDate", e.target.value)}
-                  className="w-full px-4 py-2.5 border border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all hover:border-blue-400"
+                  className="w-full px-4 py-2.5 border border-primary/30 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all hover:border-primary"
                   required
                 />
               </div>
@@ -544,10 +640,10 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
           </div>
 
           {/* Line Items Section - Modern Design */}
-          <div className="bg-gradient-to-br from-purple-50 via-pink-50 to-purple-50 border border-purple-200 rounded-xl p-5">
+          <div className="bg-gradient-to-br from-primary/5 via-primary/5 to-primary/5 border border-primary/20 rounded-xl p-5">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-3">
-                <div className="p-2 bg-purple-600 rounded-lg shadow-sm">
+                <div className="p-2 bg-primary rounded-lg shadow-sm">
                   <FileText className="w-5 h-5 text-white" />
                 </div>
                 <h3 className="font-bold text-slate-800">Line Items</h3>
@@ -555,7 +651,7 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
               <button
                 type="button"
                 onClick={addLineItem}
-                className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-lg hover:from-green-700 hover:to-emerald-700 transition-all shadow-md hover:shadow-lg text-sm font-semibold transform hover:scale-[1.02]"
+                className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-secondary to-secondary text-white rounded-lg hover:from-secondary-dark hover:to-secondary-dark transition-all shadow-md hover:shadow-lg text-sm font-semibold transform hover:scale-[1.02]"
               >
                 <Plus className="w-4 h-4" />
                 Add Item
@@ -564,33 +660,33 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
 
             <div className="overflow-x-auto">
               <table className="w-full">
-                <thead className="bg-purple-100 border-b border-purple-300">
+                <thead className="bg-primary/10 border-b border-primary/30">
                   <tr>
-                    <th className="px-3 py-3 text-left text-xs font-bold text-purple-900 uppercase">
+                    <th className="px-3 py-3 text-left text-xs font-bold text-primary-dark uppercase">
                       Service
                     </th>
-                    <th className="px-3 py-3 text-left text-xs font-bold text-purple-900 uppercase">
+                    <th className="px-3 py-3 text-left text-xs font-bold text-primary-dark uppercase">
                       Description
                     </th>
-                    <th className="px-3 py-3 text-left text-xs font-bold text-purple-900 uppercase w-20">
+                    <th className="px-3 py-3 text-left text-xs font-bold text-primary-dark uppercase w-20">
                       Qty
                     </th>
-                    <th className="px-3 py-3 text-left text-xs font-bold text-purple-900 uppercase w-28">
+                    <th className="px-3 py-3 text-left text-xs font-bold text-primary-dark uppercase w-28">
                       Unit Price
                     </th>
-                    <th className="px-3 py-3 text-left text-xs font-bold text-purple-900 uppercase w-28">
+                    <th className="px-3 py-3 text-left text-xs font-bold text-primary-dark uppercase w-28">
                       Amount
                     </th>
-                    <th className="px-3 py-3 text-center text-xs font-bold text-purple-900 uppercase w-16">
+                    <th className="px-3 py-3 text-center text-xs font-bold text-primary-dark uppercase w-16">
                       Action
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-purple-200">
+                <tbody className="divide-y divide-primary/20">
                   {lineItems.map((item, index) => (
                     <tr
                       key={index}
-                      className="hover:bg-purple-50 transition-colors"
+                      className="hover:bg-primary/5 transition-colors"
                     >
                       <td className="px-3 py-3">
                         <select
@@ -602,7 +698,7 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
                               e.target.value
                             )
                           }
-                          className="w-full px-2 py-1.5 border border-purple-300 rounded focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none text-sm hover:border-purple-400"
+                          className="w-full px-2 py-1.5 border border-primary/30 rounded focus:ring-2 focus:ring-primary focus:border-transparent outline-none text-sm hover:border-primary"
                         >
                           <option value="">Select Service</option>
                           {services.map((service) => (
@@ -624,7 +720,7 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
                             )
                           }
                           placeholder="Description"
-                          className="w-full px-2 py-1.5 border border-purple-300 rounded focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none text-sm hover:border-purple-400"
+                          className="w-full px-2 py-1.5 border border-primary/30 rounded focus:ring-2 focus:ring-primary focus:border-transparent outline-none text-sm hover:border-primary"
                         />
                       </td>
                       <td className="px-3 py-3">
@@ -639,7 +735,7 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
                             )
                           }
                           min="1"
-                          className="w-full px-2 py-1.5 border border-purple-300 rounded focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none text-sm hover:border-purple-400"
+                          className="w-full px-2 py-1.5 border border-primary/30 rounded focus:ring-2 focus:ring-primary focus:border-transparent outline-none text-sm hover:border-primary"
                         />
                       </td>
                       <td className="px-3 py-3">
@@ -655,11 +751,11 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
                           }
                           min="0"
                           step="0.01"
-                          className="w-full px-2 py-1.5 border border-purple-300 rounded focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none text-sm hover:border-purple-400"
+                          className="w-full px-2 py-1.5 border border-primary/30 rounded focus:ring-2 focus:ring-primary focus:border-transparent outline-none text-sm hover:border-primary"
                         />
                       </td>
                       <td className="px-3 py-3">
-                        <div className="px-2 py-1.5 bg-purple-100 rounded text-sm font-bold text-purple-900 border border-purple-200">
+                        <div className="px-2 py-1.5 bg-primary/10 rounded text-sm font-bold text-primary-dark border border-primary/20">
                           PKR {parseFloat(item.amount || 0).toFixed(2)}
                         </div>
                       </td>
@@ -684,9 +780,9 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
           {/* Payment Section - Modern */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Left Column - Payment Details */}
-            <div className="bg-gradient-to-br from-orange-50 via-amber-50 to-orange-50 border border-orange-200 rounded-xl p-5 space-y-4">
+            <div className="bg-gradient-to-br from-accent/5 via-accent/5 to-accent/5 border border-accent/20 rounded-xl p-5 space-y-4">
               <div className="flex items-center gap-3 mb-4">
-                <div className="p-2 bg-orange-600 rounded-lg shadow-sm">
+                <div className="p-2 bg-accent rounded-lg shadow-sm">
                   <Save className="w-5 h-5 text-white" />
                 </div>
                 <h3 className="font-bold text-slate-800">Payment Details</h3>
@@ -702,7 +798,7 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
                   onChange={(e) => handleFormChange("taxRate", e.target.value)}
                   min="0"
                   step="0.01"
-                  className="w-full px-4 py-2.5 border border-orange-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none transition-all hover:border-orange-400"
+                  className="w-full px-4 py-2.5 border border-accent/30 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent outline-none transition-all hover:border-accent"
                 />
               </div>
 
@@ -716,7 +812,7 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
                   onChange={(e) => handleFormChange("discount", e.target.value)}
                   min="0"
                   step="0.01"
-                  className="w-full px-4 py-2.5 border border-orange-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none transition-all hover:border-orange-400"
+                  className="w-full px-4 py-2.5 border border-accent/30 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent outline-none transition-all hover:border-accent"
                 />
               </div>
 
@@ -729,7 +825,7 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
                   onChange={(e) =>
                     handleFormChange("paymentMethod", e.target.value)
                   }
-                  className="w-full px-4 py-2.5 border border-orange-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none transition-all bg-white hover:border-orange-400"
+                  className="w-full px-4 py-2.5 border border-accent/30 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent outline-none transition-all bg-white hover:border-accent"
                 >
                   <option value="Cash">Cash</option>
                   <option value="Card">Card</option>
@@ -751,28 +847,28 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
                   }
                   min="0"
                   step="0.01"
-                  className="w-full px-4 py-2.5 border border-orange-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none transition-all hover:border-orange-400"
+                  className="w-full px-4 py-2.5 border border-accent/30 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent outline-none transition-all hover:border-accent"
                 />
               </div>
             </div>
 
             {/* Right Column - Summary */}
-            <div className="bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 border border-blue-200 rounded-xl p-5 space-y-3">
+            <div className="bg-gradient-to-br from-primary/5 via-primary/5 to-primary/5 border border-primary/20 rounded-xl p-5 space-y-3">
               <div className="flex items-center gap-3 mb-4">
-                <div className="p-2 bg-blue-600 rounded-lg shadow-sm">
+                <div className="p-2 bg-primary rounded-lg shadow-sm">
                   <FileText className="w-5 h-5 text-white" />
                 </div>
                 <h3 className="font-bold text-slate-800">Summary</h3>
               </div>
 
-              <div className="flex justify-between items-center py-2 border-b border-blue-300">
+              <div className="flex justify-between items-center py-2 border-b border-primary/30">
                 <span className="text-slate-700 font-medium">Subtotal:</span>
                 <span className="font-bold text-slate-900">
                   PKR {calculations.subtotal.toFixed(2)}
                 </span>
               </div>
 
-              <div className="flex justify-between items-center py-2 border-b border-blue-300">
+              <div className="flex justify-between items-center py-2 border-b border-primary/30">
                 <span className="text-slate-700 font-medium">
                   Tax ({formData.taxRate}%):
                 </span>
@@ -781,23 +877,23 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
                 </span>
               </div>
 
-              <div className="flex justify-between items-center py-2 border-b border-blue-300">
+              <div className="flex justify-between items-center py-2 border-b border-primary/30">
                 <span className="text-slate-700 font-medium">Discount:</span>
                 <span className="font-bold text-red-600">
                   - PKR {parseFloat(formData.discount || 0).toFixed(2)}
                 </span>
               </div>
 
-              <div className="flex justify-between items-center py-3 border-t-2 border-blue-400 mt-2 bg-gradient-to-r from-blue-100 to-indigo-100 p-3 rounded-lg">
+              <div className="flex justify-between items-center py-3 border-t-2 border-primary mt-2 bg-gradient-to-r from-primary/10 to-primary/10 p-3 rounded-lg">
                 <span className="text-lg font-bold text-slate-900">Total:</span>
-                <span className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
+                <span className="text-2xl font-bold bg-gradient-to-r from-primary to-primary bg-clip-text text-transparent">
                   PKR {calculations.total.toFixed(2)}
                 </span>
               </div>
 
-              <div className="flex justify-between items-center py-2 border-t border-blue-300">
+              <div className="flex justify-between items-center py-2 border-t border-primary/30">
                 <span className="text-slate-700 font-medium">Paid:</span>
-                <span className="font-bold text-green-600">
+                <span className="font-bold text-secondary">
                   PKR {parseFloat(formData.paidAmount || 0).toFixed(2)}
                 </span>
               </div>
@@ -808,22 +904,22 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
                   className={`font-bold text-lg ${
                     calculations.outstanding > 0
                       ? "text-red-600"
-                      : "text-green-600"
+                      : "text-secondary"
                   }`}
                 >
                   PKR {calculations.outstanding.toFixed(2)}
                 </span>
               </div>
 
-              <div className="pt-3 border-t border-blue-300">
+              <div className="pt-3 border-t border-primary/30">
                 <div className="flex justify-between items-center">
                   <span className="text-slate-700 font-medium">Status:</span>
                   <span
                     className={`px-3 py-1.5 rounded-full text-xs font-bold ${
                       determineStatus() === "Paid"
-                        ? "bg-green-200 text-green-900"
+                        ? "bg-secondary/20 text-secondary-dark"
                         : determineStatus() === "Partially Paid"
-                        ? "bg-yellow-200 text-yellow-900"
+                        ? "bg-accent/20 text-accent-dark"
                         : "bg-red-200 text-red-900"
                     }`}
                   >
@@ -861,7 +957,7 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
             <button
               type="submit"
               disabled={loading}
-              className="px-6 py-2.5 bg-gradient-to-r from-blue-600 to-violet-600 text-white rounded-lg hover:from-blue-700 hover:to-violet-700 transition-all shadow-md hover:shadow-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 transform hover:scale-[1.02] active:scale-[0.98]"
+              className="px-6 py-2.5 bg-gradient-to-r from-primary to-primary text-white rounded-lg hover:from-primary-dark hover:to-primary-dark transition-all shadow-md hover:shadow-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 transform hover:scale-[1.02] active:scale-[0.98]"
             >
               {loading ? (
                 <>

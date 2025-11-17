@@ -151,7 +151,7 @@ function DoctorsPageInner() {
         </div>
         <button
           onClick={() => setShowAddModal(true)}
-          className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-lg hover:from-blue-700 hover:to-blue-800 transition-all shadow-lg hover:shadow-xl"
+          className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-primary to-primary-dark text-white rounded-lg hover:from-primary-dark hover:to-primary-dark transition-all shadow-lg hover:shadow-xl"
         >
           <UserPlus className="w-5 h-5" />
           <span className="font-medium">Add New Doctor</span>
@@ -160,7 +160,7 @@ function DoctorsPageInner() {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
+        <div className="bg-gradient-to-br from-primary to-primary rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
           <div className="flex items-center justify-between mb-4">
             <div className="bg-white/20 p-3 rounded-lg">
               <Stethoscope className="w-6 h-6" />
@@ -170,7 +170,7 @@ function DoctorsPageInner() {
           <p className="text-3xl font-bold">{loading ? '...' : stats.total}</p>
         </div>
 
-        <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
+        <div className="bg-gradient-to-br from-primary to-primary rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
           <div className="flex items-center justify-between mb-4">
             <div className="bg-white/20 p-3 rounded-lg">
               <Briefcase className="w-6 h-6" />
@@ -180,7 +180,7 @@ function DoctorsPageInner() {
           <p className="text-3xl font-bold">{loading ? '...' : stats.specialists}</p>
         </div>
 
-        <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
+        <div className="bg-gradient-to-br from-secondary to-secondary rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
           <div className="flex items-center justify-between mb-4">
             <div className="bg-white/20 p-3 rounded-lg">
               <Calendar className="w-6 h-6" />
@@ -201,7 +201,7 @@ function DoctorsPageInner() {
               placeholder="Search by name..."
               value={searchName}
               onChange={(e) => setSearchName(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
+              className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
             />
           </div>
 
@@ -212,7 +212,7 @@ function DoctorsPageInner() {
               placeholder="Search by phone..."
               value={searchPhone}
               onChange={(e) => setSearchPhone(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
+              className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
             />
           </div>
 
@@ -223,7 +223,7 @@ function DoctorsPageInner() {
               placeholder="Search by specialization..."
               value={searchSpecialization}
               onChange={(e) => setSearchSpecialization(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
+              className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
             />
           </div>
 
@@ -234,13 +234,13 @@ function DoctorsPageInner() {
               placeholder="Search by department..."
               value={searchDepartment}
               onChange={(e) => setSearchDepartment(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
+              className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
             />
           </div>
         </div>
 
         <div className="mt-4 flex items-center justify-between">
-          <span className="inline-block px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm font-medium">
+          <span className="inline-block px-3 py-1 bg-primary/10 text-primary-dark rounded-full text-sm font-medium">
             {filteredDoctors.length} Results
           </span>
           {/* View Toggle */}
@@ -249,7 +249,7 @@ function DoctorsPageInner() {
               onClick={() => setViewMode('list')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md font-medium text-sm transition-all ${
                 viewMode === 'list'
-                  ? 'bg-white text-blue-600 shadow-sm'
+                  ? 'bg-white text-primary shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -260,7 +260,7 @@ function DoctorsPageInner() {
               onClick={() => setViewMode('card')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md font-medium text-sm transition-all ${
                 viewMode === 'card'
-                  ? 'bg-white text-blue-600 shadow-sm'
+                  ? 'bg-white text-primary shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -274,7 +274,7 @@ function DoctorsPageInner() {
       {/* Doctors List/Cards */}
       {loading ? (
         <div className="flex justify-center py-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
         </div>
       ) : filteredDoctors.length > 0 ? (
         <>
@@ -288,7 +288,7 @@ function DoctorsPageInner() {
                 className="group relative bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden transition-all duration-300 hover:shadow-2xl hover:scale-105 hover:border-transparent"
               >
                 {/* Gradient Border Effect on Hover */}
-                <div className="absolute inset-0 bg-gradient-to-br from-blue-500 via-purple-500 to-pink-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300 -z-10"
+                <div className="absolute inset-0 bg-gradient-to-br from-primary via-primary to-primary opacity-0 group-hover:opacity-100 transition-opacity duration-300 -z-10"
                      style={{ padding: '2px' }}>
                 </div>
 
@@ -305,14 +305,14 @@ function DoctorsPageInner() {
                   </div>
 
                   {/* Doctor Name */}
-                  <h3 className="text-2xl font-bold text-slate-900 mb-2 group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-gradient-to-r group-hover:from-blue-600 group-hover:to-purple-600 transition-all">
+                  <h3 className="text-2xl font-bold text-slate-900 mb-2 group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-gradient-to-r group-hover:from-primary group-hover:to-primary transition-all">
                     {doctor.name || 'N/A'}
                   </h3>
 
                   {/* Specialization with Icon */}
                   <div className="flex items-center gap-2 mb-4">
-                    <Stethoscope className="w-4 h-4 text-blue-600" />
-                    <span className="inline-block px-3 py-1 bg-gradient-to-r from-blue-50 to-purple-50 text-blue-700 rounded-full text-sm font-semibold border border-blue-200">
+                    <Stethoscope className="w-4 h-4 text-primary" />
+                    <span className="inline-block px-3 py-1 bg-gradient-to-r from-primary/5 to-primary/5 text-primary-dark rounded-full text-sm font-semibold border border-primary/20">
                       {doctor.specialization || 'General'}
                     </span>
                   </div>
@@ -321,23 +321,23 @@ function DoctorsPageInner() {
                   <div className="space-y-3 mb-5">
                     {/* Department Badge */}
                     <div className="flex items-center gap-2">
-                      <Building2 className="w-4 h-4 text-purple-600" />
+                      <Building2 className="w-4 h-4 text-primary" />
                       <span className="text-sm text-slate-700 font-medium">{doctor.department || 'General'}</span>
                     </div>
 
                     {/* Experience */}
                     <div className="flex items-center gap-2">
-                      <Briefcase className="w-4 h-4 text-emerald-600" />
+                      <Briefcase className="w-4 h-4 text-secondary" />
                       <span className="text-sm text-slate-700">
-                        <span className="font-bold text-emerald-600">{doctor.experience_years || 0}</span> years experience
+                        <span className="font-bold text-secondary">{doctor.experience_years || 0}</span> years experience
                       </span>
                     </div>
 
                     {/* Consultation Fee */}
                     <div className="flex items-center gap-2">
-                      <DollarSign className="w-4 h-4 text-green-600" />
+                      <DollarSign className="w-4 h-4 text-secondary" />
                       <span className="text-sm text-slate-700">
-                        Fee: <span className="font-bold text-green-600">PKR {(doctor.consultation_fee || 0).toLocaleString()}</span>
+                        Fee: <span className="font-bold text-secondary">PKR {(doctor.consultation_fee || 0).toLocaleString()}</span>
                       </span>
                     </div>
                   </div>
@@ -349,7 +349,7 @@ function DoctorsPageInner() {
                         setSelectedDoctorId(doctor.id)
                         setShowViewModal(true)
                       }}
-                      className="px-3 py-2.5 bg-gradient-to-r from-purple-500 to-purple-600 text-white rounded-lg hover:from-purple-600 hover:to-purple-700 transition-all font-medium text-sm shadow-md hover:shadow-lg flex items-center justify-center gap-2"
+                      className="px-3 py-2.5 bg-gradient-to-r from-primary to-primary text-white rounded-lg hover:from-primary hover:to-primary-dark transition-all font-medium text-sm shadow-md hover:shadow-lg flex items-center justify-center gap-2"
                     >
                       <Eye className="w-4 h-4" />
                       View
@@ -359,7 +359,7 @@ function DoctorsPageInner() {
                         setSelectedDoctorId(doctor.id)
                         setShowEditModal(true)
                       }}
-                      className="px-3 py-2.5 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-lg hover:from-blue-600 hover:to-blue-700 transition-all font-medium text-sm shadow-md hover:shadow-lg flex items-center justify-center gap-2"
+                      className="px-3 py-2.5 bg-gradient-to-r from-primary to-primary text-white rounded-lg hover:from-primary hover:to-primary-dark transition-all font-medium text-sm shadow-md hover:shadow-lg flex items-center justify-center gap-2"
                     >
                       <Edit className="w-4 h-4" />
                       Edit
@@ -399,7 +399,7 @@ function DoctorsPageInner() {
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{startIndex + index + 1}</td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-900">{doctor.name || 'N/A'}</td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
-                        <span className="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-medium">
+                        <span className="px-3 py-1 bg-primary/10 text-primary-dark rounded-full text-xs font-medium">
                           {doctor.specialization || 'General'}
                         </span>
                       </td>
@@ -415,7 +415,7 @@ function DoctorsPageInner() {
                               setSelectedDoctorId(doctor.id)
                               setShowViewModal(true)
                             }}
-                            className="text-purple-600 hover:text-purple-800 font-medium"
+                            className="text-primary hover:text-primary-dark font-medium"
                           >
                             View
                           </button>
@@ -424,7 +424,7 @@ function DoctorsPageInner() {
                               setSelectedDoctorId(doctor.id)
                               setShowEditModal(true)
                             }}
-                            className="text-blue-600 hover:text-blue-800 font-medium"
+                            className="text-primary hover:text-primary-dark font-medium"
                           >
                             Edit
                           </button>

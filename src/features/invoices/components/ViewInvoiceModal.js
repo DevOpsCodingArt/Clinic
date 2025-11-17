@@ -12,6 +12,7 @@ import {
   DollarSign,
   Stethoscope,
   Download,
+  Printer,
 } from "lucide-react";
 import { logger } from "@/lib/logger";
 import jsPDF from "jspdf";
@@ -232,6 +233,318 @@ export default function ViewInvoiceModal({ isOpen, onClose, invoiceId }) {
       logger.error("Error generating PDF", error);
       alert("Failed to generate PDF. Please try again.");
     }
+  };
+
+  const handlePrint = () => {
+    if (!invoice) return;
+
+    // Create a new window for printing
+    const printWindow = window.open('', '_blank');
+
+    if (!printWindow) {
+      alert('Please allow pop-ups to print the invoice.');
+      return;
+    }
+
+    // Build the HTML content with inline styles
+    const printContent = `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta charset="utf-8">
+          <title>Invoice ${invoice.invoice_number}</title>
+          <style>
+            * {
+              margin: 0;
+              padding: 0;
+              box-sizing: border-box;
+            }
+            body {
+              font-family: Arial, sans-serif;
+              padding: 40px;
+              color: #333;
+            }
+            .invoice-header {
+              display: flex;
+              justify-content: space-between;
+              margin-bottom: 40px;
+              padding-bottom: 20px;
+              border-bottom: 2px solid #2563eb;
+            }
+            .clinic-info {
+              display: flex;
+              gap: 20px;
+              align-items: flex-start;
+            }
+            .logo {
+              width: 80px;
+              height: 80px;
+              object-fit: contain;
+            }
+            .logo-placeholder {
+              width: 80px;
+              height: 80px;
+              background: #e5e7eb;
+              border-radius: 8px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              font-size: 32px;
+              color: #6b7280;
+            }
+            .clinic-details h1 {
+              font-size: 24px;
+              margin-bottom: 5px;
+              color: #1f2937;
+            }
+            .clinic-details p {
+              font-size: 12px;
+              color: #6b7280;
+              margin: 2px 0;
+            }
+            .invoice-meta {
+              text-align: right;
+            }
+            .invoice-meta h2 {
+              font-size: 28px;
+              color: #2563eb;
+              margin-bottom: 5px;
+            }
+            .invoice-meta p {
+              font-size: 14px;
+              color: #6b7280;
+              margin: 3px 0;
+            }
+            .status-badge {
+              display: inline-block;
+              padding: 4px 12px;
+              border-radius: 12px;
+              font-size: 11px;
+              font-weight: bold;
+              margin-top: 8px;
+            }
+            .status-paid {
+              background: #d1fae5;
+              color: #065f46;
+            }
+            .status-partial {
+              background: #fef3c7;
+              color: #92400e;
+            }
+            .status-pending {
+              background: #fee2e2;
+              color: #991b1b;
+            }
+            .party-info {
+              display: grid;
+              grid-template-columns: 1fr 1fr;
+              gap: 30px;
+              margin-bottom: 30px;
+            }
+            .party-box {
+              padding: 15px;
+              background: #f9fafb;
+              border-radius: 8px;
+            }
+            .party-box h3 {
+              font-size: 14px;
+              font-weight: bold;
+              margin-bottom: 10px;
+              color: #1f2937;
+            }
+            .party-box p {
+              font-size: 12px;
+              margin: 4px 0;
+              color: #4b5563;
+            }
+            table {
+              width: 100%;
+              border-collapse: collapse;
+              margin-bottom: 30px;
+            }
+            th {
+              background: #2563eb;
+              color: white;
+              padding: 12px;
+              text-align: left;
+              font-size: 12px;
+              font-weight: bold;
+            }
+            th:nth-child(1) { width: 5%; text-align: center; }
+            th:nth-child(3) { width: 10%; text-align: center; }
+            th:nth-child(4), th:nth-child(5) { width: 15%; text-align: right; }
+            td {
+              padding: 10px 12px;
+              border-bottom: 1px solid #e5e7eb;
+              font-size: 12px;
+            }
+            td:nth-child(1) { text-align: center; color: #6b7280; }
+            td:nth-child(3) { text-align: center; }
+            td:nth-child(4), td:nth-child(5) { text-align: right; }
+            tbody tr:hover {
+              background: #f9fafb;
+            }
+            .summary {
+              max-width: 400px;
+              margin-left: auto;
+              padding: 20px;
+              background: #f9fafb;
+              border-radius: 8px;
+            }
+            .summary-row {
+              display: flex;
+              justify-content: space-between;
+              padding: 8px 0;
+              font-size: 13px;
+            }
+            .summary-row.total {
+              border-top: 2px solid #d1d5db;
+              margin-top: 8px;
+              padding-top: 12px;
+              font-size: 16px;
+              font-weight: bold;
+            }
+            .summary-row.outstanding {
+              background: #fee2e2;
+              padding: 10px;
+              margin-top: 8px;
+              border-radius: 6px;
+              color: #991b1b;
+              font-weight: bold;
+            }
+            .notes {
+              margin-top: 30px;
+              padding: 15px;
+              background: #fffbeb;
+              border-left: 4px solid #f59e0b;
+              border-radius: 4px;
+            }
+            .notes h4 {
+              font-size: 12px;
+              margin-bottom: 8px;
+              color: #92400e;
+            }
+            .notes p {
+              font-size: 12px;
+              color: #78350f;
+            }
+            @media print {
+              body {
+                padding: 20px;
+              }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="invoice-header">
+            <div class="clinic-info">
+              ${clinicSettings.logo_url ?
+                `<img src="${clinicSettings.logo_url}" alt="Logo" class="logo" />` :
+                `<div class="logo-placeholder">🏥</div>`
+              }
+              <div class="clinic-details">
+                <h1>${clinicSettings.clinic_name || 'Clinical Management System'}</h1>
+                <p>${clinicSettings.address || ''}</p>
+                <p>Phone: ${clinicSettings.phone || ''} | Email: ${clinicSettings.email || ''}</p>
+                ${clinicSettings.registration_number ? `<p>License: ${clinicSettings.registration_number}</p>` : ''}
+              </div>
+            </div>
+            <div class="invoice-meta">
+              <h2>INVOICE</h2>
+              <p><strong>${invoice.invoice_number}</strong></p>
+              <p>${formatDate(invoice.invoice_date)}</p>
+              <span class="status-badge status-${invoice.status?.toLowerCase() === 'paid' ? 'paid' : invoice.status?.toLowerCase() === 'partially paid' ? 'partial' : 'pending'}">
+                ${invoice.status || 'Pending'}
+              </span>
+            </div>
+          </div>
+
+          <div class="party-info">
+            <div class="party-box">
+              <h3>Bill To</h3>
+              <p><strong>${invoice.patients?.name || 'N/A'}</strong></p>
+              <p>MR: ${invoice.patients?.mr_number || 'N/A'}</p>
+              <p>Phone: ${invoice.patients?.phone || 'N/A'}</p>
+              ${invoice.patients?.email ? `<p>Email: ${invoice.patients.email}</p>` : ''}
+              ${invoice.patients?.address ? `<p>${invoice.patients.address}</p>` : ''}
+            </div>
+            <div class="party-box">
+              <h3>Doctor</h3>
+              <p><strong>${invoice.doctors?.name || 'N/A'}</strong></p>
+              <p>${invoice.doctors?.specialization || ''}</p>
+            </div>
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Description</th>
+                <th>Qty</th>
+                <th>Unit Price</th>
+                <th>Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${invoice.invoice_items?.map((item, idx) => `
+                <tr>
+                  <td>${idx + 1}</td>
+                  <td><strong>${item.description}</strong></td>
+                  <td>${item.quantity}</td>
+                  <td>Rs ${parseFloat(item.unit_price || 0).toLocaleString()}</td>
+                  <td><strong>Rs ${parseFloat(item.amount || 0).toLocaleString()}</strong></td>
+                </tr>
+              `).join('') || '<tr><td colspan="5" style="text-align: center; padding: 40px;">No items</td></tr>'}
+            </tbody>
+          </table>
+
+          <div class="summary">
+            <div class="summary-row">
+              <span>Subtotal:</span>
+              <span>Rs ${parseFloat(invoice.subtotal || 0).toLocaleString()}</span>
+            </div>
+            <div class="summary-row">
+              <span>Tax (${invoice.tax_rate || 0}%):</span>
+              <span>Rs ${parseFloat(invoice.tax_amount || 0).toLocaleString()}</span>
+            </div>
+            <div class="summary-row">
+              <span>Discount:</span>
+              <span>- Rs ${parseFloat(invoice.discount || 0).toLocaleString()}</span>
+            </div>
+            <div class="summary-row total">
+              <span>Total:</span>
+              <span>Rs ${parseFloat(invoice.total || 0).toLocaleString()}</span>
+            </div>
+            <div class="summary-row">
+              <span>Paid Amount:</span>
+              <span style="color: #059669;">Rs ${parseFloat(invoice.paid_amount || 0).toLocaleString()}</span>
+            </div>
+            <div class="summary-row outstanding">
+              <span>Outstanding:</span>
+              <span>Rs ${parseFloat(invoice.outstanding || 0).toLocaleString()}</span>
+            </div>
+          </div>
+
+          ${invoice.notes ? `
+            <div class="notes">
+              <h4>Notes:</h4>
+              <p>${invoice.notes}</p>
+            </div>
+          ` : ''}
+
+          <script>
+            window.onload = function() {
+              setTimeout(function() {
+                window.print();
+              }, 500);
+            };
+          </script>
+        </body>
+      </html>
+    `;
+
+    printWindow.document.write(printContent);
+    printWindow.document.close();
   };
 
   return (
@@ -539,6 +852,13 @@ export default function ViewInvoiceModal({ isOpen, onClose, invoiceId }) {
           {/* Action Buttons */}
           <div className="flex gap-2 pt-3 border-t border-slate-200">
             <button
+              onClick={handlePrint}
+              className="flex-1 px-4 py-2 bg-gradient-to-r from-primary to-primary text-white rounded-lg hover:from-primary-dark hover:to-primary-dark transition-all text-sm font-semibold flex items-center justify-center gap-2"
+            >
+              <Printer className="w-4 h-4" />
+              Print Invoice
+            </button>
+            <button
               onClick={generatePDF}
               className="flex-1 px-4 py-2 bg-gradient-to-r from-secondary to-secondary text-white rounded-lg hover:from-secondary-dark hover:to-secondary-dark transition-all text-sm font-semibold flex items-center justify-center gap-2"
             >
@@ -547,7 +867,7 @@ export default function ViewInvoiceModal({ isOpen, onClose, invoiceId }) {
             </button>
             <button
               onClick={onClose}
-              className="flex-1 px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 hover:border-slate-400 transition-all text-sm font-semibold"
+              className="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 hover:border-slate-400 transition-all text-sm font-semibold"
             >
               Close
             </button>

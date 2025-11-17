@@ -54,7 +54,7 @@ export default function ExportModal({ isOpen, onClose, onExport, loading }) {
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
         {/* Header */}
-        <div className="sticky top-0 bg-gradient-to-r from-blue-600 to-cyan-600 text-white px-6 py-4 rounded-t-xl flex items-center justify-between">
+        <div className="sticky top-0 bg-gradient-to-r from-primary to-secondary text-white px-6 py-4 rounded-t-xl flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Download className="w-6 h-6" />
             <h2 className="text-xl font-bold">Export Data</h2>
@@ -78,7 +78,7 @@ export default function ExportModal({ isOpen, onClose, onExport, loading }) {
               </h3>
               <button
                 onClick={selectAll}
-                className="text-sm text-blue-600 hover:text-blue-700 font-medium"
+                className="text-sm text-primary hover:text-primary-dark font-medium"
               >
                 {Object.values(exportSelection).every(v => v) ? 'Deselect All' : 'Select All'}
               </button>
@@ -90,7 +90,7 @@ export default function ExportModal({ isOpen, onClose, onExport, loading }) {
                   key={key}
                   className={`flex items-center gap-3 p-4 rounded-lg border-2 cursor-pointer transition-all ${
                     exportSelection[key]
-                      ? 'border-blue-500 bg-blue-50'
+                      ? 'border-primary bg-primary/5'
                       : 'border-slate-200 hover:border-slate-300 bg-white'
                   }`}
                 >
@@ -98,12 +98,12 @@ export default function ExportModal({ isOpen, onClose, onExport, loading }) {
                     type="checkbox"
                     checked={exportSelection[key]}
                     onChange={() => toggleSelection(key)}
-                    className="w-5 h-5 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
+                    className="w-5 h-5 text-primary rounded focus:ring-2 focus:ring-primary"
                   />
                   <span className="text-2xl">{icon}</span>
                   <span className="font-medium text-slate-900">{label}</span>
                   {exportSelection[key] && (
-                    <Check className="w-5 h-5 text-blue-600 ml-auto" />
+                    <Check className="w-5 h-5 text-primary ml-auto" />
                   )}
                 </label>
               ))}
@@ -126,7 +126,7 @@ export default function ExportModal({ isOpen, onClose, onExport, loading }) {
                   key={key}
                   className={`flex items-center gap-4 p-4 rounded-lg border-2 cursor-pointer transition-all ${
                     exportFormat === key
-                      ? 'border-blue-500 bg-blue-50'
+                      ? 'border-primary bg-primary/5'
                       : 'border-slate-200 hover:border-slate-300 bg-white'
                   }`}
                 >
@@ -136,7 +136,7 @@ export default function ExportModal({ isOpen, onClose, onExport, loading }) {
                     value={key}
                     checked={exportFormat === key}
                     onChange={(e) => setExportFormat(e.target.value)}
-                    className="w-5 h-5 text-blue-600 focus:ring-2 focus:ring-blue-500"
+                    className="w-5 h-5 text-primary focus:ring-2 focus:ring-primary"
                   />
                   <Icon className="w-6 h-6 text-slate-700" />
                   <div className="flex-1">
@@ -144,7 +144,7 @@ export default function ExportModal({ isOpen, onClose, onExport, loading }) {
                     <div className="text-sm text-slate-600">{description}</div>
                   </div>
                   {exportFormat === key && (
-                    <Check className="w-5 h-5 text-blue-600" />
+                    <Check className="w-5 h-5 text-primary" />
                   )}
                 </label>
               ))}
@@ -164,7 +164,7 @@ export default function ExportModal({ isOpen, onClose, onExport, loading }) {
           <button
             onClick={handleExport}
             disabled={loading || selectedCount === 0}
-            className="px-6 py-2.5 bg-gradient-to-r from-blue-600 to-cyan-600 text-white rounded-lg hover:from-blue-700 hover:to-cyan-700 transition-all shadow-md hover:shadow-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+            className="px-6 py-2.5 bg-gradient-to-r from-primary to-secondary text-white rounded-lg hover:from-primary-dark hover:to-secondary-dark transition-all shadow-md hover:shadow-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
           >
             {loading ? (
               <>

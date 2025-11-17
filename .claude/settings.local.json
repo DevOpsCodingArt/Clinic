@@ -44,7 +44,13 @@
       "Bash(del AUDIT_REPORT.md REPORT.md schema.sql seed.sql)",
       "Bash(del nul)",
       "Bash(node scripts/add-working-hours-column.js:*)",
-      "Bash(git rm:*)"
+      "Bash(git rm:*)",
+      "Bash(node replace-colors.js:*)",
+      "Bash(del:*)",
+      "Bash(node replace-all-colors.js:*)",
+      "Bash(node final-color-replace.js:*)",
+      "Bash(node final-cleanup.js:*)",
+      "Bash(node final-color-cleanup.js:*)"
     ],
     "deny": [],
     "ask": []

@@ -37,10 +37,10 @@ export class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 flex items-center justify-center p-4">
+        <div className="min-h-screen bg-gradient-to-br from-slate-50 via-primary/5 to-primary/5 flex items-center justify-center p-4">
           <div className="max-w-2xl w-full bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
             {/* Header */}
-            <div className="bg-gradient-to-r from-rose-500 to-red-600 p-6">
+            <div className="bg-gradient-to-r from-primary to-red-600 p-6">
               <div className="flex items-center gap-4">
                 <div className="p-3 bg-white/20 backdrop-blur-sm rounded-xl">
                   <AlertTriangle className="w-8 h-8 text-white" />
@@ -58,11 +58,11 @@ export class ErrorBoundary extends React.Component {
 
             {/* Error Details */}
             <div className="p-6 space-y-6">
-              <div className="bg-rose-50 border border-rose-200 rounded-xl p-4">
-                <h2 className="text-sm font-semibold text-rose-900 mb-2">
+              <div className="bg-primary/5 border border-primary/20 rounded-xl p-4">
+                <h2 className="text-sm font-semibold text-primary-dark mb-2">
                   Error Details
                 </h2>
-                <p className="text-sm text-rose-700 font-mono">
+                <p className="text-sm text-primary-dark font-mono">
                   {this.state.error?.toString()}
                 </p>
               </div>
@@ -82,7 +82,7 @@ export class ErrorBoundary extends React.Component {
               <div className="flex flex-col sm:flex-row gap-3">
                 <button
                   onClick={this.handleReset}
-                  className="flex-1 flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold rounded-xl hover:from-blue-700 hover:to-indigo-700 transition-all duration-200 shadow-lg shadow-blue-500/30"
+                  className="flex-1 flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-primary to-primary text-white font-semibold rounded-xl hover:from-primary-dark hover:to-primary-dark transition-all duration-200 shadow-lg shadow-blue-500/30"
                 >
                   <RefreshCw className="w-5 h-5" />
                   Try Again
@@ -97,8 +97,8 @@ export class ErrorBoundary extends React.Component {
               </div>
 
               {/* Help Text */}
-              <div className="bg-blue-50 border border-blue-200 rounded-xl p-4">
-                <p className="text-sm text-blue-900">
+              <div className="bg-primary/5 border border-primary/20 rounded-xl p-4">
+                <p className="text-sm text-primary-dark">
                   <span className="font-semibold">Need help?</span> If this error persists,
                   please contact support or try clearing your browser cache and refreshing the page.
                 </p>

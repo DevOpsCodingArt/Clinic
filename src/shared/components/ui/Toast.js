@@ -74,7 +74,7 @@ function Toast({ toast, onClose }) {
     switch (type) {
       case 'success':
         return {
-          bg: 'bg-gradient-to-r from-green-500 to-emerald-600',
+          bg: 'bg-gradient-to-r from-secondary to-secondary',
           icon: <CheckCircle className="w-5 h-5" />,
         };
       case 'error':
@@ -84,12 +84,12 @@ function Toast({ toast, onClose }) {
         };
       case 'warning':
         return {
-          bg: 'bg-gradient-to-r from-yellow-500 to-orange-600',
+          bg: 'bg-gradient-to-r from-accent to-accent',
           icon: <AlertCircle className="w-5 h-5" />,
         };
       case 'info':
         return {
-          bg: 'bg-gradient-to-r from-blue-500 to-cyan-600',
+          bg: 'bg-gradient-to-r from-primary to-secondary',
           icon: <Info className="w-5 h-5" />,
         };
       default:

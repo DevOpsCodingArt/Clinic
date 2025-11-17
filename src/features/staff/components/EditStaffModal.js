@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Drawer } from "@/shared/components/ui";
+import { Drawer, useToast } from "@/shared/components/ui";
 import { db } from "@/lib/supabase";
 import { Edit, Save } from "lucide-react";
 import { formatErrorMessage, logError } from "@/shared/utils/errorUtils";
@@ -14,7 +14,7 @@ export default function EditStaffModal({
 }) {
   const [loading, setLoading] = useState(false);
   const [loadingData, setLoadingData] = useState(false);
-  const [error, setError] = useState("");
+  const toast = useToast();
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -25,11 +25,16 @@ export default function EditStaffModal({
     qualification: "",
     gender: "",
     salary: "",
-    working_days: "",
-    shift_time: "",
+    // legacy fields preserved in DB but not used in new UI
+    // working_days: "",
+    // shift_time: "",
     date_of_joining: "",
     status: "Active",
   });
+
+  const [workingHours, setWorkingHours] = useState([
+    { day: "Monday", start_time: "09:00", end_time: "17:00" },
+  ]);
 
   useEffect(() => {
     if (isOpen && staffId) {
@@ -46,12 +51,15 @@ export default function EditStaffModal({
           qualification: "",
           gender: "",
           salary: "",
-          working_days: "",
-          shift_time: "",
+          // working_days: "",
+          // shift_time: "",
           date_of_joining: "",
           status: "Active",
         });
-        setError("");
+        // cleared
+        setWorkingHours([
+          { day: "Monday", start_time: "09:00", end_time: "17:00" },
+        ]);
       }, 300);
     }
   }, [isOpen, staffId]);
@@ -73,16 +81,45 @@ export default function EditStaffModal({
           qualification: staff.qualification || "",
           gender: staff.gender || "",
           salary: staff.salary || "",
-          working_days: staff.working_days || "",
-          shift_time: staff.shift_time || "",
+          // legacy fields left alone in formData for now
+          // working_days: staff.working_days || "",
+          // shift_time: staff.shift_time || "",
           date_of_joining: staff.date_of_joining || "",
           status: staff.status || "Active",
         });
+        // Load structured working_hours if available
+        if (
+          staff.working_hours &&
+          Array.isArray(staff.working_hours) &&
+          staff.working_hours.length > 0
+        ) {
+          setWorkingHours(
+            staff.working_hours.map((h) => ({
+              day: h.day || "Monday",
+              start_time: h.start_time || "09:00",
+              end_time: h.end_time || "17:00",
+            }))
+          );
+        } else if (staff.shift_time) {
+          // Fallback parse (best-effort) from legacy shift_time strings
+          const parts = staff.shift_time.split(",").map((p) => p.trim());
+          const parsed = [];
+          parts.forEach((part) => {
+            const dayMatch = part.match(/^(\\w+)\\s+/);
+            const timePart = dayMatch ? part.replace(dayMatch[0], "") : part;
+            const day = dayMatch ? dayMatch[1] : "Monday";
+            const times = timePart.split("-").map((t) => t.trim());
+            if (times.length === 2) {
+              parsed.push({ day, start_time: times[0], end_time: times[1] });
+            }
+          });
+          if (parsed.length > 0) setWorkingHours(parsed);
+        }
       }
     } catch (err) {
       logError("Staff Load", err);
       const errorMessage = formatErrorMessage(err, "Failed to load staff data");
-      setError(errorMessage);
+      toast.error(errorMessage);
     } finally {
       setLoadingData(false);
     }
@@ -94,26 +131,55 @@ export default function EditStaffModal({
       ...prev,
       [name]: value,
     }));
-    setError("");
+  };
+
+  const addWorkingHour = () => {
+    setWorkingHours((prev) => [
+      ...prev,
+      { day: "Monday", start_time: "09:00", end_time: "17:00" },
+    ]);
+  };
+
+  const removeWorkingHour = (index) => {
+    setWorkingHours((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const updateWorkingHour = (index, field, value) => {
+    setWorkingHours((prev) =>
+      prev.map((h, i) => (i === index ? { ...h, [field]: value } : h))
+    );
   };
 
   const validateForm = () => {
     if (!formData.name?.trim()) {
-      setError("Name is required");
+      toast.error("Name is required");
       return false;
     }
     if (!formData.email?.trim()) {
-      setError("Email is required");
+      toast.error("Email is required");
       return false;
     }
     if (!formData.phone?.trim()) {
-      setError("Phone is required");
+      toast.error("Phone is required");
       return false;
     }
     if (!formData.role?.trim()) {
-      setError("Role is required");
+      toast.error("Role is required");
       return false;
     }
+    // Validate working hours
+    if (!workingHours || workingHours.length === 0) {
+      toast.error("At least one working hour must be added");
+      return false;
+    }
+
+    for (const hour of workingHours) {
+      if (!hour.day || !hour.start_time || !hour.end_time) {
+        toast.error("All working hour fields must be filled");
+        return false;
+      }
+    }
+
     return true;
   };
 
@@ -126,16 +192,38 @@ export default function EditStaffModal({
 
     try {
       setLoading(true);
-      setError("");
 
       // Clean up data before sending
       const cleanedData = { ...formData };
 
       // Convert empty strings to null for date fields
-      if (cleanedData.date_of_joining === "") cleanedData.date_of_joining = null;
+      if (cleanedData.date_of_joining === "")
+        cleanedData.date_of_joining = null;
 
       // Convert empty strings to null for numeric fields
       if (cleanedData.salary === "") cleanedData.salary = null;
+
+      // Prepare structured working hours and available days
+      const wh = Array.isArray(workingHours)
+        ? workingHours.map((h) => ({
+            day: h.day,
+            start_time: h.start_time,
+            end_time: h.end_time,
+          }))
+        : [];
+      const available_days = Array.from(new Set(wh.map((h) => h.day)));
+
+      cleanedData.working_hours = wh;
+      cleanedData.available_days = available_days;
+
+      // Remove legacy fields if present to avoid ambiguity
+      if (cleanedData.shift_time !== undefined) delete cleanedData.shift_time;
+      if (cleanedData.working_days !== undefined)
+        delete cleanedData.working_days;
+
+      // Some deployments/schema variants have removed `status` from staff table.
+      // Ensure we don't send `status` when the column does not exist to avoid PGRST204 errors.
+      if (cleanedData.status !== undefined) delete cleanedData.status;
 
       await db.staff.update(staffId, cleanedData);
 
@@ -143,11 +231,19 @@ export default function EditStaffModal({
         onSuccess();
       }
 
+      // Notify success
+      toast.success(
+        `${cleanedData.name || "Staff member"} updated successfully`
+      );
+
       onClose();
     } catch (err) {
       logError("Staff Update", err);
-      const errorMessage = formatErrorMessage(err, "Failed to update staff member. Please try again.");
-      setError(errorMessage);
+      const errorMessage = formatErrorMessage(
+        err,
+        "Failed to update staff member. Please try again."
+      );
+      toast.error(errorMessage);
     } finally {
       setLoading(false);
     }
@@ -163,16 +259,10 @@ export default function EditStaffModal({
     >
       {loadingData ? (
         <div className="flex justify-center py-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
-          {error && (
-            <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
-              {error}
-            </div>
-          )}
-
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Name */}
             <div>
@@ -184,7 +274,7 @@ export default function EditStaffModal({
                 name="name"
                 value={formData.name}
                 onChange={handleChange}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
                 placeholder="Enter staff name"
                 disabled={loading}
               />
@@ -200,7 +290,7 @@ export default function EditStaffModal({
                 name="email"
                 value={formData.email}
                 onChange={handleChange}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
                 placeholder="staff@example.com"
                 disabled={loading}
               />
@@ -216,7 +306,7 @@ export default function EditStaffModal({
                 name="phone"
                 value={formData.phone}
                 onChange={handleChange}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
                 placeholder="03XX-XXXXXXX"
                 disabled={loading}
               />
@@ -231,7 +321,7 @@ export default function EditStaffModal({
                 name="role"
                 value={formData.role}
                 onChange={handleChange}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
                 disabled={loading}
               >
                 <option value="">Select Role</option>
@@ -255,7 +345,7 @@ export default function EditStaffModal({
                 name="gender"
                 value={formData.gender}
                 onChange={handleChange}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
                 disabled={loading}
               >
                 <option value="">Select Gender</option>
@@ -275,7 +365,7 @@ export default function EditStaffModal({
                 name="qualification"
                 value={formData.qualification}
                 onChange={handleChange}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
                 placeholder="e.g., BSc Nursing, Diploma"
                 disabled={loading}
               />
@@ -291,7 +381,7 @@ export default function EditStaffModal({
                 name="department"
                 value={formData.department}
                 onChange={handleChange}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
                 placeholder="e.g., Emergency, Pediatrics"
                 disabled={loading}
               />
@@ -307,7 +397,7 @@ export default function EditStaffModal({
                 name="salary"
                 value={formData.salary}
                 onChange={handleChange}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
                 placeholder="50000"
                 min="0"
                 disabled={loading}
@@ -324,59 +414,101 @@ export default function EditStaffModal({
                 name="date_of_joining"
                 value={formData.date_of_joining}
                 onChange={handleChange}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
                 disabled={loading}
               />
             </div>
 
-            {/* Working Days */}
-            <div>
+            {/* Working Hours (day + start/end) */}
+            <div className="md:col-span-2">
               <label className="block text-sm font-medium text-slate-700 mb-1">
-                Working Days
+                Working Hours
               </label>
-              <input
-                type="text"
-                name="working_days"
-                value={formData.working_days}
-                onChange={handleChange}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all"
-                placeholder="e.g., Mon-Fri"
-                disabled={loading}
-              />
-            </div>
-
-            {/* Shift Time */}
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
-                Shift Time
-              </label>
-              <input
-                type="text"
-                name="shift_time"
-                value={formData.shift_time}
-                onChange={handleChange}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all"
-                placeholder="e.g., 9 AM - 5 PM"
-                disabled={loading}
-              />
-            </div>
-
-            {/* Status */}
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
-                Status <span className="text-red-500">*</span>
-              </label>
-              <select
-                name="status"
-                value={formData.status}
-                onChange={handleChange}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all"
-                disabled={loading}
-              >
-                <option value="Active">Active</option>
-                <option value="Inactive">Inactive</option>
-                <option value="On Leave">On Leave</option>
-              </select>
+              <div className="space-y-3">
+                {workingHours.map((hour, index) => (
+                  <div
+                    key={index}
+                    className="flex items-center gap-3 bg-white rounded-lg p-4 border border-secondary/20"
+                  >
+                    <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-3">
+                      <div>
+                        <label className="block text-xs font-medium text-slate-600 mb-1">
+                          Day
+                        </label>
+                        <select
+                          value={hour.day}
+                          onChange={(e) =>
+                            updateWorkingHour(index, "day", e.target.value)
+                          }
+                          className="w-full px-3 py-2 border border-secondary/20 rounded-lg focus:ring-2 focus:ring-secondary outline-none text-sm"
+                          disabled={loading}
+                        >
+                          <option>Monday</option>
+                          <option>Tuesday</option>
+                          <option>Wednesday</option>
+                          <option>Thursday</option>
+                          <option>Friday</option>
+                          <option>Saturday</option>
+                          <option>Sunday</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-slate-600 mb-1">
+                          Start Time
+                        </label>
+                        <input
+                          type="time"
+                          value={hour.start_time}
+                          onChange={(e) =>
+                            updateWorkingHour(
+                              index,
+                              "start_time",
+                              e.target.value
+                            )
+                          }
+                          className="w-full px-3 py-2 border border-secondary/20 rounded-lg focus:ring-2 focus:ring-secondary outline-none text-sm"
+                          disabled={loading}
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-slate-600 mb-1">
+                          End Time
+                        </label>
+                        <input
+                          type="time"
+                          value={hour.end_time}
+                          onChange={(e) =>
+                            updateWorkingHour(index, "end_time", e.target.value)
+                          }
+                          className="w-full px-3 py-2 border border-secondary/20 rounded-lg focus:ring-2 focus:ring-secondary outline-none text-sm"
+                          disabled={loading}
+                        />
+                      </div>
+                    </div>
+                    {workingHours.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => removeWorkingHour(index)}
+                        disabled={loading}
+                        className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
+                      >
+                        <Edit className="w-5 h-5" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <div className="flex justify-end mt-2">
+                <button
+                  type="button"
+                  onClick={addWorkingHour}
+                  disabled={loading}
+                  className="flex items-center gap-2 px-3 py-2 bg-secondary text-white rounded-lg hover:bg-secondary-dark transition-all text-sm font-medium disabled:opacity-50"
+                >
+                  <Edit className="w-4 h-4" />
+                  Add Time
+                </button>
+              </div>
             </div>
 
             {/* Address */}
@@ -389,7 +521,7 @@ export default function EditStaffModal({
                 value={formData.address}
                 onChange={handleChange}
                 rows="3"
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all resize-none"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all resize-none"
                 placeholder="Full address..."
                 disabled={loading}
               />
@@ -409,7 +541,7 @@ export default function EditStaffModal({
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all shadow-md hover:shadow-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-[1.02] active:scale-[0.98]"
+              className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-primary to-primary text-white rounded-lg hover:from-primary-dark hover:to-primary-dark transition-all shadow-md hover:shadow-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-[1.02] active:scale-[0.98]"
             >
               {loading ? (
                 <>

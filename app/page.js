@@ -21,7 +21,7 @@ export default function Home() {
 
   // Show loading spinner while checking authentication
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-500 via-blue-600 to-purple-700">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary via-primary to-primary-dark">
       <div className="text-center space-y-4">
         <Loader2 className="w-12 h-12 text-white animate-spin mx-auto" />
         <p className="text-white text-lg font-medium">Loading...</p>

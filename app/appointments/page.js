@@ -35,7 +35,7 @@ function AppointmentsPageInner() {
   const router = useRouter();
   const toast = useToast();
   const searchParams = useSearchParams();
-  const [dateFilter, setDateFilter] = useState("Today");
+  const [dateFilter, setDateFilter] = useState("All Dates");
   const [statusFilter, setStatusFilter] = useState("All");
   const [searchPatient, setSearchPatient] = useState("");
   const [searchDoctor, setSearchDoctor] = useState("");
@@ -135,11 +135,11 @@ function AppointmentsPageInner() {
 
   // Check for action parameter to open add modal
   useEffect(() => {
-    const action = searchParams.get('action')
-    if (action === 'add') {
-      setShowAddModal(true)
+    const action = searchParams.get("action");
+    if (action === "add") {
+      setShowAddModal(true);
     }
-  }, [searchParams])
+  }, [searchParams]);
 
   // Memoize filtered appointments
   const filteredAppointments = useMemo(() => {
@@ -306,10 +306,10 @@ function AppointmentsPageInner() {
 
   const getStatusBadge = (status) => {
     const statusStyles = {
-      Scheduled: "bg-blue-100 text-blue-800 hover:bg-blue-200",
-      Completed: "bg-emerald-100 text-emerald-800 hover:bg-emerald-200",
+      Scheduled: "bg-primary/10 text-primary-dark hover:bg-primary/20",
+      Completed: "bg-secondary/10 text-secondary-dark hover:bg-secondary/20",
       Cancelled: "bg-red-100 text-red-800 hover:bg-red-200",
-      "No Show": "bg-orange-100 text-orange-800 hover:bg-orange-200",
+      "No Show": "bg-accent/10 text-accent-dark hover:bg-accent/20",
     };
     return (
       statusStyles[status] || "bg-slate-100 text-slate-800 hover:bg-slate-200"
@@ -335,7 +335,7 @@ function AppointmentsPageInner() {
         </div>
         <button
           onClick={() => setShowAddModal(true)}
-          className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-green-600 to-green-700 text-white rounded-lg hover:from-green-700 hover:to-green-800 transition-all shadow-lg hover:shadow-xl"
+          className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-secondary to-secondary-dark text-white rounded-lg hover:from-secondary-dark hover:to-secondary-dark transition-all shadow-lg hover:shadow-xl"
         >
           <Plus className="w-5 h-5" />
           <span className="font-medium">Schedule Appointment</span>
@@ -344,7 +344,7 @@ function AppointmentsPageInner() {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
+        <div className="bg-gradient-to-br from-primary to-primary rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
           <div className="flex items-center justify-between mb-4">
             <div className="bg-white/20 p-3 rounded-lg">
               <Calendar className="w-6 h-6" />
@@ -358,7 +358,7 @@ function AppointmentsPageInner() {
           </p>
         </div>
 
-        <div className="bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
+        <div className="bg-gradient-to-br from-primary to-primary rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
           <div className="flex items-center justify-between mb-4">
             <div className="bg-white/20 p-3 rounded-lg">
               <Clock className="w-6 h-6" />
@@ -372,7 +372,7 @@ function AppointmentsPageInner() {
           </p>
         </div>
 
-        <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
+        <div className="bg-gradient-to-br from-secondary to-secondary rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
           <div className="flex items-center justify-between mb-4">
             <div className="bg-white/20 p-3 rounded-lg">
               <CheckCircle className="w-6 h-6" />
@@ -442,7 +442,7 @@ function AppointmentsPageInner() {
                   onClick={() => handleDateFilterChange(option)}
                   className={`px-4 py-2 rounded-lg font-medium transition-all ${
                     dateFilter === option
-                      ? "bg-gradient-to-r from-blue-600 to-blue-700 text-white shadow-md"
+                      ? "bg-gradient-to-r from-primary to-primary-dark text-white shadow-md"
                       : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                   }`}
                 >
@@ -476,7 +476,7 @@ function AppointmentsPageInner() {
               placeholder="Search by patient..."
               value={searchPatient}
               onChange={(e) => setSearchPatient(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
+              className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
             />
           </div>
 
@@ -487,7 +487,7 @@ function AppointmentsPageInner() {
               placeholder="Search by doctor..."
               value={searchDoctor}
               onChange={(e) => setSearchDoctor(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
+              className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
             />
           </div>
         </div>
@@ -504,7 +504,7 @@ function AppointmentsPageInner() {
                 onClick={() => setStatusFilter(status)}
                 className={`px-4 py-2 rounded-lg font-medium transition-all ${
                   statusFilter === status
-                    ? "bg-gradient-to-r from-blue-600 to-blue-700 text-white shadow-md"
+                    ? "bg-gradient-to-r from-primary to-primary-dark text-white shadow-md"
                     : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                 }`}
               >
@@ -540,7 +540,7 @@ function AppointmentsPageInner() {
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
           {isLoading ? (
             <div className="flex justify-center py-12">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
             </div>
           ) : filteredAppointments.length > 0 ? (
             <div className="overflow-x-auto">
@@ -618,7 +618,7 @@ function AppointmentsPageInner() {
                             onClick={() =>
                               handleViewAppointment(appointment.id)
                             }
-                            className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                            className="p-2 text-primary hover:bg-primary/10 rounded-lg transition-colors"
                             title="View Details"
                           >
                             <Eye className="w-4 h-4" />

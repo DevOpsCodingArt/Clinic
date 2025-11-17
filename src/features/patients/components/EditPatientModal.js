@@ -156,7 +156,7 @@ export default function EditPatientModal({
         )}
 
         {/* MR Number - Compact Display */}
-        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 p-3 rounded-lg border border-blue-200">
+        <div className="bg-gradient-to-r from-primary/5 to-primary/5 p-3 rounded-lg border border-primary/20">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs text-slate-600 mb-0.5">Medical Record Number</p>
@@ -636,7 +636,7 @@ export default function EditPatientModal({
           <button
             type="submit"
             disabled={loading}
-            className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-lg hover:from-green-700 hover:to-emerald-700 transition-all shadow-sm hover:shadow text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-gradient-to-r from-secondary to-secondary text-white rounded-lg hover:from-secondary-dark hover:to-secondary-dark transition-all shadow-sm hover:shadow text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {loading ? (
               <>

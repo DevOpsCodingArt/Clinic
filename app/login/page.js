@@ -1,20 +1,31 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useRef } from 'react';
-import { useRouter } from 'next/navigation';
-import { useAuth } from '@/lib/AuthContext';
-import { Mail, Lock, Eye, EyeOff, Activity, CheckCircle2, AlertCircle, User } from 'lucide-react';
-import { useToast } from '@/shared/components/ui';
+import { useState, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/lib/AuthContext";
+import {
+  Mail,
+  Lock,
+  Eye,
+  EyeOff,
+  Activity,
+  CheckCircle2,
+  AlertCircle,
+  User,
+} from "lucide-react";
+import { useToast } from "@/shared/components/ui";
+import { useClinicSettings } from "@/lib/ClinicSettingsContext";
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const emailInputRef = useRef(null);
   const router = useRouter();
   const { login, isAuthenticated } = useAuth();
   const toast = useToast();
+  const { clinicSettings } = useClinicSettings() || {};
 
   useEffect(() => {
     // Auto-focus email field
@@ -22,7 +33,7 @@ export default function LoginPage() {
 
     // Redirect if already authenticated
     if (isAuthenticated) {
-      router.push('/dashboard');
+      router.push("/dashboard");
     }
   }, [isAuthenticated, router]);
 
@@ -34,26 +45,26 @@ export default function LoginPage() {
       const result = await login(email, password);
 
       if (result.success) {
-        toast.success('Login successful! Redirecting...');
+        toast.success("Login successful! Redirecting...");
         setTimeout(() => {
-          router.push('/dashboard');
+          router.push("/dashboard");
         }, 1000);
       } else {
-        toast.error(result.error || 'Invalid email or password');
+        toast.error(result.error || "Invalid email or password");
       }
     } catch (err) {
-      toast.error('An unexpected error occurred');
+      toast.error("An unexpected error occurred");
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-purple-50 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-primary/5 to-primary/5 flex items-center justify-center p-4">
       {/* Decorative Background Elements */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-0 left-0 w-96 h-96 bg-gradient-to-br from-blue-400/20 to-purple-400/20 rounded-full blur-3xl"></div>
-        <div className="absolute bottom-0 right-0 w-96 h-96 bg-gradient-to-tl from-purple-400/20 to-pink-400/20 rounded-full blur-3xl"></div>
+        <div className="absolute top-0 left-0 w-96 h-96 bg-gradient-to-br from-primary-light/20 to-primary/20 rounded-full blur-3xl"></div>
+        <div className="absolute bottom-0 right-0 w-96 h-96 bg-gradient-to-tl from-primary/20 to-primary/20 rounded-full blur-3xl"></div>
       </div>
 
       {/* Login Container */}
@@ -62,12 +73,12 @@ export default function LoginPage() {
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-24 h-24 mb-4">
             <img
-              src="/logo.svg"
+              src={clinicSettings?.logo_url || "/logo.svg"}
               alt="Clinical MS Logo"
               className="w-full h-full drop-shadow-2xl hover:scale-105 transition-transform duration-300"
             />
           </div>
-          <h1 className="text-4xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent mb-2">
+          <h1 className="text-4xl font-bold bg-gradient-to-r from-primary to-primary bg-clip-text text-transparent mb-2">
             Clinical MS
           </h1>
           <p className="text-slate-600 font-medium">Management System</p>
@@ -76,17 +87,24 @@ export default function LoginPage() {
         {/* Login Card */}
         <div className="bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
           {/* Gradient Header Bar */}
-          <div className="h-2 bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600"></div>
+          <div className="h-2 bg-gradient-to-r from-primary via-primary to-primary"></div>
 
           <div className="p-8">
-            <h2 className="text-2xl font-bold text-slate-800 mb-2">Welcome Back</h2>
-            <p className="text-slate-600 mb-6">Sign in to your account to continue</p>
+            <h2 className="text-2xl font-bold text-slate-800 mb-2">
+              Welcome Back
+            </h2>
+            <p className="text-slate-600 mb-6">
+              Sign in to your account to continue
+            </p>
 
             {/* Login Form */}
             <form onSubmit={handleSubmit} className="space-y-5">
               {/* Email Input */}
               <div>
-                <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-2">
+                <label
+                  htmlFor="email"
+                  className="block text-sm font-medium text-slate-700 mb-2"
+                >
                   Email Address
                 </label>
                 <div className="relative">
@@ -100,7 +118,7 @@ export default function LoginPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
-                    className="w-full pl-10 pr-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all text-slate-900 placeholder-slate-400"
+                    className="w-full pl-10 pr-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all text-slate-900 placeholder-slate-400"
                     placeholder="Enter your email"
                   />
                 </div>
@@ -108,7 +126,10 @@ export default function LoginPage() {
 
               {/* Password Input */}
               <div>
-                <label htmlFor="password" className="block text-sm font-medium text-slate-700 mb-2">
+                <label
+                  htmlFor="password"
+                  className="block text-sm font-medium text-slate-700 mb-2"
+                >
                   Password
                 </label>
                 <div className="relative">
@@ -117,11 +138,11 @@ export default function LoginPage() {
                   </div>
                   <input
                     id="password"
-                    type={showPassword ? 'text' : 'password'}
+                    type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
-                    className="w-full pl-10 pr-12 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all text-slate-900 placeholder-slate-400"
+                    className="w-full pl-10 pr-12 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all text-slate-900 placeholder-slate-400"
                     placeholder="Enter your password"
                   />
                   <button
@@ -142,7 +163,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-3 px-4 bg-gradient-to-r from-blue-600 to-purple-600 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl hover:from-blue-700 hover:to-purple-700 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                className="w-full py-3 px-4 bg-gradient-to-r from-primary to-primary text-white font-semibold rounded-lg shadow-lg hover:shadow-xl hover:from-primary-dark hover:to-primary-dark transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
                 {isLoading ? (
                   <>
@@ -156,32 +177,44 @@ export default function LoginPage() {
             </form>
 
             {/* Demo Credentials - Only show in development */}
-            {process.env.NODE_ENV === 'development' && (
+            {process.env.NODE_ENV === "development" && (
               <>
                 <div className="relative my-6">
                   <div className="absolute inset-0 flex items-center">
                     <div className="w-full border-t border-slate-200"></div>
                   </div>
                   <div className="relative flex justify-center text-sm">
-                    <span className="px-4 bg-white text-slate-500 font-medium">Demo Credentials</span>
+                    <span className="px-4 bg-white text-slate-500 font-medium">
+                      Demo Credentials
+                    </span>
                   </div>
                 </div>
 
-                <div className="bg-gradient-to-r from-blue-50 to-purple-50 rounded-lg p-4 border border-blue-200">
+                <div className="bg-gradient-to-r from-primary/5 to-primary/5 rounded-lg p-4 border border-primary/20">
                   <div className="flex items-start gap-3">
-                    <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-500 rounded-lg flex items-center justify-center flex-shrink-0">
+                    <div className="w-10 h-10 bg-gradient-to-br from-primary to-primary rounded-lg flex items-center justify-center flex-shrink-0">
                       <User className="w-5 h-5 text-white" />
                     </div>
                     <div className="flex-1">
-                      <p className="text-sm font-semibold text-slate-700 mb-2">Development Mode - Demo Credentials:</p>
+                      <p className="text-sm font-semibold text-slate-700 mb-2">
+                        Development Mode - Demo Credentials:
+                      </p>
                       <div className="space-y-1">
                         <div className="flex items-center justify-between bg-white rounded px-3 py-2 border border-slate-200">
-                          <span className="text-xs text-slate-500 font-medium">Email:</span>
-                          <code className="text-sm text-blue-600 font-mono">admin@clinic.com</code>
+                          <span className="text-xs text-slate-500 font-medium">
+                            Email:
+                          </span>
+                          <code className="text-sm text-primary font-mono">
+                            admin@clinic.com
+                          </code>
                         </div>
                         <div className="flex items-center justify-between bg-white rounded px-3 py-2 border border-slate-200">
-                          <span className="text-xs text-slate-500 font-medium">Password:</span>
-                          <code className="text-sm text-purple-600 font-mono">admin123</code>
+                          <span className="text-xs text-slate-500 font-medium">
+                            Password:
+                          </span>
+                          <code className="text-sm text-primary font-mono">
+                            admin123
+                          </code>
                         </div>
                       </div>
                     </div>

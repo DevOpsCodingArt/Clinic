@@ -378,7 +378,7 @@ export default function AnalyticsPage() {
         <div className="flex items-center gap-3">
           <button
             onClick={loadAnalytics}
-            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-lg hover:from-blue-700 hover:to-blue-800 transition-all shadow-md hover:shadow-lg text-sm font-medium"
+            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-primary to-primary-dark text-white rounded-lg hover:from-primary-dark hover:to-primary-dark transition-all shadow-md hover:shadow-lg text-sm font-medium"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
@@ -403,7 +403,7 @@ export default function AnalyticsPage() {
 
       {/* Top Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
+        <div className="bg-gradient-to-br from-primary to-primary rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
           <div className="flex items-center justify-between mb-4">
             <div className="bg-white/20 p-3 rounded-lg">
               <DollarSign className="w-6 h-6" />
@@ -420,7 +420,7 @@ export default function AnalyticsPage() {
           <p className="text-3xl font-bold">Rs {loading ? '...' : analytics.totalRevenue.toLocaleString()}</p>
         </div>
 
-        <div className="bg-gradient-to-br from-yellow-500 to-yellow-600 rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
+        <div className="bg-gradient-to-br from-accent to-accent rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
           <div className="flex items-center justify-between mb-4">
             <div className="bg-white/20 p-3 rounded-lg">
               <FileText className="w-6 h-6" />
@@ -431,7 +431,7 @@ export default function AnalyticsPage() {
           <p className="text-white/80 text-xs mt-1">Awaiting payment</p>
         </div>
 
-        <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
+        <div className="bg-gradient-to-br from-secondary to-secondary rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
           <div className="flex items-center justify-between mb-4">
             <div className="bg-white/20 p-3 rounded-lg">
               <FileText className="w-6 h-6" />
@@ -501,20 +501,20 @@ export default function AnalyticsPage() {
           ) : (
             <div className="space-y-6">
               <div className="text-center py-4">
-                <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl p-6 text-white">
+                <div className="bg-gradient-to-br from-primary to-primary rounded-xl p-6 text-white">
                   <Users className="w-12 h-12 mx-auto mb-3 opacity-80" />
                   <p className="text-4xl font-bold mb-2">{analytics.totalPatients}</p>
                   <p className="text-white/80 text-sm">Total Patients</p>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
-                <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg p-4 border border-blue-200">
-                  <p className="text-blue-600 text-sm font-medium mb-1">New This Month</p>
-                  <p className="text-2xl font-bold text-blue-900">{analytics.newPatientsThisMonth}</p>
+                <div className="bg-gradient-to-br from-primary/5 to-primary/10 rounded-lg p-4 border border-primary/20">
+                  <p className="text-primary text-sm font-medium mb-1">New This Month</p>
+                  <p className="text-2xl font-bold text-primary-dark">{analytics.newPatientsThisMonth}</p>
                 </div>
-                <div className="bg-gradient-to-br from-green-50 to-green-100 rounded-lg p-4 border border-green-200">
-                  <p className="text-green-600 text-sm font-medium mb-1">Avg Visits</p>
-                  <p className="text-2xl font-bold text-green-900">{analytics.avgVisits}</p>
+                <div className="bg-gradient-to-br from-secondary/5 to-secondary/10 rounded-lg p-4 border border-secondary/20">
+                  <p className="text-secondary text-sm font-medium mb-1">Avg Visits</p>
+                  <p className="text-2xl font-bold text-secondary-dark">{analytics.avgVisits}</p>
                 </div>
               </div>
             </div>
@@ -530,50 +530,50 @@ export default function AnalyticsPage() {
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="flex items-center justify-between p-4 bg-gradient-to-r from-blue-50 to-blue-100 rounded-lg border border-blue-200">
+              <div className="flex items-center justify-between p-4 bg-gradient-to-r from-primary/5 to-primary/10 rounded-lg border border-primary/20">
                 <div className="flex items-center gap-3">
-                  <div className="bg-blue-500 p-2 rounded-lg">
+                  <div className="bg-primary p-2 rounded-lg">
                     <FileText className="w-5 h-5 text-white" />
                   </div>
                   <div>
-                    <p className="text-sm text-blue-600 font-medium">Total Invoices</p>
-                    <p className="text-xl font-bold text-blue-900">{analytics.totalInvoices}</p>
+                    <p className="text-sm text-primary font-medium">Total Invoices</p>
+                    <p className="text-xl font-bold text-primary-dark">{analytics.totalInvoices}</p>
                   </div>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between p-4 bg-gradient-to-r from-green-50 to-green-100 rounded-lg border border-green-200">
+              <div className="flex items-center justify-between p-4 bg-gradient-to-r from-secondary/5 to-secondary/10 rounded-lg border border-secondary/20">
                 <div className="flex items-center gap-3">
-                  <div className="bg-green-500 p-2 rounded-lg">
+                  <div className="bg-secondary p-2 rounded-lg">
                     <DollarSign className="w-5 h-5 text-white" />
                   </div>
                   <div>
-                    <p className="text-sm text-green-600 font-medium">Avg Revenue/Day</p>
-                    <p className="text-xl font-bold text-green-900">Rs {analytics.avgRevenuePerDay.toLocaleString()}</p>
+                    <p className="text-sm text-secondary font-medium">Avg Revenue/Day</p>
+                    <p className="text-xl font-bold text-secondary-dark">Rs {analytics.avgRevenuePerDay.toLocaleString()}</p>
                   </div>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between p-4 bg-gradient-to-r from-purple-50 to-purple-100 rounded-lg border border-purple-200">
+              <div className="flex items-center justify-between p-4 bg-gradient-to-r from-primary/5 to-primary/10 rounded-lg border border-primary/20">
                 <div className="flex items-center gap-3">
-                  <div className="bg-purple-500 p-2 rounded-lg">
+                  <div className="bg-primary p-2 rounded-lg">
                     <Briefcase className="w-5 h-5 text-white" />
                   </div>
                   <div>
-                    <p className="text-sm text-purple-600 font-medium">Active Services</p>
-                    <p className="text-xl font-bold text-purple-900">{analytics.activeServices}</p>
+                    <p className="text-sm text-primary font-medium">Active Services</p>
+                    <p className="text-xl font-bold text-primary-dark">{analytics.activeServices}</p>
                   </div>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between p-4 bg-gradient-to-r from-orange-50 to-orange-100 rounded-lg border border-orange-200">
+              <div className="flex items-center justify-between p-4 bg-gradient-to-r from-accent/5 to-accent/10 rounded-lg border border-accent/20">
                 <div className="flex items-center gap-3">
-                  <div className="bg-orange-500 p-2 rounded-lg">
+                  <div className="bg-accent p-2 rounded-lg">
                     <Calendar className="w-5 h-5 text-white" />
                   </div>
                   <div>
-                    <p className="text-sm text-orange-600 font-medium">Appointments</p>
-                    <p className="text-xl font-bold text-orange-900">{analytics.totalAppointments}</p>
+                    <p className="text-sm text-accent font-medium">Appointments</p>
+                    <p className="text-xl font-bold text-accent-dark">{analytics.totalAppointments}</p>
                   </div>
                 </div>
               </div>
@@ -669,10 +669,10 @@ export default function AnalyticsPage() {
                 <div key={index} className="flex items-center justify-between p-4 bg-gradient-to-r from-slate-50 to-slate-100 rounded-lg border border-slate-200 hover:shadow-md transition-all">
                   <div className="flex items-center gap-3">
                     <div className={`w-10 h-10 rounded-full flex items-center justify-center text-white font-bold ${
-                      index === 0 ? 'bg-gradient-to-br from-yellow-400 to-yellow-500' :
+                      index === 0 ? 'bg-gradient-to-br from-accent to-accent' :
                       index === 1 ? 'bg-gradient-to-br from-gray-400 to-gray-500' :
-                      index === 2 ? 'bg-gradient-to-br from-orange-400 to-orange-500' :
-                      'bg-gradient-to-br from-blue-400 to-blue-500'
+                      index === 2 ? 'bg-gradient-to-br from-accent to-accent' :
+                      'bg-gradient-to-br from-primary-light to-primary'
                     }`}>
                       {index + 1}
                     </div>

@@ -128,7 +128,7 @@ function PatientsPageInner() {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
+        <div className="bg-gradient-to-br from-primary to-primary rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
           <div className="flex items-center justify-between mb-4">
             <div className="bg-white/20 p-3 rounded-lg">
               <Users className="w-6 h-6" />
@@ -138,7 +138,7 @@ function PatientsPageInner() {
           <p className="text-3xl font-bold">{isLoading ? '...' : stats?.total || 0}</p>
         </div>
 
-        <div className="bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
+        <div className="bg-gradient-to-br from-primary to-primary rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
           <div className="flex items-center justify-between mb-4">
             <div className="bg-white/20 p-3 rounded-lg">
               <Users className="w-6 h-6" />
@@ -148,7 +148,7 @@ function PatientsPageInner() {
           <p className="text-3xl font-bold">{isLoading ? '...' : stats?.male || 0}</p>
         </div>
 
-        <div className="bg-gradient-to-br from-pink-500 to-pink-600 rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
+        <div className="bg-gradient-to-br from-primary to-primary rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
           <div className="flex items-center justify-between mb-4">
             <div className="bg-white/20 p-3 rounded-lg">
               <Users className="w-6 h-6" />
@@ -158,7 +158,7 @@ function PatientsPageInner() {
           <p className="text-3xl font-bold">{isLoading ? '...' : stats?.female || 0}</p>
         </div>
 
-        <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
+        <div className="bg-gradient-to-br from-secondary to-secondary rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
           <div className="flex items-center justify-between mb-4">
             <div className="bg-white/20 p-3 rounded-lg">
               <Users className="w-6 h-6" />
@@ -293,7 +293,7 @@ function PatientsPageInner() {
                         <div className="flex gap-2">
                           <button
                             onClick={() => handleViewPatient(patient)}
-                            className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                            className="p-2 text-primary hover:bg-primary/10 rounded-lg transition-colors"
                             title="View"
                           >
                             <Eye className="w-4 h-4" />
@@ -317,10 +317,10 @@ function PatientsPageInner() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 p-6">
               {paginatedPatients.map((patient) => {
                 const genderColor = patient.gender === 'Male'
-                  ? { gradient: 'from-blue-500 to-indigo-600', bg: 'bg-blue-50', text: 'text-blue-700', accent: 'bg-blue-500' }
+                  ? { gradient: 'from-primary to-primary', bg: 'bg-primary/5', text: 'text-primary-dark', accent: 'bg-primary' }
                   : patient.gender === 'Female'
-                  ? { gradient: 'from-pink-500 to-rose-600', bg: 'bg-pink-50', text: 'text-pink-700', accent: 'bg-pink-500' }
-                  : { gradient: 'from-purple-500 to-violet-600', bg: 'bg-purple-50', text: 'text-purple-700', accent: 'bg-purple-500' };
+                  ? { gradient: 'from-primary to-primary-dark', bg: 'bg-primary/5', text: 'text-primary-dark', accent: 'bg-primary' }
+                  : { gradient: 'from-primary to-primary', bg: 'bg-primary/5', text: 'text-primary-dark', accent: 'bg-primary' };
 
                 return (
                   <div
@@ -374,8 +374,8 @@ function PatientsPageInner() {
 
                         {/* Phone */}
                         <div className="flex items-center gap-3">
-                          <div className="p-2 rounded-lg bg-emerald-50">
-                            <Phone className="w-4 h-4 text-emerald-600" />
+                          <div className="p-2 rounded-lg bg-secondary/5">
+                            <Phone className="w-4 h-4 text-secondary" />
                           </div>
                           <div className="flex-1 flex items-center justify-between">
                             <span className="text-sm text-slate-500 font-medium">Phone</span>
@@ -396,8 +396,8 @@ function PatientsPageInner() {
 
                         {/* City */}
                         <div className="flex items-center gap-3">
-                          <div className="p-2 rounded-lg bg-amber-50">
-                            <MapPin className="w-4 h-4 text-amber-600" />
+                          <div className="p-2 rounded-lg bg-accent/5">
+                            <MapPin className="w-4 h-4 text-accent" />
                           </div>
                           <div className="flex-1 flex items-center justify-between">
                             <span className="text-sm text-slate-500 font-medium">City</span>
@@ -410,7 +410,7 @@ function PatientsPageInner() {
                       <div className="flex gap-2 pt-4 border-t border-slate-100">
                         <button
                           onClick={() => handleViewPatient(patient)}
-                          className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-lg hover:from-blue-600 hover:to-indigo-700 transition-all shadow-md hover:shadow-lg font-semibold text-sm group/btn"
+                          className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-primary to-primary text-white rounded-lg hover:from-primary hover:to-primary-dark transition-all shadow-md hover:shadow-lg font-semibold text-sm group/btn"
                         >
                           <Eye className="w-4 h-4 group-hover/btn:scale-110 transition-transform" />
                           View

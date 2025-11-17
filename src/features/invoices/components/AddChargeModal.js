@@ -186,7 +186,7 @@ export default function AddChargeModal({
     >
       {loadingData ? (
         <div className="flex justify-center py-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cyan-600"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-secondary"></div>
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -198,16 +198,16 @@ export default function AddChargeModal({
 
           {/* Invoice Summary */}
           {invoice && (
-            <div className="bg-gradient-to-br from-cyan-50 via-blue-50 to-cyan-50 border border-cyan-200 rounded-xl p-5 space-y-3">
+            <div className="bg-gradient-to-br from-secondary/5 via-primary/5 to-secondary/5 border border-secondary/20 rounded-xl p-5 space-y-3">
               <div className="flex items-center gap-3 mb-4">
-                <div className="p-2 bg-cyan-600 rounded-lg shadow-sm">
+                <div className="p-2 bg-secondary rounded-lg shadow-sm">
                   <FileText className="w-5 h-5 text-white" />
                 </div>
                 <h3 className="font-bold text-slate-800">Invoice Details</h3>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
-                <div className="bg-white rounded-lg p-3 border border-cyan-200">
+                <div className="bg-white rounded-lg p-3 border border-secondary/20">
                   <span className="text-xs text-slate-600 font-semibold uppercase">
                     Invoice #
                   </span>
@@ -216,7 +216,7 @@ export default function AddChargeModal({
                   </div>
                 </div>
 
-                <div className="bg-white rounded-lg p-3 border border-cyan-200">
+                <div className="bg-white rounded-lg p-3 border border-secondary/20">
                   <span className="text-xs text-slate-600 font-semibold uppercase">
                     Patient
                   </span>
@@ -225,7 +225,7 @@ export default function AddChargeModal({
                   </div>
                 </div>
 
-                <div className="bg-white rounded-lg p-3 border border-cyan-200">
+                <div className="bg-white rounded-lg p-3 border border-secondary/20">
                   <span className="text-xs text-slate-600 font-semibold uppercase">
                     Current Total
                   </span>
@@ -247,9 +247,9 @@ export default function AddChargeModal({
           )}
 
           {/* Charge Details Section */}
-          <div className="bg-gradient-to-br from-orange-50 via-amber-50 to-orange-50 border border-orange-200 rounded-xl p-5 space-y-4">
+          <div className="bg-gradient-to-br from-accent/5 via-accent/5 to-accent/5 border border-accent/20 rounded-xl p-5 space-y-4">
             <div className="flex items-center gap-3 mb-4">
-              <div className="p-2 bg-orange-600 rounded-lg shadow-sm">
+              <div className="p-2 bg-accent rounded-lg shadow-sm">
                 <Save className="w-5 h-5 text-white" />
               </div>
               <h3 className="font-bold text-slate-800">Charge Information</h3>
@@ -264,7 +264,7 @@ export default function AddChargeModal({
                 name="service_id"
                 value={formData.service_id}
                 onChange={handleChange}
-                className="w-full px-4 py-2.5 border border-orange-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none transition-all bg-white hover:border-orange-400"
+                className="w-full px-4 py-2.5 border border-accent/30 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent outline-none transition-all bg-white hover:border-accent"
                 disabled={loading}
               >
                 <option value="">
@@ -289,7 +289,7 @@ export default function AddChargeModal({
                 name="description"
                 value={formData.description}
                 onChange={handleChange}
-                className="w-full px-4 py-2.5 border border-orange-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none transition-all bg-white hover:border-orange-400 shadow-sm"
+                className="w-full px-4 py-2.5 border border-accent/30 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent outline-none transition-all bg-white hover:border-accent shadow-sm"
                 placeholder="Describe the charge"
                 disabled={loading}
               />
@@ -306,7 +306,7 @@ export default function AddChargeModal({
                   name="quantity"
                   value={formData.quantity}
                   onChange={handleChange}
-                  className="w-full px-4 py-2.5 border border-orange-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none transition-all bg-white hover:border-orange-400"
+                  className="w-full px-4 py-2.5 border border-accent/30 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent outline-none transition-all bg-white hover:border-accent"
                   placeholder="1"
                   min="1"
                   disabled={loading}
@@ -322,7 +322,7 @@ export default function AddChargeModal({
                   name="unit_price"
                   value={formData.unit_price}
                   onChange={handleChange}
-                  className="w-full px-4 py-2.5 border border-orange-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none transition-all bg-white hover:border-orange-400"
+                  className="w-full px-4 py-2.5 border border-accent/30 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent outline-none transition-all bg-white hover:border-accent"
                   placeholder="0.00"
                   min="0"
                   step="0.01"
@@ -333,12 +333,12 @@ export default function AddChargeModal({
           </div>
 
           {/* Amount Display */}
-          <div className="bg-gradient-to-r from-green-100 to-emerald-100 border border-green-400 rounded-xl p-5 shadow-md">
+          <div className="bg-gradient-to-r from-secondary/10 to-secondary/10 border border-secondary rounded-xl p-5 shadow-md">
             <div className="flex justify-between items-center">
               <span className="text-lg font-bold text-slate-800">
                 Total Amount:
               </span>
-              <span className="text-3xl font-bold bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent">
+              <span className="text-3xl font-bold bg-gradient-to-r from-secondary to-secondary bg-clip-text text-transparent">
                 PKR {parseFloat(formData.amount || 0).toLocaleString()}
               </span>
             </div>
@@ -357,7 +357,7 @@ export default function AddChargeModal({
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-cyan-600 via-blue-600 to-cyan-600 text-white rounded-lg hover:from-cyan-700 hover:via-blue-700 hover:to-cyan-700 transition-all shadow-lg hover:shadow-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-[1.02] active:scale-[0.98]"
+              className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-secondary via-primary to-secondary text-white rounded-lg hover:from-secondary-dark hover:via-primary-dark hover:to-secondary-dark transition-all shadow-lg hover:shadow-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-[1.02] active:scale-[0.98]"
             >
               {loading ? (
                 <>

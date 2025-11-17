@@ -1,13 +1,15 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Drawer } from "@/shared/components/ui";
+import { Drawer, useToast } from "@/shared/components/ui";
 import { db } from "@/lib/supabase";
 import { UserPlus, Save, Briefcase, Plus, X, Clock } from "lucide-react";
+import { useAddStaff } from "@/hooks/useData";
 
 export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const toast = useToast();
+  const { mutateAsync: addStaff, isPending: isAdding } = useAddStaff();
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -22,7 +24,7 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
   });
 
   const [workingHours, setWorkingHours] = useState([
-    { start_time: "09:00", end_time: "17:00" }
+    { day: "Monday", start_time: "09:00", end_time: "17:00" },
   ]);
 
   useEffect(() => {
@@ -41,69 +43,69 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
           salary: "",
           date_of_joining: new Date().toISOString().split("T")[0],
         });
-        setWorkingHours([{ start_time: "09:00", end_time: "17:00" }]);
-        setError("");
+        setWorkingHours([
+          { day: "Monday", start_time: "09:00", end_time: "17:00" },
+        ]);
       }, 300);
     }
   }, [isOpen]);
-
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
       [name]: value,
     }));
-    setError("");
+    // Removed setError clearing
   };
 
   const addWorkingHour = () => {
-    setWorkingHours(prev => [
+    setWorkingHours((prev) => [
       ...prev,
-      { start_time: "09:00", end_time: "17:00" }
+      { day: "Monday", start_time: "09:00", end_time: "17:00" },
     ]);
   };
 
   const removeWorkingHour = (index) => {
-    setWorkingHours(prev => prev.filter((_, i) => i !== index));
+    setWorkingHours((prev) => prev.filter((_, i) => i !== index));
   };
 
   const updateWorkingHour = (index, field, value) => {
-    setWorkingHours(prev => prev.map((hour, i) =>
-      i === index ? { ...hour, [field]: value } : hour
-    ));
+    setWorkingHours((prev) =>
+      prev.map((hour, i) => (i === index ? { ...hour, [field]: value } : hour))
+    );
   };
 
   const validateForm = () => {
     if (!formData.name?.trim()) {
-      setError("Name is required");
+      toast.error("Name is required");
       return false;
     }
     if (!formData.phone?.trim()) {
-      setError("Phone is required");
+      toast.error("Phone is required");
       return false;
     }
     if (!formData.gender?.trim()) {
-      setError("Gender is required");
+      toast.error("Gender is required");
       return false;
     }
     if (!formData.role?.trim()) {
-      setError("Role is required");
+      toast.error("Role is required");
       return false;
     }
     if (!formData.salary?.trim()) {
-      setError("Salary is required");
+      toast.error("Salary is required");
       return false;
     }
 
     // Validate working hours
     if (workingHours.length === 0) {
-      setError('At least one working hour must be added');
+      toast.error("At least one working hour must be added");
       return false;
     }
 
     for (const hour of workingHours) {
-      if (!hour.start_time || !hour.end_time) {
-        setError('All working hour fields must be filled');
+      if (!hour.day || !hour.start_time || !hour.end_time) {
+        toast.error("All working hour fields must be filled");
         return false;
       }
     }
@@ -120,7 +122,6 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
 
     try {
       setLoading(true);
-      setError("");
 
       // Prepare data for submission
       const staffData = { ...formData };
@@ -139,34 +140,41 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
       }
 
       // Remove empty string fields (except required fields like gender)
-      Object.keys(staffData).forEach(key => {
-        if (staffData[key] === "" && key !== 'gender') {
+      Object.keys(staffData).forEach((key) => {
+        if (staffData[key] === "" && key !== "gender") {
           delete staffData[key];
         }
       });
 
-      const newStaff = await db.staff.create(staffData);
+      // Attach structured working hours and available days to payload
+      const wh = Array.isArray(workingHours)
+        ? workingHours.map((h) => ({
+            day: h.day,
+            start_time: h.start_time,
+            end_time: h.end_time,
+          }))
+        : [];
+      const available_days = Array.from(new Set(wh.map((h) => h.day)));
 
-      // Save working hours as comma-separated time ranges
-      if (newStaff && newStaff.id) {
-        const workingHoursStr = workingHours
-          .map(hour => `${hour.start_time}-${hour.end_time}`)
-          .join(', ');
+      staffData.working_hours = wh;
+      staffData.available_days = available_days;
 
-        await db.staff.update(newStaff.id, {
-          shift_time: workingHoursStr
-        });
-      }
+      const newStaff = await addStaff(staffData);
 
       // Call success callback
       if (onSuccess) {
         onSuccess();
       }
 
+      // Show success notification
+      toast.success(`${staffData.name || "Staff member"} added successfully`);
+
       onClose();
     } catch (err) {
       console.error("Error creating staff:", err);
-      setError("Failed to add staff member. Please try again.");
+      const msg =
+        err?.message || "Failed to add staff member. Please try again.";
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -181,16 +189,10 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
       closeOnBackdropClick={!loading}
     >
       <form onSubmit={handleSubmit} className="space-y-6">
-        {error && (
-          <div className="bg-red-50 border-l-4 border-red-500 text-red-700 px-4 py-3 rounded-lg">
-            {error}
-          </div>
-        )}
-
         {/* Basic Information Section */}
-        <div className="bg-gradient-to-br from-indigo-50 via-purple-50 to-indigo-50 border border-indigo-200 rounded-xl p-5 space-y-4">
+        <div className="bg-gradient-to-br from-primary/5 via-primary/5 to-primary/5 border border-primary/20 rounded-xl p-5 space-y-4">
           <div className="flex items-center gap-3 mb-4">
-            <div className="p-2 bg-indigo-600 rounded-lg shadow-sm">
+            <div className="p-2 bg-primary rounded-lg shadow-sm">
               <UserPlus className="w-5 h-5 text-white" />
             </div>
             <h3 className="font-bold text-slate-800">Personal Information</h3>
@@ -207,7 +209,7 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
                 name="name"
                 value={formData.name}
                 onChange={handleChange}
-                className="w-full px-4 py-2.5 border border-indigo-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all bg-white hover:border-indigo-400 shadow-sm"
+                className="w-full px-4 py-2.5 border border-primary/30 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all bg-white hover:border-primary shadow-sm"
                 placeholder="John Doe"
                 disabled={loading}
               />
@@ -223,7 +225,7 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
                 name="email"
                 value={formData.email}
                 onChange={handleChange}
-                className="w-full px-4 py-2.5 border border-indigo-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all bg-white hover:border-indigo-400 shadow-sm"
+                className="w-full px-4 py-2.5 border border-primary/30 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all bg-white hover:border-primary shadow-sm"
                 placeholder="staff@example.com (optional)"
                 disabled={loading}
               />
@@ -239,7 +241,7 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
                 name="phone"
                 value={formData.phone}
                 onChange={handleChange}
-                className="w-full px-4 py-2.5 border border-indigo-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all bg-white hover:border-indigo-400 shadow-sm"
+                className="w-full px-4 py-2.5 border border-primary/30 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all bg-white hover:border-primary shadow-sm"
                 placeholder="03XX-XXXXXXX"
                 disabled={loading}
               />
@@ -254,7 +256,7 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
                 name="gender"
                 value={formData.gender}
                 onChange={handleChange}
-                className="w-full px-4 py-2.5 border border-indigo-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all bg-white hover:border-indigo-400"
+                className="w-full px-4 py-2.5 border border-primary/30 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all bg-white hover:border-primary"
                 disabled={loading}
                 required
               >
@@ -275,7 +277,7 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
                 name="address"
                 value={formData.address}
                 onChange={handleChange}
-                className="w-full px-4 py-2.5 border border-indigo-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all bg-white hover:border-indigo-400 shadow-sm"
+                className="w-full px-4 py-2.5 border border-primary/30 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all bg-white hover:border-primary shadow-sm"
                 placeholder="Street, City, Country"
                 disabled={loading}
               />
@@ -284,9 +286,9 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
         </div>
 
         {/* Professional Information Section */}
-        <div className="bg-gradient-to-br from-blue-50 via-cyan-50 to-blue-50 border border-blue-200 rounded-xl p-5 space-y-4">
+        <div className="bg-gradient-to-br from-primary/5 via-secondary/5 to-primary/5 border border-primary/20 rounded-xl p-5 space-y-4">
           <div className="flex items-center gap-3 mb-4">
-            <div className="p-2 bg-blue-600 rounded-lg shadow-sm">
+            <div className="p-2 bg-primary rounded-lg shadow-sm">
               <Briefcase className="w-5 h-5 text-white" />
             </div>
             <h3 className="font-bold text-slate-800">Job Information</h3>
@@ -302,7 +304,7 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
                 name="role"
                 value={formData.role}
                 onChange={handleChange}
-                className="w-full px-4 py-2.5 border border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-white hover:border-blue-400"
+                className="w-full px-4 py-2.5 border border-primary/30 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all bg-white hover:border-primary"
                 disabled={loading}
               >
                 <option value="">Select Role</option>
@@ -327,7 +329,7 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
                 name="department"
                 value={formData.department}
                 onChange={handleChange}
-                className="w-full px-4 py-2.5 border border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-white hover:border-blue-400 shadow-sm"
+                className="w-full px-4 py-2.5 border border-primary/30 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all bg-white hover:border-primary shadow-sm"
                 placeholder="e.g., Emergency, Pediatrics"
                 disabled={loading}
               />
@@ -343,7 +345,7 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
                 name="qualification"
                 value={formData.qualification}
                 onChange={handleChange}
-                className="w-full px-4 py-2.5 border border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-white hover:border-blue-400 shadow-sm"
+                className="w-full px-4 py-2.5 border border-primary/30 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all bg-white hover:border-primary shadow-sm"
                 placeholder="BSN, Diploma"
                 disabled={loading}
               />
@@ -359,7 +361,7 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
                 name="salary"
                 value={formData.salary}
                 onChange={handleChange}
-                className="w-full px-4 py-2.5 border border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-white hover:border-blue-400 shadow-sm"
+                className="w-full px-4 py-2.5 border border-primary/30 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all bg-white hover:border-primary shadow-sm"
                 placeholder="50000"
                 min="0"
                 step="1"
@@ -377,7 +379,7 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
                 name="date_of_joining"
                 value={formData.date_of_joining}
                 onChange={handleChange}
-                className="w-full md:w-1/2 px-4 py-2.5 border border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-white hover:border-blue-400 shadow-sm"
+                className="w-full md:w-1/2 px-4 py-2.5 border border-primary/30 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all bg-white hover:border-primary shadow-sm"
                 disabled={loading}
               />
             </div>
@@ -385,10 +387,10 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
         </div>
 
         {/* Working Hours Section */}
-        <div className="bg-gradient-to-br from-green-50 via-emerald-50 to-green-50 rounded-xl border border-green-300 shadow-sm p-6 hover:shadow-md transition-shadow">
+        <div className="bg-gradient-to-br from-secondary/5 via-secondary/5 to-secondary/5 rounded-xl border border-secondary/30 shadow-sm p-6 hover:shadow-md transition-shadow">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-lg font-semibold text-slate-800 flex items-center gap-2">
-              <div className="p-2 bg-green-600 rounded-lg shadow-sm">
+              <div className="p-2 bg-secondary rounded-lg shadow-sm">
                 <Clock className="w-5 h-5 text-white" />
               </div>
               <span>Working Hours</span>
@@ -397,7 +399,7 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
               type="button"
               onClick={addWorkingHour}
               disabled={loading}
-              className="flex items-center gap-2 px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-all text-sm font-medium disabled:opacity-50"
+              className="flex items-center gap-2 px-3 py-2 bg-secondary text-white rounded-lg hover:bg-secondary-dark transition-all text-sm font-medium disabled:opacity-50"
             >
               <Plus className="w-4 h-4" />
               Add Time
@@ -406,25 +408,57 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
 
           <div className="space-y-3">
             {workingHours.map((hour, index) => (
-              <div key={index} className="flex items-center gap-3 bg-white rounded-lg p-4 border border-green-200">
-                <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div
+                key={index}
+                className="flex items-center gap-3 bg-white rounded-lg p-4 border border-secondary/20"
+              >
+                <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">Start Time</label>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">
+                      Day
+                    </label>
+                    <select
+                      value={hour.day}
+                      onChange={(e) =>
+                        updateWorkingHour(index, "day", e.target.value)
+                      }
+                      className="w-full px-3 py-2 border border-secondary/20 rounded-lg focus:ring-2 focus:ring-secondary outline-none text-sm"
+                      disabled={loading}
+                    >
+                      <option>Monday</option>
+                      <option>Tuesday</option>
+                      <option>Wednesday</option>
+                      <option>Thursday</option>
+                      <option>Friday</option>
+                      <option>Saturday</option>
+                      <option>Sunday</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">
+                      Start Time
+                    </label>
                     <input
                       type="time"
                       value={hour.start_time}
-                      onChange={(e) => updateWorkingHour(index, 'start_time', e.target.value)}
-                      className="w-full px-3 py-2 border border-green-200 rounded-lg focus:ring-2 focus:ring-green-500 outline-none text-sm"
+                      onChange={(e) =>
+                        updateWorkingHour(index, "start_time", e.target.value)
+                      }
+                      className="w-full px-3 py-2 border border-secondary/20 rounded-lg focus:ring-2 focus:ring-secondary outline-none text-sm"
                       disabled={loading}
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">End Time</label>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">
+                      End Time
+                    </label>
                     <input
                       type="time"
                       value={hour.end_time}
-                      onChange={(e) => updateWorkingHour(index, 'end_time', e.target.value)}
-                      className="w-full px-3 py-2 border border-green-200 rounded-lg focus:ring-2 focus:ring-green-500 outline-none text-sm"
+                      onChange={(e) =>
+                        updateWorkingHour(index, "end_time", e.target.value)
+                      }
+                      className="w-full px-3 py-2 border border-secondary/20 rounded-lg focus:ring-2 focus:ring-secondary outline-none text-sm"
                       disabled={loading}
                     />
                   </div>
@@ -444,7 +478,8 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
           </div>
 
           <p className="text-xs text-slate-500 mt-3">
-            Add working hours for this staff member. You can add multiple time slots.
+            Add working hours for this staff member. You can add multiple time
+            slots.
           </p>
         </div>
 
@@ -460,7 +495,7 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
           <button
             type="submit"
             disabled={loading}
-            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-600 text-white rounded-lg hover:from-indigo-700 hover:via-purple-700 hover:to-indigo-700 transition-all shadow-lg hover:shadow-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-[1.02] active:scale-[0.98]"
+            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-primary via-primary to-primary text-white rounded-lg hover:from-primary-dark hover:via-primary-dark hover:to-primary-dark transition-all shadow-lg hover:shadow-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-[1.02] active:scale-[0.98]"
           >
             {loading ? (
               <>

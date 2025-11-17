@@ -5,6 +5,22 @@
 :root {
   --background: #f8fafc;
   --foreground: #0f172a;
+
+  /* Modern 3-Color Palette */
+  --primary: #9536eb;
+  --primary-light: #b366f0;
+  --primary-dark: #7820d9;
+  --primary-hover: #8528dd;
+
+  --secondary: #06b6d4;
+  --secondary-light: #22d3ee;
+  --secondary-dark: #0891b2;
+  --secondary-hover: #0ea5c9;
+
+  --accent: #f59e0b;
+  --accent-light: #fbbf24;
+  --accent-dark: #d97706;
+  --accent-hover: #f5a524;
 }
 
 * {
@@ -32,9 +48,9 @@ body {
 /* Uses CSS variables defined below for easy theming */
 :root {
   --scrollbar-track: #f1f5f9;
-  --scrollbar-thumb: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
-  --scrollbar-thumb-hover: linear-gradient(180deg, #5a67d8 0%, #6b46c1 100%);
-  --scrollbar-thumb-active: linear-gradient(180deg, #4c51bf 0%, #5b3ea6 100%);
+  --scrollbar-thumb: linear-gradient(180deg, #9536eb 0%, #7820d9 100%);
+  --scrollbar-thumb-hover: linear-gradient(180deg, #b366f0 0%, #9536eb 100%);
+  --scrollbar-thumb-active: linear-gradient(180deg, #7820d9 0%, #6418c2 100%);
   --scrollbar-thumb-border: rgba(255, 255, 255, 0.06);
   --scrollbar-size: 12px; /* visible, touch-friendly */
 }
@@ -76,7 +92,7 @@ body {
 /* Applies a slim, colored thumb and auto track background */
 * {
   scrollbar-width: thin; /* auto | thin | none */
-  scrollbar-color: rgba(102, 126, 234, 0.95) transparent; /* thumb, track */
+  scrollbar-color: rgba(149, 54, 235, 0.95) transparent; /* thumb, track */
 }
 
 /* Optional utility class to force the modern scrollbar on specific containers */
@@ -86,12 +102,20 @@ body {
 
 /* More explicit Firefox colors when using the utility class */
 .scrollbar-modern {
-  scrollbar-color: rgba(102, 126, 234, 0.95) rgba(241, 245, 249, 0.6);
+  scrollbar-color: rgba(149, 54, 235, 0.95) rgba(241, 245, 249, 0.6);
 }
 
 /* Utility Classes */
 .gradient-primary {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #9536eb 0%, #7820d9 100%);
+}
+
+.gradient-secondary {
+  background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
+}
+
+.gradient-accent {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
 }
 
 .gradient-success {
@@ -107,19 +131,15 @@ body {
 }
 
 .gradient-info {
-  background: linear-gradient(135deg, #60a5fa 0%, #3b82f6 100%);
-}
-
-.gradient-cyan {
   background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
 }
 
 .gradient-purple {
-  background: linear-gradient(135deg, #a855f7 0%, #9333ea 100%);
+  background: linear-gradient(135deg, #9536eb 0%, #7820d9 100%);
 }
 
-.gradient-pink {
-  background: linear-gradient(135deg, #ec4899 0%, #db2777 100%);
+.gradient-cyan {
+  background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
 }
 
 /* Glass Morphism */
@@ -218,4 +238,146 @@ body {
   .no-print {
     display: none !important;
   }
+}
+
+/* Custom Tailwind Utilities - Color System */
+@layer utilities {
+  /* Background Colors */
+  .bg-primary { background-color: var(--primary); }
+  .bg-primary-light { background-color: var(--primary-light); }
+  .bg-primary-dark { background-color: var(--primary-dark); }
+  .bg-primary\/5 { background-color: rgb(149 54 235 / 0.05); }
+  .bg-primary\/10 { background-color: rgb(149 54 235 / 0.1); }
+  .bg-primary\/20 { background-color: rgb(149 54 235 / 0.2); }
+
+  .bg-secondary { background-color: var(--secondary); }
+  .bg-secondary-light { background-color: var(--secondary-light); }
+  .bg-secondary-dark { background-color: var(--secondary-dark); }
+  .bg-secondary\/5 { background-color: rgb(6 182 212 / 0.05); }
+  .bg-secondary\/10 { background-color: rgb(6 182 212 / 0.1); }
+
+  .bg-accent { background-color: var(--accent); }
+  .bg-accent-light { background-color: var(--accent-light); }
+  .bg-accent-dark { background-color: var(--accent-dark); }
+  .bg-accent\/5 { background-color: rgb(245 158 11 / 0.05); }
+  .bg-accent\/10 { background-color: rgb(245 158 11 / 0.1); }
+
+  /* Text Colors */
+  .text-primary { color: var(--primary); }
+  .text-primary-light { color: var(--primary-light); }
+  .text-primary-dark { color: var(--primary-dark); }
+
+  .text-secondary { color: var(--secondary); }
+  .text-secondary-light { color: var(--secondary-light); }
+  .text-secondary-dark { color: var(--secondary-dark); }
+
+  .text-accent { color: var(--accent); }
+  .text-accent-light { color: var(--accent-light); }
+  .text-accent-dark { color: var(--accent-dark); }
+
+  /* Border Colors */
+  .border-primary { border-color: var(--primary); }
+  .border-primary-light { border-color: var(--primary-light); }
+  .border-primary\/20 { border-color: rgb(149 54 235 / 0.2); }
+  .border-primary\/30 { border-color: rgb(149 54 235 / 0.3); }
+
+  .border-secondary { border-color: var(--secondary); }
+  .border-secondary-light { border-color: var(--secondary-light); }
+  .border-secondary\/20 { border-color: rgb(6 182 212 / 0.2); }
+
+  .border-accent { border-color: var(--accent); }
+  .border-accent\/20 { border-color: rgb(245 158 11 / 0.2); }
+
+  /* Ring Colors */
+  .ring-primary { --tw-ring-color: var(--primary); }
+  .ring-primary\/20 { --tw-ring-color: rgb(149 54 235 / 0.2); }
+  .ring-secondary { --tw-ring-color: var(--secondary); }
+  .ring-accent { --tw-ring-color: var(--accent); }
+
+  /* Gradient - From */
+  .from-primary { --tw-gradient-from: var(--primary) var(--tw-gradient-from-position); --tw-gradient-to: rgb(149 54 235 / 0) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
+  .from-primary-light { --tw-gradient-from: var(--primary-light) var(--tw-gradient-from-position); --tw-gradient-to: rgb(179 102 240 / 0) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
+  .from-primary-dark { --tw-gradient-from: var(--primary-dark) var(--tw-gradient-from-position); --tw-gradient-to: rgb(120 32 217 / 0) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
+
+  .from-secondary { --tw-gradient-from: var(--secondary) var(--tw-gradient-from-position); --tw-gradient-to: rgb(6 182 212 / 0) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
+  .from-secondary-light { --tw-gradient-from: var(--secondary-light) var(--tw-gradient-from-position); --tw-gradient-to: rgb(34 211 238 / 0) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
+
+  .from-accent { --tw-gradient-from: var(--accent) var(--tw-gradient-from-position); --tw-gradient-to: rgb(245 158 11 / 0) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
+  .from-accent-light { --tw-gradient-from: var(--accent-light) var(--tw-gradient-from-position); --tw-gradient-to: rgb(251 191 36 / 0) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
+
+  /* Gradient - Via */
+  .via-primary { --tw-gradient-to: rgb(149 54 235 / 0) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--primary) var(--tw-gradient-via-position), var(--tw-gradient-to); }
+  .via-secondary { --tw-gradient-to: rgb(6 182 212 / 0) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--secondary) var(--tw-gradient-via-position), var(--tw-gradient-to); }
+  .via-accent { --tw-gradient-to: rgb(245 158 11 / 0) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--accent) var(--tw-gradient-via-position), var(--tw-gradient-to); }
+
+  /* Gradient - To */
+  .to-primary { --tw-gradient-to: var(--primary) var(--tw-gradient-to-position); }
+  .to-primary-light { --tw-gradient-to: var(--primary-light) var(--tw-gradient-to-position); }
+  .to-primary-dark { --tw-gradient-to: var(--primary-dark) var(--tw-gradient-to-position); }
+
+  .to-secondary { --tw-gradient-to: var(--secondary) var(--tw-gradient-to-position); }
+  .to-secondary-light { --tw-gradient-to: var(--secondary-light) var(--tw-gradient-to-position); }
+  .to-secondary-dark { --tw-gradient-to: var(--secondary-dark) var(--tw-gradient-to-position); }
+
+  .to-accent { --tw-gradient-to: var(--accent) var(--tw-gradient-to-position); }
+  .to-accent-dark { --tw-gradient-to: var(--accent-dark) var(--tw-gradient-to-position); }
+
+  /* Hover States */
+  .hover\:bg-primary:hover { background-color: var(--primary); }
+  .hover\:bg-primary-hover:hover { background-color: var(--primary-hover); }
+  .hover\:bg-primary\/10:hover { background-color: rgb(149 54 235 / 0.1); }
+
+  .hover\:bg-secondary:hover { background-color: var(--secondary); }
+  .hover\:bg-secondary-hover:hover { background-color: var(--secondary-hover); }
+
+  .hover\:bg-accent:hover { background-color: var(--accent); }
+  .hover\:bg-accent-hover:hover { background-color: var(--accent-hover); }
+
+  .hover\:text-primary:hover { color: var(--primary); }
+  .hover\:text-primary-dark:hover { color: var(--primary-dark); }
+  .hover\:text-secondary:hover { color: var(--secondary); }
+  .hover\:text-accent:hover { color: var(--accent); }
+
+  .hover\:border-primary:hover { border-color: var(--primary); }
+  .hover\:border-secondary:hover { border-color: var(--secondary); }
+  .hover\:border-accent:hover { border-color: var(--accent); }
+
+  .hover\:from-primary:hover { --tw-gradient-from: var(--primary) var(--tw-gradient-from-position); --tw-gradient-to: rgb(149 54 235 / 0) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
+  .hover\:from-primary-dark:hover { --tw-gradient-from: var(--primary-dark) var(--tw-gradient-from-position); --tw-gradient-to: rgb(120 32 217 / 0) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
+  .hover\:to-primary-dark:hover { --tw-gradient-to: var(--primary-dark) var(--tw-gradient-to-position); }
+
+  .hover\:from-secondary-dark:hover { --tw-gradient-from: var(--secondary-dark) var(--tw-gradient-from-position); --tw-gradient-to: rgb(8 145 178 / 0) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
+  .hover\:to-secondary-dark:hover { --tw-gradient-to: var(--secondary-dark) var(--tw-gradient-to-position); }
+
+  /* Additional Opacity Variations */
+  .bg-secondary\/20 { background-color: rgb(6 182 212 / 0.2); }
+  .bg-secondary\/30 { background-color: rgb(6 182 212 / 0.3); }
+  .border-secondary\/30 { border-color: rgb(6 182 212 / 0.3); }
+  .via-secondary\/5 { --tw-gradient-to: rgb(6 182 212 / 0) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), rgb(6 182 212 / 0.05) var(--tw-gradient-via-position), var(--tw-gradient-to); }
+  .via-secondary-dark { --tw-gradient-to: rgb(8 145 178 / 0) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--secondary-dark) var(--tw-gradient-via-position), var(--tw-gradient-to); }
+  .to-secondary\/5 { --tw-gradient-to: rgb(6 182 212 / 0.05) var(--tw-gradient-to-position); }
+  .ring-secondary\/10 { --tw-ring-color: rgb(6 182 212 / 0.1); }
+  .divide-primary\/20 > :not([hidden]) ~ :not([hidden]) { border-color: rgb(149 54 235 / 0.2); }
+  .hover\:bg-secondary\/5:hover { background-color: rgb(6 182 212 / 0.05); }
+
+  /* Focus States */
+  .focus\:ring-primary:focus { --tw-ring-color: var(--primary); }
+  .focus\:ring-secondary:focus { --tw-ring-color: var(--secondary); }
+  .focus\:ring-accent:focus { --tw-ring-color: var(--accent); }
+
+  .focus\:border-primary:focus { border-color: var(--primary); }
+  .focus\:border-secondary:focus { border-color: var(--secondary); }
+  .focus\:border-accent:focus { border-color: var(--accent); }
+
+  /* Additional Modern Effects */
+  .border-l-secondary-light { border-left-color: var(--primary-light); }
+  .border-accent\/50 { border-color: rgb(245 158 11 / 0.5); }
+  .hover\:border-accent\/50:hover { border-color: rgb(245 158 11 / 0.5); }
+  .hover\:text-secondary-light:hover { color: var(--secondary-light); }
+  .hover\:translate-x-1:hover { transform: translateX(0.25rem); }
+  .group-hover\:bg-accent { background-color: var(--accent); }
+  .group-hover\:text-secondary-light:group-hover { color: var(--secondary-light); }
+  .group-hover\:scale-110:group-hover { transform: scale(1.1); }
+  .active\:scale-95:active { transform: scale(0.95); }
+  .active\:scale-100:active { transform: scale(1); }
 }

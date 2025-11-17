@@ -31,27 +31,27 @@ export default function ConfirmDialog({
       case 'warning':
         return {
           icon: <AlertTriangle className="w-6 h-6" />,
-          iconBg: 'bg-gradient-to-br from-yellow-500 to-orange-600',
-          buttonBg: 'bg-gradient-to-r from-yellow-600 to-orange-700 hover:from-yellow-700 hover:to-orange-800',
-          borderColor: 'border-yellow-200',
-          bgColor: 'bg-yellow-50'
+          iconBg: 'bg-gradient-to-br from-accent to-accent',
+          buttonBg: 'bg-gradient-to-r from-accent to-accent-dark hover:from-accent-dark hover:to-accent-dark',
+          borderColor: 'border-accent/20',
+          bgColor: 'bg-accent/5'
         };
       case 'success':
         return {
           icon: <CheckCircle className="w-6 h-6" />,
-          iconBg: 'bg-gradient-to-br from-green-500 to-emerald-600',
-          buttonBg: 'bg-gradient-to-r from-green-600 to-emerald-700 hover:from-green-700 hover:to-emerald-800',
-          borderColor: 'border-green-200',
-          bgColor: 'bg-green-50'
+          iconBg: 'bg-gradient-to-br from-secondary to-secondary',
+          buttonBg: 'bg-gradient-to-r from-secondary to-secondary-dark hover:from-secondary-dark hover:to-secondary-dark',
+          borderColor: 'border-secondary/20',
+          bgColor: 'bg-secondary/5'
         };
       case 'info':
       default:
         return {
           icon: <Info className="w-6 h-6" />,
-          iconBg: 'bg-gradient-to-br from-blue-500 to-cyan-600',
-          buttonBg: 'bg-gradient-to-r from-blue-600 to-cyan-700 hover:from-blue-700 hover:to-cyan-800',
-          borderColor: 'border-blue-200',
-          bgColor: 'bg-blue-50'
+          iconBg: 'bg-gradient-to-br from-primary to-secondary',
+          buttonBg: 'bg-gradient-to-r from-primary to-secondary-dark hover:from-primary-dark hover:to-secondary-dark',
+          borderColor: 'border-primary/20',
+          bgColor: 'bg-primary/5'
         };
     }
   };

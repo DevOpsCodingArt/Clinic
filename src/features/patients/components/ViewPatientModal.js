@@ -70,29 +70,29 @@ export default function ViewPatientModal({
       >
         <div className="space-y-6">
           {/* Header with Avatar and Name */}
-          <div className="flex items-start gap-4 pb-4 border-b border-slate-200 bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg p-4 -mx-6 px-6">
+          <div className="flex items-start gap-4 pb-4 border-b border-slate-200 bg-gradient-to-r from-secondary/5 to-secondary/5 rounded-lg p-4 -mx-6 px-6">
             <PersonAvatar
               role="patient"
               gender={patient.gender}
               size="xl"
-              className="shadow-md ring-4 ring-green-100"
+              className="shadow-md ring-4 ring-secondary/10"
             />
             <div className="flex-1">
               <h3 className="text-2xl font-bold text-slate-900">
                 {patient.name || "N/A"}
               </h3>
               <div className="flex items-center gap-2 mt-2 flex-wrap">
-                <span className="inline-flex items-center px-3 py-1.5 bg-blue-100 text-blue-700 rounded-full text-sm font-semibold border border-blue-200 shadow-sm">
+                <span className="inline-flex items-center px-3 py-1.5 bg-primary/10 text-primary-dark rounded-full text-sm font-semibold border border-primary/20 shadow-sm">
                   <UserCircle className="w-4 h-4 mr-1" />
                   {patient.mr_number || "N/A"}
                 </span>
                 {patient.gender && (
-                  <span className="inline-flex items-center px-3 py-1.5 bg-purple-100 text-purple-700 rounded-full text-sm font-semibold border border-purple-200 shadow-sm">
+                  <span className="inline-flex items-center px-3 py-1.5 bg-primary/10 text-primary-dark rounded-full text-sm font-semibold border border-primary/20 shadow-sm">
                     {patient.gender}
                   </span>
                 )}
                 {patient.date_of_birth && (
-                  <span className="inline-flex items-center px-3 py-1.5 bg-pink-100 text-pink-700 rounded-full text-sm font-semibold border border-pink-200 shadow-sm">
+                  <span className="inline-flex items-center px-3 py-1.5 bg-primary/10 text-primary-dark rounded-full text-sm font-semibold border border-primary/20 shadow-sm">
                     {calculateAge(patient.date_of_birth)} years old
                   </span>
                 )}
@@ -106,7 +106,7 @@ export default function ViewPatientModal({
             </div>
             <button
               onClick={() => setShowEditModal(true)}
-              className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-lg hover:from-green-700 hover:to-emerald-700 transition-all font-semibold shadow-md hover:shadow-lg transform hover:scale-[1.02] active:scale-[0.98]"
+              className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-secondary to-secondary text-white rounded-lg hover:from-secondary-dark hover:to-secondary-dark transition-all font-semibold shadow-md hover:shadow-lg transform hover:scale-[1.02] active:scale-[0.98]"
             >
               <Edit className="w-4 h-4" />
               <span>Edit</span>
@@ -120,8 +120,8 @@ export default function ViewPatientModal({
             </h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="flex items-start gap-3">
-                <div className="bg-green-100 p-2 rounded-lg">
-                  <Phone className="w-5 h-5 text-green-600" />
+                <div className="bg-secondary/10 p-2 rounded-lg">
+                  <Phone className="w-5 h-5 text-secondary" />
                 </div>
                 <div>
                   <p className="text-xs text-slate-600">Phone</p>
@@ -132,8 +132,8 @@ export default function ViewPatientModal({
               </div>
 
               <div className="flex items-start gap-3">
-                <div className="bg-blue-100 p-2 rounded-lg">
-                  <Mail className="w-5 h-5 text-blue-600" />
+                <div className="bg-primary/10 p-2 rounded-lg">
+                  <Mail className="w-5 h-5 text-primary" />
                 </div>
                 <div>
                   <p className="text-xs text-slate-600">Email</p>
@@ -144,8 +144,8 @@ export default function ViewPatientModal({
               </div>
 
               <div className="flex items-start gap-3">
-                <div className="bg-purple-100 p-2 rounded-lg">
-                  <MapPin className="w-5 h-5 text-purple-600" />
+                <div className="bg-primary/10 p-2 rounded-lg">
+                  <MapPin className="w-5 h-5 text-primary" />
                 </div>
                 <div>
                   <p className="text-xs text-slate-600">City</p>
@@ -156,8 +156,8 @@ export default function ViewPatientModal({
               </div>
 
               <div className="flex items-start gap-3">
-                <div className="bg-indigo-100 p-2 rounded-lg">
-                  <MapPin className="w-5 h-5 text-indigo-600" />
+                <div className="bg-primary/10 p-2 rounded-lg">
+                  <MapPin className="w-5 h-5 text-primary" />
                 </div>
                 <div>
                   <p className="text-xs text-slate-600">Address</p>
@@ -176,8 +176,8 @@ export default function ViewPatientModal({
             </h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="flex items-start gap-3">
-                <div className="bg-cyan-100 p-2 rounded-lg">
-                  <User className="w-5 h-5 text-cyan-600" />
+                <div className="bg-secondary/10 p-2 rounded-lg">
+                  <User className="w-5 h-5 text-secondary" />
                 </div>
                 <div>
                   <p className="text-xs text-slate-600">CNIC</p>
@@ -188,8 +188,8 @@ export default function ViewPatientModal({
               </div>
 
               <div className="flex items-start gap-3">
-                <div className="bg-pink-100 p-2 rounded-lg">
-                  <Calendar className="w-5 h-5 text-pink-600" />
+                <div className="bg-primary/10 p-2 rounded-lg">
+                  <Calendar className="w-5 h-5 text-primary" />
                 </div>
                 <div>
                   <p className="text-xs text-slate-600">Date of Birth</p>
@@ -200,8 +200,8 @@ export default function ViewPatientModal({
               </div>
 
               <div className="flex items-start gap-3">
-                <div className="bg-orange-100 p-2 rounded-lg">
-                  <Users className="w-5 h-5 text-orange-600" />
+                <div className="bg-accent/10 p-2 rounded-lg">
+                  <Users className="w-5 h-5 text-accent" />
                 </div>
                 <div>
                   <p className="text-xs text-slate-600">Marital Status</p>
@@ -212,8 +212,8 @@ export default function ViewPatientModal({
               </div>
 
               <div className="flex items-start gap-3">
-                <div className="bg-emerald-100 p-2 rounded-lg">
-                  <MapPin className="w-5 h-5 text-emerald-600" />
+                <div className="bg-secondary/10 p-2 rounded-lg">
+                  <MapPin className="w-5 h-5 text-secondary" />
                 </div>
                 <div>
                   <p className="text-xs text-slate-600">Nationality</p>
@@ -234,8 +234,8 @@ export default function ViewPatientModal({
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {patient.height && (
                   <div className="flex items-start gap-3">
-                    <div className="bg-teal-100 p-2 rounded-lg">
-                      <Activity className="w-5 h-5 text-teal-600" />
+                    <div className="bg-secondary/10 p-2 rounded-lg">
+                      <Activity className="w-5 h-5 text-secondary" />
                     </div>
                     <div>
                       <p className="text-xs text-slate-600">Height</p>
@@ -247,8 +247,8 @@ export default function ViewPatientModal({
                 )}
                 {patient.weight && (
                   <div className="flex items-start gap-3">
-                    <div className="bg-lime-100 p-2 rounded-lg">
-                      <Activity className="w-5 h-5 text-lime-600" />
+                    <div className="bg-accent/10 p-2 rounded-lg">
+                      <Activity className="w-5 h-5 text-accent" />
                     </div>
                     <div>
                       <p className="text-xs text-slate-600">Weight</p>
@@ -260,8 +260,8 @@ export default function ViewPatientModal({
                 )}
                 {patient.bmi && (
                   <div className="flex items-start gap-3">
-                    <div className="bg-amber-100 p-2 rounded-lg">
-                      <Activity className="w-5 h-5 text-amber-600" />
+                    <div className="bg-accent/10 p-2 rounded-lg">
+                      <Activity className="w-5 h-5 text-accent" />
                     </div>
                     <div>
                       <p className="text-xs text-slate-600">BMI</p>
@@ -296,8 +296,8 @@ export default function ViewPatientModal({
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <div className="bg-rose-100 p-2 rounded-lg">
-                    <Phone className="w-5 h-5 text-rose-600" />
+                  <div className="bg-primary/10 p-2 rounded-lg">
+                    <Phone className="w-5 h-5 text-primary" />
                   </div>
                   <div>
                     <p className="text-xs text-slate-600">Contact Phone</p>
@@ -309,8 +309,8 @@ export default function ViewPatientModal({
 
                 {patient.emergency_contact_relation && (
                   <div className="flex items-start gap-3 md:col-span-2">
-                    <div className="bg-fuchsia-100 p-2 rounded-lg">
-                      <Users className="w-5 h-5 text-fuchsia-600" />
+                    <div className="bg-primary/10 p-2 rounded-lg">
+                      <Users className="w-5 h-5 text-primary" />
                     </div>
                     <div>
                       <p className="text-xs text-slate-600">Relation</p>
@@ -335,8 +335,8 @@ export default function ViewPatientModal({
               <div className="space-y-3">
                 {patient.medical_history && (
                   <div className="flex items-start gap-3">
-                    <div className="bg-violet-100 p-2 rounded-lg">
-                      <FileText className="w-5 h-5 text-violet-600" />
+                    <div className="bg-primary/10 p-2 rounded-lg">
+                      <FileText className="w-5 h-5 text-primary" />
                     </div>
                     <div className="flex-1">
                       <p className="text-xs text-slate-600">Medical History</p>
@@ -348,8 +348,8 @@ export default function ViewPatientModal({
                 )}
                 {patient.current_medications && (
                   <div className="flex items-start gap-3">
-                    <div className="bg-sky-100 p-2 rounded-lg">
-                      <Heart className="w-5 h-5 text-sky-600" />
+                    <div className="bg-secondary/10 p-2 rounded-lg">
+                      <Heart className="w-5 h-5 text-secondary" />
                     </div>
                     <div className="flex-1">
                       <p className="text-xs text-slate-600">
@@ -386,8 +386,8 @@ export default function ViewPatientModal({
               </h4>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="flex items-start gap-3">
-                  <div className="bg-green-100 p-2 rounded-lg">
-                    <Shield className="w-5 h-5 text-green-600" />
+                  <div className="bg-secondary/10 p-2 rounded-lg">
+                    <Shield className="w-5 h-5 text-secondary" />
                   </div>
                   <div>
                     <p className="text-xs text-slate-600">Insurance Provider</p>
@@ -398,8 +398,8 @@ export default function ViewPatientModal({
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <div className="bg-emerald-100 p-2 rounded-lg">
-                    <Shield className="w-5 h-5 text-emerald-600" />
+                  <div className="bg-secondary/10 p-2 rounded-lg">
+                    <Shield className="w-5 h-5 text-secondary" />
                   </div>
                   <div>
                     <p className="text-xs text-slate-600">Policy Number</p>

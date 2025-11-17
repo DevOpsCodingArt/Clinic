@@ -19,11 +19,11 @@ export const PersonAvatar = ({
   // Color schemes based on gender
   const getColorScheme = () => {
     if (gender === 'Male' || gender === 'male') {
-      return 'from-blue-500 to-indigo-600';
+      return 'from-primary to-primary';
     } else if (gender === 'Female' || gender === 'female') {
-      return 'from-pink-500 to-rose-600';
+      return 'from-primary to-primary-dark';
     } else {
-      return 'from-purple-500 to-violet-600';
+      return 'from-primary to-primary';
     }
   };
 

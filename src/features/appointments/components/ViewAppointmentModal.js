@@ -295,11 +295,11 @@ export default function ViewAppointmentModal({
 
   const getStatusColor = (status) => {
     const statusStyles = {
-      Scheduled: "bg-blue-100 text-blue-700 border-blue-200",
-      Confirmed: "bg-green-100 text-green-700 border-green-200",
-      Completed: "bg-emerald-100 text-emerald-700 border-emerald-200",
+      Scheduled: "bg-primary/10 text-primary-dark border-primary/20",
+      Confirmed: "bg-secondary/10 text-secondary-dark border-secondary/20",
+      Completed: "bg-secondary/10 text-secondary-dark border-secondary/20",
       Cancelled: "bg-red-100 text-red-700 border-red-200",
-      "No Show": "bg-orange-100 text-orange-700 border-orange-200",
+      "No Show": "bg-accent/10 text-accent-dark border-accent/20",
     };
     return (
       statusStyles[status] || "bg-slate-100 text-slate-700 border-slate-200"
@@ -308,8 +308,8 @@ export default function ViewAppointmentModal({
 
   const getPaymentStatusColor = (status) => {
     const statusStyles = {
-      Paid: "bg-green-100 text-green-700 border-green-200",
-      "Partially Paid": "bg-yellow-100 text-yellow-700 border-yellow-200",
+      Paid: "bg-secondary/10 text-secondary-dark border-secondary/20",
+      "Partially Paid": "bg-accent/10 text-accent-dark border-accent/20",
       Pending: "bg-red-100 text-red-700 border-red-200",
       "Not Applicable": "bg-slate-100 text-slate-700 border-slate-200",
     };
@@ -332,7 +332,7 @@ export default function ViewAppointmentModal({
     >
       {loading && !appointment ? (
         <div className="flex justify-center py-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-secondary"></div>
         </div>
       ) : appointment ? (
         <div className="space-y-6">
@@ -373,7 +373,7 @@ export default function ViewAppointmentModal({
               <button
                 onClick={handleEditClick}
                 disabled={isTransitioning}
-                className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium shadow-md hover:shadow-lg disabled:opacity-50"
+                className="flex items-center gap-2 px-4 py-2 bg-secondary text-white rounded-lg hover:bg-secondary-dark transition-colors font-medium shadow-md hover:shadow-lg disabled:opacity-50"
               >
                 <Edit className="w-4 h-4" />
                 <span>Edit</span>
@@ -443,7 +443,7 @@ export default function ViewAppointmentModal({
                     name="appointment_date"
                     value={formData.appointment_date}
                     onChange={handleChange}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-secondary focus:border-transparent outline-none transition-all"
                     disabled={loading}
                   />
                 </div>
@@ -459,7 +459,7 @@ export default function ViewAppointmentModal({
                     onChange={handleChange}
                     placeholder="Enter reason for visit"
                     rows="3"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all resize-none"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-secondary focus:border-transparent outline-none transition-all resize-none"
                     disabled={loading}
                   />
                 </div>
@@ -478,7 +478,7 @@ export default function ViewAppointmentModal({
                       min="0"
                       step="0.01"
                       placeholder="0.00"
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all"
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-secondary focus:border-transparent outline-none transition-all"
                       disabled={loading}
                     />
                   </div>
@@ -495,7 +495,7 @@ export default function ViewAppointmentModal({
                       min="0"
                       step="0.01"
                       placeholder="0.00"
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all"
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-secondary focus:border-transparent outline-none transition-all"
                       disabled={loading}
                     />
                   </div>
@@ -511,7 +511,7 @@ export default function ViewAppointmentModal({
                       name="payment_status"
                       value={formData.payment_status}
                       onChange={handleChange}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all"
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-secondary focus:border-transparent outline-none transition-all"
                       disabled={loading}
                     >
                       <option value="Pending">Pending</option>
@@ -529,7 +529,7 @@ export default function ViewAppointmentModal({
                       name="payment_method"
                       value={formData.payment_method}
                       onChange={handleChange}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all"
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-secondary focus:border-transparent outline-none transition-all"
                       disabled={loading}
                     >
                       <option value="">Not Paid</option>
@@ -544,12 +544,12 @@ export default function ViewAppointmentModal({
 
                 {/* Outstanding Amount */}
                 {outstandingAmount > 0 && (
-                  <div className="bg-gradient-to-r from-amber-50 to-orange-50 border-l-4 border-amber-500 p-4 rounded-lg">
+                  <div className="bg-gradient-to-r from-accent/5 to-accent/5 border-l-4 border-accent p-4 rounded-lg">
                     <div className="flex items-center justify-between">
-                      <span className="text-sm font-medium text-amber-800">
+                      <span className="text-sm font-medium text-accent-dark">
                         Outstanding Amount:
                       </span>
-                      <span className="text-lg font-bold text-amber-900">
+                      <span className="text-lg font-bold text-accent-dark">
                         PKR {outstandingAmount.toFixed(2)}
                       </span>
                     </div>
@@ -565,7 +565,7 @@ export default function ViewAppointmentModal({
                     name="status"
                     value={formData.status}
                     onChange={handleChange}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-secondary focus:border-transparent outline-none transition-all"
                     disabled={loading}
                   >
                     <option value="Scheduled">Scheduled</option>
@@ -590,7 +590,7 @@ export default function ViewAppointmentModal({
                     type="button"
                     onClick={handleSave}
                     disabled={loading}
-                    className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-green-600 to-teal-600 text-white rounded-lg hover:from-green-700 hover:to-teal-700 transition-all shadow-md hover:shadow-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-[1.02] active:scale-[0.98]"
+                    className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-secondary to-secondary text-white rounded-lg hover:from-secondary-dark hover:to-secondary-dark transition-all shadow-md hover:shadow-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-[1.02] active:scale-[0.98]"
                   >
                     {loading ? (
                       <>
@@ -616,8 +616,8 @@ export default function ViewAppointmentModal({
                   </h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="flex items-start gap-3">
-                      <div className="bg-blue-100 p-2 rounded-lg">
-                        <Calendar className="w-5 h-5 text-blue-600" />
+                      <div className="bg-primary/10 p-2 rounded-lg">
+                        <Calendar className="w-5 h-5 text-primary" />
                       </div>
                       <div>
                         <p className="text-xs text-slate-600">Date & Time</p>
@@ -633,8 +633,8 @@ export default function ViewAppointmentModal({
                     </div>
 
                     <div className="flex items-start gap-3">
-                      <div className="bg-green-100 p-2 rounded-lg">
-                        <User className="w-5 h-5 text-green-600" />
+                      <div className="bg-secondary/10 p-2 rounded-lg">
+                        <User className="w-5 h-5 text-secondary" />
                       </div>
                       <div>
                         <p className="text-xs text-slate-600">Patient</p>
@@ -648,8 +648,8 @@ export default function ViewAppointmentModal({
                     </div>
 
                     <div className="flex items-start gap-3">
-                      <div className="bg-purple-100 p-2 rounded-lg">
-                        <Stethoscope className="w-5 h-5 text-purple-600" />
+                      <div className="bg-primary/10 p-2 rounded-lg">
+                        <Stethoscope className="w-5 h-5 text-primary" />
                       </div>
                       <div>
                         <p className="text-xs text-slate-600">Doctor</p>
@@ -664,8 +664,8 @@ export default function ViewAppointmentModal({
 
                     {appointment.reason && (
                       <div className="flex items-start gap-3 md:col-span-2">
-                        <div className="bg-orange-100 p-2 rounded-lg">
-                          <FileText className="w-5 h-5 text-orange-600" />
+                        <div className="bg-accent/10 p-2 rounded-lg">
+                          <FileText className="w-5 h-5 text-accent" />
                         </div>
                         <div className="flex-1">
                           <p className="text-xs text-slate-600">
@@ -687,8 +687,8 @@ export default function ViewAppointmentModal({
                   </h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="flex items-start gap-3">
-                      <div className="bg-emerald-100 p-2 rounded-lg">
-                        <DollarSign className="w-5 h-5 text-emerald-600" />
+                      <div className="bg-secondary/10 p-2 rounded-lg">
+                        <DollarSign className="w-5 h-5 text-secondary" />
                       </div>
                       <div>
                         <p className="text-xs text-slate-600">
@@ -706,8 +706,8 @@ export default function ViewAppointmentModal({
                     </div>
 
                     <div className="flex items-start gap-3">
-                      <div className="bg-teal-100 p-2 rounded-lg">
-                        <DollarSign className="w-5 h-5 text-teal-600" />
+                      <div className="bg-secondary/10 p-2 rounded-lg">
+                        <DollarSign className="w-5 h-5 text-secondary" />
                       </div>
                       <div>
                         <p className="text-xs text-slate-600">Paid Amount</p>
@@ -724,8 +724,8 @@ export default function ViewAppointmentModal({
 
                     {appointment.payment_method && (
                       <div className="flex items-start gap-3">
-                        <div className="bg-indigo-100 p-2 rounded-lg">
-                          <CreditCard className="w-5 h-5 text-indigo-600" />
+                        <div className="bg-primary/10 p-2 rounded-lg">
+                          <CreditCard className="w-5 h-5 text-primary" />
                         </div>
                         <div>
                           <p className="text-xs text-slate-600">

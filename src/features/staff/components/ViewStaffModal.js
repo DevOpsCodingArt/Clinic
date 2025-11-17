@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Drawer, PersonAvatar } from "@/shared/components/ui";
+import { Drawer, PersonAvatar, useToast } from "@/shared/components/ui";
 import EditStaffModal from "./EditStaffModal";
 import { db } from "@/lib/supabase";
 import {
@@ -16,10 +16,17 @@ import {
   MapPin,
 } from "lucide-react";
 
-export default function ViewStaffModal({ isOpen, onClose, staffId, onUpdate }) {
+export default function ViewStaffModal({
+  isOpen,
+  onClose,
+  staffId,
+  onUpdate,
+  onOpenEdit,
+}) {
   const [loading, setLoading] = useState(false);
   const [staff, setStaff] = useState(null);
   const [showEditModal, setShowEditModal] = useState(false);
+  const toast = useToast();
 
   useEffect(() => {
     if (isOpen && staffId) {
@@ -39,6 +46,8 @@ export default function ViewStaffModal({ isOpen, onClose, staffId, onUpdate }) {
       setStaff(data);
     } catch (err) {
       console.error("Error loading staff:", err);
+      const msg = err?.message || "Failed to load staff details.";
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -53,9 +62,9 @@ export default function ViewStaffModal({ isOpen, onClose, staffId, onUpdate }) {
   const getStatusColor = (status) => {
     switch (status) {
       case "Active":
-        return "bg-green-100 text-green-700 border-green-200";
+        return "bg-secondary/10 text-secondary-dark border-secondary/20";
       case "On Leave":
-        return "bg-orange-100 text-orange-700 border-orange-200";
+        return "bg-accent/10 text-accent-dark border-accent/20";
       case "Inactive":
         return "bg-red-100 text-red-700 border-red-200";
       default:
@@ -67,7 +76,7 @@ export default function ViewStaffModal({ isOpen, onClose, staffId, onUpdate }) {
     <Drawer isOpen={isOpen} onClose={onClose} title="Staff Details" size="xl">
       {loading ? (
         <div className="flex justify-center py-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
         </div>
       ) : staff ? (
         <div className="space-y-6">
@@ -83,22 +92,31 @@ export default function ViewStaffModal({ isOpen, onClose, staffId, onUpdate }) {
                 {staff.name || "N/A"}
               </h3>
               <div className="flex items-center gap-2 mt-1 flex-wrap">
-                <span className="inline-flex items-center px-3 py-1 bg-indigo-100 text-indigo-700 rounded-full text-sm font-semibold border border-indigo-200">
+                <span className="inline-flex items-center px-3 py-1 bg-primary/10 text-primary-dark rounded-full text-sm font-semibold border border-primary/20">
                   <Briefcase className="w-4 h-4 mr-1" />
                   {staff.role || "Staff"}
                 </span>
-                <span
-                  className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold border ${getStatusColor(
-                    staff.status
-                  )}`}
-                >
-                  {staff.status || "Active"}
-                </span>
+                {staff.status !== undefined && (
+                  <span
+                    className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold border ${getStatusColor(
+                      staff.status
+                    )}`}
+                  >
+                    {staff.status}
+                  </span>
+                )}
               </div>
             </div>
             <button
-              onClick={() => setShowEditModal(true)}
-              className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors font-medium shadow-md hover:shadow-lg"
+              onClick={() => {
+                // If parent provided a handler to open edit at top-level, use it to avoid nested drawer conflicts
+                if (onOpenEdit) {
+                  onOpenEdit();
+                } else {
+                  setShowEditModal(true);
+                }
+              }}
+              className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark transition-colors font-medium shadow-md hover:shadow-lg"
             >
               <Edit className="w-4 h-4" />
               <span>Edit</span>
@@ -111,8 +129,8 @@ export default function ViewStaffModal({ isOpen, onClose, staffId, onUpdate }) {
             </h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="flex items-start gap-3">
-                <div className="bg-blue-100 p-2 rounded-lg">
-                  <Mail className="w-5 h-5 text-blue-600" />
+                <div className="bg-primary/10 p-2 rounded-lg">
+                  <Mail className="w-5 h-5 text-primary" />
                 </div>
                 <div>
                   <p className="text-xs text-slate-600">Email</p>
@@ -123,8 +141,8 @@ export default function ViewStaffModal({ isOpen, onClose, staffId, onUpdate }) {
               </div>
 
               <div className="flex items-start gap-3">
-                <div className="bg-green-100 p-2 rounded-lg">
-                  <Phone className="w-5 h-5 text-green-600" />
+                <div className="bg-secondary/10 p-2 rounded-lg">
+                  <Phone className="w-5 h-5 text-secondary" />
                 </div>
                 <div>
                   <p className="text-xs text-slate-600">Phone</p>
@@ -142,8 +160,8 @@ export default function ViewStaffModal({ isOpen, onClose, staffId, onUpdate }) {
             </h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="flex items-start gap-3">
-                <div className="bg-purple-100 p-2 rounded-lg">
-                  <User className="w-5 h-5 text-purple-600" />
+                <div className="bg-primary/10 p-2 rounded-lg">
+                  <User className="w-5 h-5 text-primary" />
                 </div>
                 <div>
                   <p className="text-xs text-slate-600">Gender</p>
@@ -154,8 +172,8 @@ export default function ViewStaffModal({ isOpen, onClose, staffId, onUpdate }) {
               </div>
 
               <div className="flex items-start gap-3">
-                <div className="bg-orange-100 p-2 rounded-lg">
-                  <Briefcase className="w-5 h-5 text-orange-600" />
+                <div className="bg-accent/10 p-2 rounded-lg">
+                  <Briefcase className="w-5 h-5 text-accent" />
                 </div>
                 <div>
                   <p className="text-xs text-slate-600">Qualification</p>
@@ -166,8 +184,8 @@ export default function ViewStaffModal({ isOpen, onClose, staffId, onUpdate }) {
               </div>
 
               <div className="flex items-start gap-3">
-                <div className="bg-green-100 p-2 rounded-lg">
-                  <DollarSign className="w-5 h-5 text-green-600" />
+                <div className="bg-secondary/10 p-2 rounded-lg">
+                  <DollarSign className="w-5 h-5 text-secondary" />
                 </div>
                 <div>
                   <p className="text-xs text-slate-600">Salary</p>
@@ -181,26 +199,39 @@ export default function ViewStaffModal({ isOpen, onClose, staffId, onUpdate }) {
               </div>
 
               <div className="flex items-start gap-3">
-                <div className="bg-cyan-100 p-2 rounded-lg">
-                  <Calendar className="w-5 h-5 text-cyan-600" />
+                <div className="bg-secondary/10 p-2 rounded-lg">
+                  <Calendar className="w-5 h-5 text-secondary" />
                 </div>
                 <div>
-                  <p className="text-xs text-slate-600">Working Days</p>
+                  <p className="text-xs text-slate-600">Available Days</p>
                   <p className="text-sm font-medium text-slate-900">
-                    {staff.working_days || "N/A"}
+                    {Array.isArray(staff.available_days) &&
+                    staff.available_days.length > 0
+                      ? staff.available_days.join(", ")
+                      : "N/A"}
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-start gap-3">
-                <div className="bg-pink-100 p-2 rounded-lg">
-                  <Clock className="w-5 h-5 text-pink-600" />
+              <div className="flex items-start gap-3 md:col-span-2">
+                <div className="bg-primary/10 p-2 rounded-lg">
+                  <Clock className="w-5 h-5 text-primary" />
                 </div>
                 <div>
-                  <p className="text-xs text-slate-600">Shift Time</p>
-                  <p className="text-sm font-medium text-slate-900">
-                    {staff.shift_time || "N/A"}
-                  </p>
+                  <p className="text-xs text-slate-600">Working Hours</p>
+                  <div className="text-sm font-medium text-slate-900 space-y-1">
+                    {Array.isArray(staff.working_hours) &&
+                    staff.working_hours.length > 0
+                      ? staff.working_hours.map((h, idx) => (
+                          <div key={idx}>
+                            <strong>{h.day || "Day"}:</strong>{" "}
+                            {h.start_time || "N/A"} - {h.end_time || "N/A"}
+                          </div>
+                        ))
+                      : (staff.shift_time && <div>{staff.shift_time}</div>) || (
+                          <div>N/A</div>
+                        )}
+                  </div>
                 </div>
               </div>
             </div>
@@ -239,13 +270,15 @@ export default function ViewStaffModal({ isOpen, onClose, staffId, onUpdate }) {
         </div>
       )}
 
-      {/* Edit Staff Modal */}
-      <EditStaffModal
-        isOpen={showEditModal}
-        onClose={() => setShowEditModal(false)}
-        staffId={staffId}
-        onSuccess={handleEditSuccess}
-      />
+      {/* Edit Staff Modal (fallback when parent doesn't handle opening edits) */}
+      {!onOpenEdit && (
+        <EditStaffModal
+          isOpen={showEditModal}
+          onClose={() => setShowEditModal(false)}
+          staffId={staffId}
+          onSuccess={handleEditSuccess}
+        />
+      )}
     </Drawer>
   );
 }

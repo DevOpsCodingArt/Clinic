@@ -224,14 +224,14 @@ export default function EditDoctorModal({
     >
       {loadingData ? (
         <div className="flex justify-center py-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Personal Information */}
-          <div className="bg-gradient-to-br from-blue-50 via-indigo-50 to-blue-50 border border-blue-200 rounded-xl p-5 space-y-4">
+          <div className="bg-gradient-to-br from-primary/5 via-primary/5 to-primary/5 border border-primary/20 rounded-xl p-5 space-y-4">
             <div className="flex items-center gap-3 mb-4">
-              <div className="p-2 bg-blue-600 rounded-lg shadow-sm">
+              <div className="p-2 bg-primary rounded-lg shadow-sm">
                 <User className="w-5 h-5 text-white" />
               </div>
               <h3 className="font-bold text-slate-800">Personal Information</h3>
@@ -247,7 +247,7 @@ export default function EditDoctorModal({
                   name="name"
                   value={formData.name}
                   onChange={handleChange}
-                  className="w-full px-4 py-2.5 border border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-white hover:border-blue-400 shadow-sm"
+                  className="w-full px-4 py-2.5 border border-primary/30 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all bg-white hover:border-primary shadow-sm"
                   placeholder="e.g., John Smith"
                   disabled={loading}
                 />
@@ -262,7 +262,7 @@ export default function EditDoctorModal({
                   name="email"
                   value={formData.email}
                   onChange={handleChange}
-                  className="w-full px-4 py-2.5 border border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-white hover:border-blue-400 shadow-sm"
+                  className="w-full px-4 py-2.5 border border-primary/30 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all bg-white hover:border-primary shadow-sm"
                   placeholder="e.g., doctor@example.com"
                   disabled={loading}
                 />
@@ -277,7 +277,7 @@ export default function EditDoctorModal({
                   name="phone"
                   value={formData.phone}
                   onChange={handleChange}
-                  className="w-full px-4 py-2.5 border border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-white hover:border-blue-400 shadow-sm"
+                  className="w-full px-4 py-2.5 border border-primary/30 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all bg-white hover:border-primary shadow-sm"
                   placeholder="e.g., +92 300 1234567"
                   disabled={loading}
                 />
@@ -291,7 +291,7 @@ export default function EditDoctorModal({
                   name="gender"
                   value={formData.gender}
                   onChange={handleChange}
-                  className="w-full px-4 py-2.5 border border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-white hover:border-blue-400"
+                  className="w-full px-4 py-2.5 border border-primary/30 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all bg-white hover:border-primary"
                   disabled={loading}
                 >
                   <option value="">Select Gender</option>
@@ -304,9 +304,9 @@ export default function EditDoctorModal({
           </div>
 
           {/* Professional Information */}
-          <div className="bg-gradient-to-br from-purple-50 via-pink-50 to-purple-50 border border-purple-200 rounded-xl p-5 space-y-4">
+          <div className="bg-gradient-to-br from-primary/5 via-primary/5 to-primary/5 border border-primary/20 rounded-xl p-5 space-y-4">
             <div className="flex items-center gap-3 mb-4">
-              <div className="p-2 bg-purple-600 rounded-lg shadow-sm">
+              <div className="p-2 bg-primary rounded-lg shadow-sm">
                 <Briefcase className="w-5 h-5 text-white" />
               </div>
               <h3 className="font-bold text-slate-800">Professional Information</h3>
@@ -322,7 +322,7 @@ export default function EditDoctorModal({
                   name="specialization"
                   value={formData.specialization}
                   onChange={handleChange}
-                  className="w-full px-4 py-2.5 border border-purple-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all bg-white hover:border-purple-400 shadow-sm"
+                  className="w-full px-4 py-2.5 border border-primary/30 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all bg-white hover:border-primary shadow-sm"
                   placeholder="e.g., Cardiologist"
                   disabled={loading}
                 />
@@ -337,7 +337,7 @@ export default function EditDoctorModal({
                   name="qualification"
                   value={formData.qualification}
                   onChange={handleChange}
-                  className="w-full px-4 py-2.5 border border-purple-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all bg-white hover:border-purple-400 shadow-sm"
+                  className="w-full px-4 py-2.5 border border-primary/30 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all bg-white hover:border-primary shadow-sm"
                   placeholder="e.g., MBBS, MD"
                   disabled={loading}
                 />
@@ -352,7 +352,7 @@ export default function EditDoctorModal({
                   name="department"
                   value={formData.department}
                   onChange={handleChange}
-                  className="w-full px-4 py-2.5 border border-purple-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all bg-white hover:border-purple-400 shadow-sm"
+                  className="w-full px-4 py-2.5 border border-primary/30 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all bg-white hover:border-primary shadow-sm"
                   placeholder="e.g., Cardiology"
                   disabled={loading}
                 />
@@ -367,7 +367,7 @@ export default function EditDoctorModal({
                   name="license_number"
                   value={formData.license_number}
                   onChange={handleChange}
-                  className="w-full px-4 py-2.5 border border-purple-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all bg-white hover:border-purple-400 shadow-sm"
+                  className="w-full px-4 py-2.5 border border-primary/30 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all bg-white hover:border-primary shadow-sm"
                   placeholder="e.g., PMC-12345"
                   disabled={loading}
                 />
@@ -382,7 +382,7 @@ export default function EditDoctorModal({
                   name="experience_years"
                   value={formData.experience_years}
                   onChange={handleChange}
-                  className="w-full px-4 py-2.5 border border-purple-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all bg-white hover:border-purple-400 shadow-sm"
+                  className="w-full px-4 py-2.5 border border-primary/30 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all bg-white hover:border-primary shadow-sm"
                   placeholder="e.g., 10"
                   min="0"
                   disabled={loading}
@@ -398,7 +398,7 @@ export default function EditDoctorModal({
                   name="consultation_fee"
                   value={formData.consultation_fee}
                   onChange={handleChange}
-                  className="w-full px-4 py-2.5 border border-purple-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all bg-white hover:border-purple-400 shadow-sm"
+                  className="w-full px-4 py-2.5 border border-primary/30 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all bg-white hover:border-primary shadow-sm"
                   placeholder="e.g., 2000"
                   min="0"
                   disabled={loading}
@@ -414,7 +414,7 @@ export default function EditDoctorModal({
                   name="city"
                   value={formData.city}
                   onChange={handleChange}
-                  className="w-full px-4 py-2.5 border border-purple-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all bg-white hover:border-purple-400 shadow-sm"
+                  className="w-full px-4 py-2.5 border border-primary/30 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all bg-white hover:border-primary shadow-sm"
                   placeholder="e.g., Karachi"
                   disabled={loading}
                 />
@@ -429,7 +429,7 @@ export default function EditDoctorModal({
                   name="date_of_joining"
                   value={formData.date_of_joining}
                   onChange={handleChange}
-                  className="w-full px-4 py-2.5 border border-purple-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all bg-white hover:border-purple-400"
+                  className="w-full px-4 py-2.5 border border-primary/30 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all bg-white hover:border-primary"
                   disabled={loading}
                 />
               </div>
@@ -442,7 +442,7 @@ export default function EditDoctorModal({
                   name="about"
                   value={formData.about}
                   onChange={handleChange}
-                  className="w-full px-4 py-2.5 border border-purple-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all bg-white hover:border-purple-400 shadow-sm resize-none"
+                  className="w-full px-4 py-2.5 border border-primary/30 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all bg-white hover:border-primary shadow-sm resize-none"
                   placeholder="Brief description about the doctor"
                   rows="3"
                   disabled={loading}
@@ -452,10 +452,10 @@ export default function EditDoctorModal({
           </div>
 
           {/* Working Hours */}
-          <div className="bg-gradient-to-br from-green-50 via-emerald-50 to-green-50 border border-green-200 rounded-xl p-5 space-y-4">
+          <div className="bg-gradient-to-br from-secondary/5 via-secondary/5 to-secondary/5 border border-secondary/20 rounded-xl p-5 space-y-4">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-3">
-                <div className="p-2 bg-green-600 rounded-lg shadow-sm">
+                <div className="p-2 bg-secondary rounded-lg shadow-sm">
                   <Clock className="w-5 h-5 text-white" />
                 </div>
                 <h3 className="font-bold text-slate-800">Working Hours</h3>
@@ -463,7 +463,7 @@ export default function EditDoctorModal({
               <button
                 type="button"
                 onClick={addWorkingHour}
-                className="flex items-center gap-2 px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-all text-sm font-medium shadow-sm"
+                className="flex items-center gap-2 px-3 py-2 bg-secondary text-white rounded-lg hover:bg-secondary-dark transition-all text-sm font-medium shadow-sm"
                 disabled={loading}
               >
                 <Plus className="w-4 h-4" />
@@ -475,12 +475,12 @@ export default function EditDoctorModal({
               {workingHours.map((hour, index) => (
                 <div
                   key={index}
-                  className="flex items-center gap-3 p-3 bg-white rounded-lg border border-green-200"
+                  className="flex items-center gap-3 p-3 bg-white rounded-lg border border-secondary/20"
                 >
                   <select
                     value={hour.day}
                     onChange={(e) => updateWorkingHour(index, 'day', e.target.value)}
-                    className="flex-1 px-3 py-2 border border-green-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all"
+                    className="flex-1 px-3 py-2 border border-secondary/30 rounded-lg focus:ring-2 focus:ring-secondary focus:border-transparent outline-none transition-all"
                     disabled={loading}
                   >
                     <option value="Monday">Monday</option>
@@ -496,7 +496,7 @@ export default function EditDoctorModal({
                     type="time"
                     value={hour.start_time}
                     onChange={(e) => updateWorkingHour(index, 'start_time', e.target.value)}
-                    className="px-3 py-2 border border-green-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all"
+                    className="px-3 py-2 border border-secondary/30 rounded-lg focus:ring-2 focus:ring-secondary focus:border-transparent outline-none transition-all"
                     disabled={loading}
                   />
 
@@ -506,7 +506,7 @@ export default function EditDoctorModal({
                     type="time"
                     value={hour.end_time}
                     onChange={(e) => updateWorkingHour(index, 'end_time', e.target.value)}
-                    className="px-3 py-2 border border-green-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all"
+                    className="px-3 py-2 border border-secondary/30 rounded-lg focus:ring-2 focus:ring-secondary focus:border-transparent outline-none transition-all"
                     disabled={loading}
                   />
 
@@ -538,7 +538,7 @@ export default function EditDoctorModal({
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg hover:from-blue-700 hover:to-indigo-700 transition-all shadow-md hover:shadow-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-[1.02] active:scale-[0.98]"
+              className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-primary to-primary text-white rounded-lg hover:from-primary-dark hover:to-primary-dark transition-all shadow-md hover:shadow-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-[1.02] active:scale-[0.98]"
             >
               {loading ? (
                 <>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/AuthContext";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
+import { useClinicSettings } from "@/lib/ClinicSettingsContext";
 import {
   LayoutDashboard,
   Users,
@@ -47,6 +48,7 @@ export default function Sidebar() {
   const [showLogoutDialog, setShowLogoutDialog] = useState(false);
   const pathname = usePathname();
   const { logout } = useAuth();
+  const { clinicSettings } = useClinicSettings() || {};
 
   // Memoize active dropdowns calculation to prevent unnecessary re-renders
   const activeDropdowns = useMemo(() => {
@@ -119,41 +121,37 @@ export default function Sidebar() {
 
   return (
     <aside
-      className={`fixed left-0 top-0 h-screen bg-gradient-to-b from-primary-600 to-primary-800 text-white transition-all duration-300 ease-in-out z-50 ${
+      className={`fixed left-0 top-0 h-screen bg-gradient-to-b from-primary to-primary-dark text-white shadow-xl transition-all duration-300 ease-in-out z-50 ${
         collapsed ? "w-20" : "w-64"
       }`}
     >
       {/* Logo */}
-      <div className="flex items-center justify-between p-4 border-b border-primary-500/30">
+      <div className="flex items-center justify-between p-4 border-b border-white/10">
         {collapsed ? (
           <Link
             href="/dashboard"
-            className="flex items-center justify-center w-full group"
+            className="flex items-center justify-center w-full"
           >
-            <div className="relative w-10 h-10 flex-shrink-0">
+            <div className="w-10 h-10 flex-shrink-0">
               <img
-                src="/icon.svg"
+                src={clinicSettings?.logo_url || "/icon.svg"}
                 alt="Clinical MS"
-                className="w-full h-full drop-shadow-lg group-hover:scale-110 transition-transform duration-300"
+                className="w-full h-full"
               />
             </div>
           </Link>
         ) : (
-          <Link href="/dashboard" className="flex items-center gap-3 group">
-            <div className="relative w-10 h-10 flex-shrink-0">
+          <Link href="/dashboard" className="flex items-center gap-3">
+            <div className="w-10 h-10 flex-shrink-0">
               <img
-                src="/icon.svg"
+                src={clinicSettings?.logo_url || "/icon.svg"}
                 alt="Clinical MS"
-                className="w-full h-full drop-shadow-lg group-hover:scale-110 transition-transform duration-300"
+                className="w-full h-full"
               />
             </div>
             <div>
-              <h1 className="font-bold text-xl leading-tight bg-gradient-to-r from-white to-blue-100 bg-clip-text text-transparent">
-                Clinical MS
-              </h1>
-              <p className="text-xs text-primary-100 font-medium">
-                Management System
-              </p>
+              <h1 className="font-bold text-lg text-white">Clinical MS</h1>
+              <p className="text-xs text-white/70">Management System</p>
             </div>
           </Link>
         )}
@@ -172,7 +170,7 @@ export default function Sidebar() {
         <div className="absolute top-4 -right-3 z-50">
           <button
             onClick={() => setCollapsed(!collapsed)}
-            className="p-1.5 rounded-full bg-primary-600 hover:bg-primary-700 transition-colors shadow-lg"
+            className="p-1.5 rounded-full bg-white hover:bg-white/90 text-primary shadow-lg transition-colors"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -180,7 +178,7 @@ export default function Sidebar() {
       )}
 
       {/* Menu Items */}
-      <nav className="p-4 space-y-2 overflow-y-auto h-[calc(100vh-168px)]">
+      <nav className="p-4 space-y-1 overflow-y-auto h-[calc(100vh-168px)]">
         {menuItems.map((item) => {
           const Icon = item.icon;
           const isActive =
@@ -193,9 +191,9 @@ export default function Sidebar() {
               <div key={item.href} className="space-y-1">
                 <button
                   onClick={() => toggleDropdown(item.label)}
-                  className={`w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl transition-all duration-200 ${
+                  className={`w-full flex items-center justify-between gap-3 px-4 py-2.5 rounded-lg transition-colors ${
                     isActive
-                      ? "bg-white text-primary-600 shadow-lg"
+                      ? "bg-white text-primary font-medium"
                       : "hover:bg-white/10 text-white"
                   }`}
                 >
@@ -220,23 +218,20 @@ export default function Sidebar() {
                       : "max-h-0 opacity-0 -translate-y-2"
                   }`}
                 >
-                  <div className="ml-4 space-y-1 mt-1">
+                  <div className="ml-6 space-y-1 mt-1">
                     {item.submenu.map((subItem, index) => {
                       const isSubActive = pathname === subItem.href;
                       return (
                         <Link
                           key={subItem.href}
                           href={subItem.href}
-                          className={`flex items-center gap-3 px-4 py-2 rounded-lg transition-all duration-200 text-sm transform ${
+                          className={`flex items-center gap-3 px-4 py-2 rounded-lg transition-colors text-sm ${
                             isSubActive
-                              ? "bg-white/20 text-white font-semibold scale-105"
-                              : "hover:bg-white/10 text-primary-100 hover:scale-105"
+                              ? "bg-white/20 text-white font-medium"
+                              : "hover:bg-white/10 text-white/80"
                           }`}
-                          style={{
-                            transitionDelay: isOpen ? `${index * 30}ms` : "0ms",
-                          }}
                         >
-                          <div className="w-1.5 h-1.5 rounded-full bg-current flex-shrink-0" />
+                          <div className="w-1.5 h-1.5 rounded-full bg-current" />
                           <span>{subItem.label}</span>
                         </Link>
                       );
@@ -251,9 +246,9 @@ export default function Sidebar() {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 ${
+              className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-colors ${
                 isActive
-                  ? "bg-white text-primary-600 shadow-lg"
+                  ? "bg-white text-primary font-medium"
                   : "hover:bg-white/10 text-white"
               } ${collapsed ? "justify-center" : ""}`}
               title={collapsed ? item.label : ""}
@@ -269,7 +264,7 @@ export default function Sidebar() {
       <div className="absolute bottom-4 left-4 right-4">
         <button
           onClick={handleLogout}
-          className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 bg-red-500/20 hover:bg-red-500/30 text-white border border-red-400/30 ${
+          className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg transition-colors bg-white/10 hover:bg-red-500/20 text-white border border-white/20 hover:border-red-400/40 ${
             collapsed ? "justify-center" : ""
           }`}
           title={collapsed ? "Logout" : ""}
