@@ -3,7 +3,7 @@
 import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { StatCard, Modal } from "@/shared/components/ui";
-import { useTodayAppointments, useAppointments } from "@/hooks/useData";
+import { useTodayAppointments, useAppointments, useDoctors } from "@/hooks/useData";
 import {
   Calendar,
   Users,
@@ -37,8 +37,11 @@ export default function DashboardPage() {
   // Fetch all appointments for stats (2min cache)
   const { data: allAppointmentsData, isLoading: loadingAll } = useAppointments({ page: 1, limit: 1000 });
 
+  // Fetch doctors count for stats
+  const { count: doctorsCount = 0, isLoading: loadingDoctors } = useDoctors({ page: 1, limit: 1 });
+
   const allAppointments = allAppointmentsData?.data || [];
-  const loading = loadingToday || loadingAll;
+  const loading = loadingToday || loadingAll || loadingDoctors;
 
   // Memoize stats calculation
   const stats = useMemo(() => {
@@ -47,11 +50,11 @@ export default function DashboardPage() {
 
     return {
       todayAppointments: todayAppointments.length,
-      activeDoctors: 20,
+      activeDoctors: doctorsCount,
       completedAppointments: completed,
       cancelledAppointments: cancelled,
     };
-  }, [todayAppointments, allAppointments]);
+  }, [todayAppointments, allAppointments, doctorsCount]);
 
   // Memoize recent appointments (first 5)
   const recentAppointments = useMemo(() => todayAppointments.slice(0, 5), [todayAppointments]);

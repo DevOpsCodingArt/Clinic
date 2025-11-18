@@ -1,7 +1,7 @@
-import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
-import bcrypt from 'bcryptjs';
-import { logger } from '@/lib/logger';
+import { NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
+import bcrypt from "bcryptjs";
+import { logger } from "@/lib/logger";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -14,23 +14,22 @@ export async function POST(request) {
 
     if (!email || !password) {
       return NextResponse.json(
-        { success: false, error: 'Email and password are required' },
+        { success: false, error: "Email and password are required" },
         { status: 400 }
       );
     }
 
     // Fetch user by email
     const { data: user, error } = await supabase
-      .from('users')
-      .select('*')
-      .eq('email', email)
-      .eq('is_active', true)
+      .from("users")
+      .select("*")
+      .eq("email", email)
+      .eq("is_active", true)
       .single();
 
     if (error || !user) {
-      logger.error('User not found for password verification', { email, error });
       return NextResponse.json(
-        { success: false, error: 'Invalid credentials' },
+        { success: false, error: "Invalid credentials" },
         { status: 401 }
       );
     }
@@ -39,23 +38,20 @@ export async function POST(request) {
     const isPasswordValid = await bcrypt.compare(password, user.password);
 
     if (!isPasswordValid) {
-      logger.error('Password verification failed', { email });
       return NextResponse.json(
-        { success: false, error: 'Invalid password' },
+        { success: false, error: "Invalid password" },
         { status: 401 }
       );
     }
 
-    logger.info('Password verified successfully', { email });
     return NextResponse.json({
       success: true,
-      message: 'Password verified successfully'
+      message: "Password verified successfully",
     });
-
   } catch (error) {
-    logger.error('Password verification error', error);
+    logger.error("Password verification error", error);
     return NextResponse.json(
-      { success: false, error: 'Password verification failed' },
+      { success: false, error: "Password verification failed" },
       { status: 500 }
     );
   }

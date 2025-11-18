@@ -24,7 +24,7 @@ export default function ViewServiceModal({ isOpen, onClose, serviceId }) {
       const data = result.data.find((s) => s.id === serviceId);
       setService(data);
     } catch (err) {
-      console.error("Error loading service:", err);
+      // Error handled silently with loading state
     } finally {
       setLoading(false);
     }

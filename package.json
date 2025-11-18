@@ -2,10 +2,14 @@
   "name": "clinical",
   "version": "0.1.0",
   "private": true,
+  "main": "electron/main.js",
   "scripts": {
     "dev": "set NEXT_DISABLE_TURBOPACK=1 && next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "electron": "electron ./electron/main.js",
+    "desktop:dev": "concurrently \"npm run dev\" \"npm run electron\"",
+    "desktop:build": "electron-builder"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.79.0",
@@ -34,7 +38,38 @@
   "devDependencies": {
     "autoprefixer": "^10.4.21",
     "babel-plugin-react-compiler": "1.0.0",
+    "concurrently": "^9.2.1",
+    "electron": "^29.0.0",
+    "electron-builder": "^26.0.12",
     "postcss": "^8.5.6",
     "tailwindcss": "^3.4.17"
+  },
+  "build": {
+    "appId": "com.clinical.app",
+    "productName": "ClinicalApp",
+    "directories": {
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**/*",
+      "app/**/*",
+      "public/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "extraMetadata": {
+      "main": "electron/main.js"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": false
+    }
   }
 }

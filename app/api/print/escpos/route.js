@@ -5,26 +5,25 @@ import {
 
 /**
  * API Route: POST /api/print/escpos
- * Handles ESC/POS thermal printer output via USB/Serial/Network
- * Expects: { invoice, endpoint, paperWidth, copies }
+ * Handles ESC/POS thermal printer output (USB / Serial / Network)
+ * Accepts body keys: { bill } OR { invoice } for backward compatibility
+ * Optional: { endpoint="usb", paperWidth=80, copies=1 }
  */
 export async function POST(request) {
   try {
-    const {
-      invoice,
-      endpoint = "usb",
-      paperWidth = 80,
-      copies = 1,
-    } = await request.json();
+    const body = await request.json();
+    const bill = body.bill || body.invoice; // support legacy 'invoice'
+    const endpoint = body.endpoint || "usb";
+    const paperWidth = body.paperWidth || 80;
+    const copies = body.copies || 1;
 
-    if (!invoice) {
+    if (!bill) {
       return Response.json(
-        { success: false, error: "No invoice provided" },
+        { success: false, error: "No bill/invoice provided" },
         { status: 400 }
       );
     }
 
-    // Validate endpoint type
     if (!["usb", "serial", "network"].includes(endpoint)) {
       return Response.json(
         {
@@ -35,31 +34,21 @@ export async function POST(request) {
       );
     }
 
-    // Generate ESC/POS formatted commands
-    const escPosCommands = generateESCPOSCommands(invoice, {
-      paperWidth,
-      copies,
-    });
+    const escPosCommands = generateESCPOSCommands(bill, { paperWidth, copies });
 
-    console.log(
-      `[ESC/POS Print] Endpoint: ${endpoint}, Width: ${paperWidth}mm, Copies: ${copies}`
-    );
-    console.log(
-      `[ESC/POS Print] Invoice #${invoice.invoice_number} queued for printing`
-    );
-
-    // In production, send to escpos-usb, escpos-serial, or escpos-network
+    // Placeholder for actual USB/Serial/Network ESC/POS send.
     // const result = await sendToESCPOSPrinter(escPosCommands, { endpoint, copies });
 
     return Response.json({
       success: true,
-      message: `Invoice #${invoice.invoice_number} sent to ESC/POS printer (${endpoint})`,
+      message: `Bill #${
+        bill.invoice_number || bill.bill_number || "N/A"
+      } sent to ESC/POS printer (${endpoint})`,
       endpoint,
       paperWidth,
       copies,
     });
   } catch (error) {
-    console.error("[ESC/POS Print Error]:", error);
     return Response.json(
       { success: false, error: error.message || "Print failed" },
       { status: 500 }

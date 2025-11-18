@@ -14,12 +14,6 @@ export const exportToJSON = (data, filename) => {
 
 // Styled Excel export using ExcelJS
 export const exportToExcel = async (data, filename) => {
-  console.log("=== EXCEL EXPORT DEBUG ===");
-  console.log("exportToExcel called with data keys:", Object.keys(data));
-  Object.keys(data).forEach(key => {
-    console.log(`${key}:`, Array.isArray(data[key]) ? `${data[key].length} records` : 'NOT AN ARRAY');
-  });
-
   // Dynamic import to avoid SSR issues
   const ExcelJS = (await import("exceljs")).default;
 
@@ -48,23 +42,9 @@ export const exportToExcel = async (data, filename) => {
 
   Object.keys(data).forEach((key) => {
     const rows = data[key];
-    console.log(`\n--- Processing ${key} ---`);
-    console.log(`Is array: ${Array.isArray(rows)}`);
-    console.log(`Length: ${rows?.length || 0}`);
 
     if (Array.isArray(rows) && rows.length > 0) {
       hasData = true;
-      console.log(`✓ Creating worksheet for ${key} with ${rows.length} rows`);
-      try {
-        const sheetName = capitalizeFirst(key);
-        console.log(`Creating sheet: ${sheetName}`);
-        const sheet = workbook.addWorksheet(sheetName);
-        sheetsCreated++;
-
-        // Build columns definition using important fields
-        const sample = getImportantFields(key, rows[0] || {});
-        const headers = Object.keys(sample);
-        console.log(`${key} headers:`, headers);
 
         // Add numbering column at start
         sheet.columns = [
@@ -153,21 +133,15 @@ export const exportToExcel = async (data, filename) => {
 
         // Freeze top rows
         sheet.views = [{ state: "frozen", ySplit: 2 }];
-        console.log(`Successfully created sheet for ${key}`);
       } catch (error) {
-        console.error(`Error creating sheet for ${key}:`, error);
+        // Error creating sheet - continue with other sheets
       }
     }
   });
 
   if (!hasData) {
-    console.error("❌ No data available to export");
     throw new Error("No data available to export");
   }
-
-  console.log("\n=== EXPORT SUMMARY ===");
-  console.log(`Total sheets created: ${sheetsCreated}`);
-  console.log(`Total worksheets in workbook: ${workbook.worksheets.length}`);
   workbook.worksheets.forEach((ws, idx) => {
     console.log(`  Sheet ${idx + 1}: "${ws.name}", rows: ${ws.rowCount}`);
   });

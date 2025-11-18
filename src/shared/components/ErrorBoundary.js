@@ -1,38 +1,40 @@
-'use client'
+"use client";
 
-import React from 'react'
-import { AlertTriangle, RefreshCw, Home } from 'lucide-react'
+import React from "react";
+import { AlertTriangle, RefreshCw, Home } from "lucide-react";
 
 export class ErrorBoundary extends React.Component {
   constructor(props) {
-    super(props)
-    this.state = { hasError: false, error: null, errorInfo: null }
+    super(props);
+    this.state = { hasError: false, error: null, errorInfo: null };
   }
 
   static getDerivedStateFromError(error) {
-    return { hasError: true }
+    return { hasError: true };
   }
 
   componentDidCatch(error, errorInfo) {
-    // Log error to console
-    console.error('Error Boundary caught an error:', error, errorInfo)
+    // Only log in development
+    if (process.env.NODE_ENV === "development") {
+      console.error("Error Boundary caught an error:", error, errorInfo);
+    }
 
     // Store error details
     this.setState({
       error,
-      errorInfo
-    })
+      errorInfo,
+    });
   }
 
   handleReset = () => {
-    this.setState({ hasError: false, error: null, errorInfo: null })
+    this.setState({ hasError: false, error: null, errorInfo: null });
     // Reload the page to reset state
-    window.location.reload()
-  }
+    window.location.reload();
+  };
 
   handleGoHome = () => {
-    window.location.href = '/'
-  }
+    window.location.href = "/";
+  };
 
   render() {
     if (this.state.hasError) {
@@ -67,16 +69,17 @@ export class ErrorBoundary extends React.Component {
                 </p>
               </div>
 
-              {process.env.NODE_ENV === 'development' && this.state.errorInfo && (
-                <details className="bg-slate-50 border border-slate-200 rounded-xl p-4">
-                  <summary className="text-sm font-semibold text-slate-900 cursor-pointer hover:text-slate-700">
-                    Stack Trace (Development Only)
-                  </summary>
-                  <pre className="mt-3 text-xs text-slate-600 overflow-auto max-h-64 font-mono">
-                    {this.state.errorInfo.componentStack}
-                  </pre>
-                </details>
-              )}
+              {process.env.NODE_ENV === "development" &&
+                this.state.errorInfo && (
+                  <details className="bg-slate-50 border border-slate-200 rounded-xl p-4">
+                    <summary className="text-sm font-semibold text-slate-900 cursor-pointer hover:text-slate-700">
+                      Stack Trace (Development Only)
+                    </summary>
+                    <pre className="mt-3 text-xs text-slate-600 overflow-auto max-h-64 font-mono">
+                      {this.state.errorInfo.componentStack}
+                    </pre>
+                  </details>
+                )}
 
               {/* Action Buttons */}
               <div className="flex flex-col sm:flex-row gap-3">
@@ -99,25 +102,22 @@ export class ErrorBoundary extends React.Component {
               {/* Help Text */}
               <div className="bg-primary/5 border border-primary/20 rounded-xl p-4">
                 <p className="text-sm text-primary-dark">
-                  <span className="font-semibold">Need help?</span> If this error persists,
-                  please contact support or try clearing your browser cache and refreshing the page.
+                  <span className="font-semibold">Need help?</span> If this
+                  error persists, please contact support or try clearing your
+                  browser cache and refreshing the page.
                 </p>
               </div>
             </div>
           </div>
         </div>
-      )
+      );
     }
 
-    return this.props.children
+    return this.props.children;
   }
 }
 
 // Export a functional wrapper for easier use
 export default function ErrorBoundaryWrapper({ children, fallback }) {
-  return (
-    <ErrorBoundary fallback={fallback}>
-      {children}
-    </ErrorBoundary>
-  )
+  return <ErrorBoundary fallback={fallback}>{children}</ErrorBoundary>;
 }

@@ -265,148 +265,140 @@ export default function AddPatientPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-primary/5 to-primary/5 py-8">
-      <div className="max-w-6xl mx-auto px-6">
-        {/* Modern Header */}
-        <div className="mb-6">
-          <div className="flex items-center justify-between mb-5">
-            <div className="flex items-center gap-3">
-              <div className="p-3 bg-gradient-to-br from-primary to-primary rounded-xl shadow-lg shadow-blue-500/30">
-                <UserPlus className="w-7 h-7 text-white" />
-              </div>
-              <div>
-                <h1 className="text-3xl font-bold text-slate-900">
-                  Register New Patient
-                </h1>
-                <p className="text-base text-slate-600 mt-1">
-                  Add patient information to the system
-                </p>
-              </div>
-            </div>
-            <Link
-              href="/patients/form-designer"
-              className="group flex items-center gap-2 px-5 py-3 bg-white rounded-xl shadow-sm hover:shadow-md transition-all duration-200 border border-slate-200 hover:border-primary/30"
-            >
-              <Settings className="w-5 h-5 text-primary" />
-              <span className="text-base font-medium text-slate-700 group-hover:text-primary transition-colors">
-                Customize
-              </span>
-            </Link>
-          </div>
+    <div className="space-y-6 animate-fade-in">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold text-slate-900">Add New Patient</h1>
+          <p className="text-slate-600 mt-1">
+            Register patient information in the system
+          </p>
+        </div>
+        <Link
+          href="/patients/form-designer"
+          className="flex items-center gap-2 px-5 py-3 bg-white rounded-lg border border-slate-200 hover:bg-slate-50 transition-all shadow-sm"
+        >
+          <Settings className="w-5 h-5 text-slate-600" />
+          <span className="font-medium text-slate-700">Customize Form</span>
+        </Link>
+      </div>
 
-          {/* MR Number Banner */}
-          <div className="relative overflow-hidden bg-gradient-to-r from-primary via-primary to-primary rounded-xl p-4 shadow-lg">
-            <div className="relative z-10 flex items-center gap-3">
-              <div className="p-2 bg-white/20 backdrop-blur-sm rounded-lg">
-                <Sparkles className="w-5 h-5 text-white" />
-              </div>
-              <div>
-                <p className="text-white font-bold text-base">MR Number Auto-Generation</p>
-                <p className="text-white/95 text-sm mt-0.5">Unique medical record number will be assigned automatically (Format: MR-YYYY-XXXX)</p>
-              </div>
-            </div>
-            <div className="absolute top-0 right-0 w-48 h-48 bg-white/5 rounded-full -mr-24 -mt-24"></div>
+      {/* MR Number Info Card */}
+      <div className="bg-gradient-to-br from-primary to-primary rounded-xl p-6 text-white shadow-lg">
+        <div className="flex items-center gap-3">
+          <div className="bg-white/20 p-3 rounded-lg">
+            <Sparkles className="w-6 h-6" />
+          </div>
+          <div>
+            <h3 className="text-white/90 text-sm font-medium mb-1">
+              MR Number Auto-Generation
+            </h3>
+            <p className="text-white font-semibold">
+              Format: MR-YYYY-XXXX • Automatically assigned on registration
+            </p>
           </div>
         </div>
+      </div>
 
-        {/* Modern Form */}
-        <div className="bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
-          <div className="p-8">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {fieldConfig.map((field) => (
-                <div
-                  key={field.id}
-                  className={field.type === "textarea" ? "lg:col-span-3" : ""}
-                >
-                  {renderField(field)}
+      {/* Form Card */}
+      <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div className="bg-gradient-to-r from-slate-50 to-slate-100 px-6 py-4 border-b border-slate-200">
+          <h2 className="font-semibold text-slate-900">Patient Information</h2>
+        </div>
+
+        <div className="p-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {fieldConfig.map((field) => (
+              <div
+                key={field.id}
+                className={field.type === "textarea" ? "lg:col-span-3" : ""}
+              >
+                {renderField(field)}
+              </div>
+            ))}
+          </div>
+
+          {/* BMI Display */}
+          {bmi && (
+            <div className="mt-6 p-4 bg-secondary/5 rounded-lg border border-secondary/20">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-secondary rounded-lg">
+                  <Activity className="w-5 h-5 text-white" />
                 </div>
-              ))}
-            </div>
-
-            {/* BMI Display */}
-            {bmi && (
-              <div className="mt-6 p-4 bg-gradient-to-r from-secondary/5 to-secondary/5 rounded-xl border border-secondary/20">
-                <div className="flex items-center gap-3">
-                  <div className="p-2.5 bg-secondary rounded-lg">
-                    <Activity className="w-5 h-5 text-white" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium text-slate-700">
-                      Body Mass Index (BMI)
-                    </p>
-                    <p className="text-xl font-bold text-secondary-dark mt-1">
-                      {bmi}
-                      <span className="text-sm font-normal text-slate-600 ml-2">
-                        (
-                        {bmi < 18.5
-                          ? "Underweight"
-                          : bmi < 25
-                          ? "Normal Weight"
-                          : bmi < 30
-                          ? "Overweight"
-                          : "Obese"}
-                        )
-                      </span>
-                    </p>
-                  </div>
+                <div>
+                  <p className="text-sm font-medium text-slate-700">
+                    Body Mass Index (BMI)
+                  </p>
+                  <p className="text-xl font-bold text-secondary mt-1">
+                    {bmi}
+                    <span className="text-sm font-normal text-slate-600 ml-2">
+                      (
+                      {bmi < 18.5
+                        ? "Underweight"
+                        : bmi < 25
+                        ? "Normal Weight"
+                        : bmi < 30
+                        ? "Overweight"
+                        : "Obese"}
+                      )
+                    </span>
+                  </p>
                 </div>
               </div>
+            </div>
+          )}
+        </div>
+
+        {/* Action Footer */}
+        <div className="bg-slate-50 px-6 py-4 border-t border-slate-200 flex items-center justify-end gap-3">
+          <button
+            type="button"
+            onClick={() => router.push("/patients")}
+            disabled={loading}
+            className="px-6 py-2 bg-white text-slate-700 font-medium rounded-lg border border-slate-300 hover:bg-slate-50 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={handleSubmit}
+            disabled={loading}
+            className="flex items-center gap-2 px-6 py-2 bg-gradient-to-r from-primary-600 to-primary-700 text-white font-medium rounded-lg hover:from-primary-700 hover:to-primary-800 transition-all shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {loading ? (
+              <>
+                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                <span>Registering...</span>
+              </>
+            ) : (
+              <>
+                <Save className="w-4 h-4" />
+                <span>Register Patient</span>
+              </>
             )}
-          </div>
-
-          {/* Action Footer */}
-          <div className="bg-slate-50 px-8 py-5 border-t border-slate-200">
-            <div className="flex items-center justify-between gap-4">
-              <button
-                type="button"
-                onClick={() => router.push("/patients")}
-                disabled={loading}
-                className="px-6 py-2.5 bg-white text-slate-700 font-medium text-sm rounded-xl border border-slate-300 hover:bg-slate-50 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm hover:shadow"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleSubmit}
-                disabled={loading}
-                className="flex-1 max-w-md flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-primary to-primary text-white font-semibold text-sm rounded-xl hover:from-primary-dark hover:to-primary-dark transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-blue-500/30 hover:shadow-xl hover:shadow-blue-500/40"
-              >
-                {loading ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                    <span>Registering Patient...</span>
-                  </>
-                ) : (
-                  <>
-                    <Save className="w-4 h-4" />
-                    <span>Register Patient</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
+          </button>
         </div>
+      </div>
 
-        {/* Info Card */}
-        <div className="mt-5 p-4 bg-white/60 backdrop-blur-sm rounded-xl border border-slate-200 shadow-sm">
-          <div className="flex items-start gap-3">
-            <div className="p-2 bg-primary/10 rounded-lg">
-              <Settings className="w-4 h-4 text-primary" />
-            </div>
-            <div className="flex-1">
-              <p className="text-sm text-slate-600">
-                <span className="font-semibold text-slate-900">
-                  Customizable Form:
-                </span>{" "}
-                This form adapts to your preferences. Visit the{" "}
-                <Link
-                  href="/patients/form-designer"
-                  className="text-primary font-semibold hover:text-primary-dark underline decoration-purple-300 hover:decoration-purple-500 transition-colors"
-                >
-                  Form Designer
-                </Link>{" "}
-                to enable, disable, or reorder fields.
-              </p>
-            </div>
+      {/* Info Card */}
+      <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+        <div className="flex items-start gap-3">
+          <div className="p-2 bg-primary/10 rounded-lg">
+            <Settings className="w-4 h-4 text-primary" />
+          </div>
+          <div className="flex-1">
+            <p className="text-sm text-slate-600">
+              <span className="font-semibold text-slate-900">
+                Customizable Form:
+              </span>{" "}
+              This form adapts to your preferences. Visit the{" "}
+              <Link
+                href="/patients/form-designer"
+                className="text-primary font-semibold hover:underline"
+              >
+                Form Designer
+              </Link>{" "}
+              to enable, disable, or reorder fields.
+            </p>
           </div>
         </div>
       </div>

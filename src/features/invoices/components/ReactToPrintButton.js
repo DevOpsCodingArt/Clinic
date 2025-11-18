@@ -3,27 +3,43 @@
 import { useState } from "react";
 import { Printer, X, Eye } from "lucide-react";
 import { useToast } from "@/shared/components/ui";
-import { generateInvoiceHTML, formatInvoiceForPrint } from "./PrinterUtilities";
+import { generateReceiptHTML, formatInvoiceForPrint } from "./PrinterUtilities";
+import { PrinterSelectionModal } from "./PrinterSelectionModal";
 
 /**
  * BillPrintButton Component (Web/Browser Print)
- * Browser-based bill printing with preview modal
- * Workflow: Click button → Preview modal → Confirm print → Print dialog
+ * Browser-based receipt/bill printing with preview modal
+ * Workflow: Click button → Printer selection → Preview modal → Confirm print → Print dialog
+ * Prints as receipt-style bill (80mm thermal/POS format)
  */
 export function BillPrintButton({ bill, disabled = false }) {
   const [isLoading, setIsLoading] = useState(false);
+  const [showPrinterSelection, setShowPrinterSelection] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
+  const [selectedPrinterType, setSelectedPrinterType] = useState(null);
+  const [networkPrinterIP, setNetworkPrinterIP] = useState("192.168.1.101");
+  const [networkPrinterPort, setNetworkPrinterPort] = useState("9100");
   const toast = useToast();
 
-  const handlePreview = () => {
+  const handleOpenPrinterSelection = () => {
     if (!bill) {
       toast.error("No bill selected");
       return;
     }
+    setShowPrinterSelection(true);
+  };
+
+  const handleSelectPrinter = (printerType, ip, port) => {
+    setSelectedPrinterType(printerType);
+    if (printerType === "network") {
+      setNetworkPrinterIP(ip);
+      setNetworkPrinterPort(port);
+    }
+    setShowPrinterSelection(false);
     setShowPreview(true);
   };
 
-  const handleConfirmPrint = () => {
+  const handleConfirmPrint = async () => {
     if (!bill) {
       toast.error("No bill selected");
       return;
@@ -32,16 +48,38 @@ export function BillPrintButton({ bill, disabled = false }) {
     setIsLoading(true);
 
     try {
-      // Create a hidden iframe for printing
-      const printWindow = window.open("", "_blank", "width=800,height=600");
+      // Network printer - use API
+      if (selectedPrinterType === "network") {
+        const response = await fetch("/api/print/network", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            bill,
+            copies: 1,
+            printerIP: networkPrinterIP,
+            printerPort: parseInt(networkPrinterPort),
+          }),
+        });
+        const data = await response.json();
+        if (data.success) {
+          toast.success("Bill sent to network printer");
+          setShowPreview(false);
+        } else {
+          toast.error(data.error || "Failed to print");
+        }
+        return;
+      }
+
+      // USB/Browser print - use browser print dialog
+      const printWindow = window.open("", "_blank", "width=400,height=600");
       if (!printWindow) {
         toast.error("Print window blocked. Allow popups and try again.");
         return;
       }
 
-      // Generate bill HTML and print
-      const billHTML = generateInvoiceHTML(bill);
-      printWindow.document.write(billHTML);
+      // Generate receipt HTML and print
+      const receiptHTML = generateReceiptHTML(bill);
+      printWindow.document.write(receiptHTML);
       printWindow.document.close();
 
       // Trigger print after content is loaded
@@ -50,10 +88,9 @@ export function BillPrintButton({ bill, disabled = false }) {
         setShowPreview(false);
       };
 
-      toast.success("Bill sent to printer");
+      toast.success("Receipt sent to printer");
     } catch (error) {
-      console.error("Print error:", error);
-      toast.error("Failed to print bill");
+      toast.error(error?.message || "Failed to print receipt");
     } finally {
       setIsLoading(false);
     }
@@ -62,22 +99,34 @@ export function BillPrintButton({ bill, disabled = false }) {
   return (
     <>
       <button
-        onClick={handlePreview}
+        onClick={handleOpenPrinterSelection}
         disabled={disabled || isLoading}
-        className="flex items-center gap-2 px-3 py-2 bg-blue-500 hover:bg-blue-600 text-white text-sm rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        className="flex items-center gap-2 px-3 py-2 bg-primary hover:bg-primary-dark text-white text-sm rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         title="Preview & Print Bill (Browser)"
       >
         <Eye className="w-4 h-4" />
         {isLoading ? "Loading..." : "Print"}
       </button>
 
+      {showPrinterSelection && (
+        <PrinterSelectionModal
+          isOpen={showPrinterSelection}
+          onClose={() => setShowPrinterSelection(false)}
+          onSelectPrinter={handleSelectPrinter}
+          bill={bill}
+        />
+      )}
+
       {showPreview && (
         <BillPreviewModal
           bill={bill}
           onConfirm={handleConfirmPrint}
-          onClose={() => setShowPreview(false)}
+          onClose={() => {
+            setShowPreview(false);
+            setSelectedPrinterType(null);
+          }}
           isLoading={isLoading}
-          printerType="web"
+          printerType={selectedPrinterType === "network" ? "network" : "web"}
         />
       )}
     </>
@@ -86,7 +135,9 @@ export function BillPrintButton({ bill, disabled = false }) {
 
 /**
  * Bill Preview Modal Component
- * Displays bill preview before printing on any method
+ * Displays receipt-style bill preview before printing on any method
+ * Optimized for POS/thermal printer output (narrow 80mm format)
+ * Styled like Electron window for consistent desktop appearance
  */
 export function BillPreviewModal({
   bill,
@@ -95,53 +146,77 @@ export function BillPreviewModal({
   isLoading = false,
   printerType = "web",
 }) {
-  const billHTML = generateInvoiceHTML(bill);
-  const data = formatInvoiceForPrint(bill);
+  const receiptHTML = generateReceiptHTML(bill);
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-lg max-w-4xl w-full max-h-[90vh] flex flex-col">
-        {/* Header */}
-        <div className="flex justify-between items-center p-4 border-b">
-          <h2 className="text-xl font-bold">Bill Preview</h2>
+    <div className="fixed inset-0 bg-black bg-opacity-40 z-50 flex items-center justify-center p-4">
+      {/* Electron-style window container */}
+      <div className="bg-white rounded-lg shadow-2xl max-w-md w-full max-h-[95vh] flex flex-col overflow-hidden border border-primary/20">
+        {/* Window Title Bar */}
+        <div className="bg-primary text-white px-4 py-3 flex items-center justify-between cursor-default select-none border-b border-primary-dark">
+          <div className="flex items-center gap-2">
+            <div className="text-sm font-medium">Receipt Preview</div>
+          </div>
           <button
             onClick={onClose}
             disabled={isLoading}
-            className="p-1 hover:bg-gray-100 rounded disabled:opacity-50"
+            className="text-white/80 hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            title="Close"
           >
-            <X className="w-6 h-6" />
+            <svg
+              className="w-5 h-5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M6 18L18 6M6 6l12 12"
+              />
+            </svg>
           </button>
         </div>
 
-        {/* Preview Content */}
-        <div className="flex-1 overflow-y-auto p-4 bg-gray-50">
-          <div
-            className="bg-white p-8 mx-auto"
-            style={{ maxWidth: "600px" }}
-            dangerouslySetInnerHTML={{
-              __html: billHTML
-                .replace(/<html>.*?<body>/s, "")
-                .replace(/<\/body>.*?<\/html>/s, ""),
-            }}
+        {/* Receipt Preview Content - Render full HTML with styles */}
+        <div className="flex-1 overflow-y-auto bg-gray-50">
+          <iframe
+            srcDoc={receiptHTML}
+            className="w-full h-full border-0"
+            style={{ minHeight: "500px" }}
+            title="Receipt Preview"
           />
         </div>
 
-        {/* Footer with Actions */}
-        <div className="flex justify-end gap-3 p-4 border-t">
+        {/* Action Buttons */}
+        <div className="flex items-center justify-end gap-3 p-4 bg-gray-50 border-t border-gray-200">
           <button
             onClick={onClose}
             disabled={isLoading}
-            className="px-4 py-2 text-gray-700 bg-gray-200 hover:bg-gray-300 rounded-lg transition-colors disabled:opacity-50"
+            className="px-4 py-2 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium text-sm"
           >
             Cancel
           </button>
           <button
             onClick={onConfirm}
             disabled={isLoading}
-            className="flex items-center gap-2 px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors disabled:opacity-50"
+            className="flex items-center gap-2 px-5 py-2 bg-primary hover:bg-primary-dark text-white rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium text-sm"
           >
-            <Printer className="w-4 h-4" />
-            {isLoading ? "Printing..." : "Confirm & Print"}
+            <svg
+              className="w-4 h-4"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4H9a2 2 0 00-2 2v2a2 2 0 002 2h4a2 2 0 002-2v-2a2 2 0 00-2-2"
+              />
+            </svg>
+            {isLoading ? "Printing..." : "Print"}
           </button>
         </div>
       </div>

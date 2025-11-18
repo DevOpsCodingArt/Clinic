@@ -127,7 +127,6 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
       setAppointments(Array.isArray(appointmentsData) ? appointmentsData : []);
       setServices(Array.isArray(servicesData) ? servicesData : []);
     } catch (error) {
-      console.error("Error loading data:", error);
       setError("Failed to load appointments and services");
       // Set empty arrays on error
       setAppointments([]);
@@ -265,8 +264,7 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
           ]);
         }
       } catch (error) {
-        console.error("Error loading appointment charges:", error);
-        // Fallback to just consultation fee
+        // Fallback to just consultation fee on error
         const consultationFee = appointment?.consultation_fee || 0;
         if (consultationFee > 0) {
           const consultationService = services.find(
@@ -382,10 +380,7 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
           .maybeSingle();
 
         if (existingErr) {
-          console.error(
-            "Error checking existing invoice for appointment",
-            existingErr
-          );
+          // Continue on error checking for duplicates
         }
 
         if (existingItem && existingItem.invoice_id) {
@@ -485,7 +480,6 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
         onClose();
       }, 1500);
     } catch (error) {
-      console.error("Error creating invoice:", error);
       setError("Failed to create invoice. Please try again.");
     } finally {
       setLoading(false);

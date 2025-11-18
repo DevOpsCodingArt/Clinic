@@ -58,7 +58,6 @@ export default function AddAppointmentModal({ isOpen, onClose, onSuccess }) {
       );
       setAppointmentGapMinutes(gapMinutes);
     } catch (err) {
-      console.error("Error loading settings:", err);
       setAppointmentGapMinutes(15); // Fallback to default
     }
   };
@@ -72,7 +71,7 @@ export default function AddAppointmentModal({ isOpen, onClose, onSuccess }) {
       setPatients(patientsResult.data);
       setDoctors(doctorsResult.data);
     } catch (err) {
-      console.error("Error loading data:", err);
+      // Error loading data - fields will be empty
     }
   };
 
@@ -121,7 +120,6 @@ export default function AddAppointmentModal({ isOpen, onClose, onSuccess }) {
 
       setTimeConflictWarning("");
     } catch (error) {
-      console.error("Error checking time conflict:", error);
       setTimeConflictWarning("");
     }
   };
@@ -243,7 +241,6 @@ export default function AddAppointmentModal({ isOpen, onClose, onSuccess }) {
 
       return { hasConflict: false };
     } catch (error) {
-      console.error("Error checking time conflict:", error);
       return { hasConflict: false }; // Allow booking if check fails
     }
   };
@@ -313,7 +310,6 @@ export default function AddAppointmentModal({ isOpen, onClose, onSuccess }) {
       if (onSuccess) onSuccess();
       onClose();
     } catch (err) {
-      console.error("Error creating appointment:", err);
       setError("Failed to create appointment. Please try again.");
     } finally {
       setLoading(false);

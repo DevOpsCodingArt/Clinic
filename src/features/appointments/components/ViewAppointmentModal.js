@@ -69,7 +69,6 @@ export default function ViewAppointmentModal({
       );
       setAppointmentGapMinutes(gapMinutes);
     } catch (err) {
-      console.error("Error loading settings:", err);
       setAppointmentGapMinutes(15); // Fallback to default
     }
   };
@@ -98,7 +97,7 @@ export default function ViewAppointmentModal({
         });
       }
     } catch (err) {
-      console.error("Error loading appointment:", err);
+      // Error handled silently
     } finally {
       setLoading(false);
     }
@@ -113,7 +112,7 @@ export default function ViewAppointmentModal({
       setPatients(patientsResult.data);
       setDoctors(doctorsResult.data);
     } catch (err) {
-      console.error("Error loading dropdown data:", err);
+      // Error loading dropdown data - fields will be empty
     }
   };
 
@@ -230,7 +229,6 @@ export default function ViewAppointmentModal({
 
       return { hasConflict: false };
     } catch (error) {
-      console.error("Error checking time conflict:", error);
       return { hasConflict: false }; // Allow update if check fails
     }
   };
@@ -258,7 +256,6 @@ export default function ViewAppointmentModal({
       await loadAppointmentData();
       if (onUpdate) onUpdate();
     } catch (err) {
-      console.error("Error updating appointment:", err);
       setError("Failed to update appointment. Please try again.");
     } finally {
       setLoading(false);

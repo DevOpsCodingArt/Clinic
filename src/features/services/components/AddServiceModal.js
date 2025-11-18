@@ -86,7 +86,6 @@ export default function AddServiceModal({ isOpen, onClose, onSuccess }) {
       if (onSuccess) onSuccess();
       onClose();
     } catch (err) {
-      console.error("Error creating service:", err);
       const msg = err?.message || "Failed to create service. Please try again.";
       toast.error(msg);
       setError(msg);

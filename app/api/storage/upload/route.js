@@ -1,45 +1,39 @@
-import { createClient } from '@supabase/supabase-js';
-import { NextResponse } from 'next/server';
+import { createClient } from "@supabase/supabase-js";
+import { NextResponse } from "next/server";
 
 // Server-side Supabase client with service role (bypasses RLS)
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+  process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
   {
     auth: {
       persistSession: false,
       autoRefreshToken: false,
-    }
+    },
   }
 );
 
 export async function POST(request) {
-  console.log('[Storage API] POST request received');
-
   try {
     const formData = await request.formData();
-    const file = formData.get('file');
-    const bucket = formData.get('bucket') || 'logo';
-
-    console.log('[Storage API] File:', file?.name, 'Size:', file?.size, 'Bucket:', bucket);
+    const file = formData.get("file");
+    const bucket = formData.get("bucket") || "logo";
 
     if (!file) {
-      return NextResponse.json(
-        { error: 'No file provided' },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "No file provided" }, { status: 400 });
     }
 
     // Validate file size (5MB limit)
     if (file.size > 5 * 1024 * 1024) {
       return NextResponse.json(
-        { error: 'File size must be less than 5MB' },
+        { error: "File size must be less than 5MB" },
         { status: 400 }
       );
     }
 
     // Generate unique filename
-    const ext = file.name.split('.').pop();
+    const ext = file.name.split(".").pop();
     const timestamp = Date.now();
     const filePath = `clinic-logo-${timestamp}.${ext}`;
 
@@ -53,13 +47,12 @@ export async function POST(request) {
       .upload(filePath, buffer, {
         upsert: true,
         contentType: file.type,
-        cacheControl: '3600'
+        cacheControl: "3600",
       });
 
     if (uploadError) {
-      console.error('[Storage API] Upload error:', uploadError);
       return NextResponse.json(
-        { error: uploadError.message || 'Upload failed' },
+        { error: uploadError.message || "Upload failed" },
         { status: 500 }
       );
     }
@@ -72,13 +65,11 @@ export async function POST(request) {
     return NextResponse.json({
       success: true,
       path: filePath,
-      publicUrl: publicData.publicUrl
+      publicUrl: publicData.publicUrl,
     });
-
   } catch (error) {
-    console.error('[Storage API] Error:', error);
     return NextResponse.json(
-      { error: error.message || 'Internal server error' },
+      { error: error.message || "Internal server error" },
       { status: 500 }
     );
   }

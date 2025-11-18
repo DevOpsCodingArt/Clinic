@@ -171,7 +171,6 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
 
       onClose();
     } catch (err) {
-      console.error("Error creating staff:", err);
       const msg =
         err?.message || "Failed to add staff member. Please try again.";
       toast.error(msg);

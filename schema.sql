@@ -338,33 +338,53 @@ CREATE TRIGGER update_settings_updated_at BEFORE UPDATE ON settings FOR EACH ROW
 -- ALTER TABLE invoices ENABLE ROW LEVEL SECURITY;
 
 -- Create policies as needed for authentication
--- Migration: Add auto-increment MR Number for patients
 
--- Create a sequence for the numeric part of MR number
+-- ============================================
+-- AUTO-GENERATE MR NUMBER FOR PATIENTS
+-- ============================================
+
+-- Step 1: Create a sequence for MR number generation
+-- This sequence will be automatically adjusted based on existing data when you run the fix script
 CREATE SEQUENCE IF NOT EXISTS patient_mr_sequence START 1;
 
--- Function to generate MR number
+-- Step 2: Create function to generate unique MR numbers with collision detection
+-- Format: MR-YYYY-XXXX (e.g., MR-2025-0001, MR-2025-0002)
 CREATE OR REPLACE FUNCTION generate_mr_number()
 RETURNS TEXT AS $$
 DECLARE
     next_id INTEGER;
     year_part TEXT;
-    mr_number TEXT;
+    new_mr_number TEXT;
+    attempt INTEGER := 0;
+    max_attempts INTEGER := 10;
 BEGIN
-    -- Get the next value from the sequence
-    next_id := nextval('patient_mr_sequence');
-    
-    -- Get current year
-    year_part := TO_CHAR(CURRENT_DATE, 'YYYY');
-    
-    -- Format: MR-YYYY-XXXX (e.g., MR-2025-0001)
-    mr_number := 'MR-' || year_part || '-' || LPAD(next_id::TEXT, 4, '0');
-    
-    RETURN mr_number;
+    LOOP
+        -- Get the next value from the sequence
+        next_id := nextval('patient_mr_sequence');
+
+        -- Get current year
+        year_part := TO_CHAR(CURRENT_DATE, 'YYYY');
+
+        -- Format: MR-YYYY-XXXX (e.g., MR-2025-0001)
+        new_mr_number := 'MR-' || year_part || '-' || LPAD(next_id::TEXT, 4, '0');
+
+        -- Check if this MR number already exists
+        IF NOT EXISTS (SELECT 1 FROM patients WHERE mr_number = new_mr_number) THEN
+            RETURN new_mr_number;
+        END IF;
+
+        -- Increment attempt counter
+        attempt := attempt + 1;
+
+        -- If we've tried too many times, raise an error
+        IF attempt >= max_attempts THEN
+            RAISE EXCEPTION 'Failed to generate unique MR number after % attempts', max_attempts;
+        END IF;
+    END LOOP;
 END;
 $$ LANGUAGE plpgsql;
 
--- Trigger function for auto-generating MR number
+-- Step 3: Create trigger function to auto-assign MR number on insert
 CREATE OR REPLACE FUNCTION set_patient_mr_number()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -376,10 +396,10 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- Drop trigger if exists
+-- Step 4: Drop existing trigger if it exists
 DROP TRIGGER IF EXISTS trigger_set_patient_mr_number ON patients;
 
--- Create trigger that fires before insert
+-- Step 5: Create trigger that fires before insert on patients table
 CREATE TRIGGER trigger_set_patient_mr_number
     BEFORE INSERT ON patients
     FOR EACH ROW

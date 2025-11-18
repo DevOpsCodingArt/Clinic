@@ -45,7 +45,6 @@ export default function ViewStaffModal({
       const data = allStaff.find((s) => s.id === staffId);
       setStaff(data);
     } catch (err) {
-      console.error("Error loading staff:", err);
       const msg = err?.message || "Failed to load staff details.";
       toast.error(msg);
     } finally {

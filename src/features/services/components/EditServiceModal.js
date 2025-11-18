@@ -66,8 +66,7 @@ export default function EditServiceModal({
         });
       }
     } catch (err) {
-      console.error("Error loading service:", err);
-      const msg = err?.message || "Failed to load service data";
+      const msg = err?.message || "Failed to load service details.";
       toast.error(msg);
     } finally {
       setLoadingData(false);

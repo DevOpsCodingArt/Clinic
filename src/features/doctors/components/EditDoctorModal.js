@@ -31,7 +31,7 @@ export default function EditDoctorModal({
   });
 
   const [workingHours, setWorkingHours] = useState([
-    { day: "Monday", start_time: "09:00", end_time: "17:00" }
+    { day: "Monday", start_time: "09:00", end_time: "17:00" },
   ]);
 
   useEffect(() => {
@@ -55,7 +55,9 @@ export default function EditDoctorModal({
           date_of_joining: "",
           about: "",
         });
-        setWorkingHours([{ day: "Monday", start_time: "09:00", end_time: "17:00" }]);
+        setWorkingHours([
+          { day: "Monday", start_time: "09:00", end_time: "17:00" },
+        ]);
       }, 300);
     }
   }, [isOpen, doctorId]);
@@ -84,11 +86,14 @@ export default function EditDoctorModal({
       });
 
       // Load working hours from doctor record
-      if (doctor.working_hours && Array.isArray(doctor.working_hours) && doctor.working_hours.length > 0) {
+      if (
+        doctor.working_hours &&
+        Array.isArray(doctor.working_hours) &&
+        doctor.working_hours.length > 0
+      ) {
         setWorkingHours(doctor.working_hours);
       }
     } catch (err) {
-      console.error("Error loading doctor:", err);
       toast.error("Failed to load doctor data");
     } finally {
       setLoadingData(false);
@@ -104,22 +109,22 @@ export default function EditDoctorModal({
   };
 
   const addWorkingHour = () => {
-    setWorkingHours(prev => [
+    setWorkingHours((prev) => [
       ...prev,
-      { day: "Monday", start_time: "09:00", end_time: "17:00" }
+      { day: "Monday", start_time: "09:00", end_time: "17:00" },
     ]);
   };
 
   const removeWorkingHour = (index) => {
     if (workingHours.length > 1) {
-      setWorkingHours(prev => prev.filter((_, i) => i !== index));
+      setWorkingHours((prev) => prev.filter((_, i) => i !== index));
     }
   };
 
   const updateWorkingHour = (index, field, value) => {
-    setWorkingHours(prev => prev.map((hour, i) =>
-      i === index ? { ...hour, [field]: value } : hour
-    ));
+    setWorkingHours((prev) =>
+      prev.map((hour, i) => (i === index ? { ...hour, [field]: value } : hour))
+    );
   };
 
   const validateForm = () => {
@@ -182,7 +187,7 @@ export default function EditDoctorModal({
       doctorData.working_hours = workingHours;
 
       // Remove empty string fields
-      Object.keys(doctorData).forEach(key => {
+      Object.keys(doctorData).forEach((key) => {
         if (doctorData[key] === "") {
           delete doctorData[key];
         }
@@ -197,7 +202,6 @@ export default function EditDoctorModal({
 
       onClose();
     } catch (err) {
-      console.error("Error updating doctor:", err);
       let errorMessage = "Failed to update doctor. Please try again.";
 
       if (err?.message) {
@@ -205,7 +209,8 @@ export default function EditDoctorModal({
       }
 
       if (errorMessage.includes("duplicate key")) {
-        errorMessage = "A doctor with this email or license number already exists.";
+        errorMessage =
+          "A doctor with this email or license number already exists.";
       }
 
       toast.error(errorMessage);
@@ -309,7 +314,9 @@ export default function EditDoctorModal({
               <div className="p-2 bg-primary rounded-lg shadow-sm">
                 <Briefcase className="w-5 h-5 text-white" />
               </div>
-              <h3 className="font-bold text-slate-800">Professional Information</h3>
+              <h3 className="font-bold text-slate-800">
+                Professional Information
+              </h3>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -479,7 +486,9 @@ export default function EditDoctorModal({
                 >
                   <select
                     value={hour.day}
-                    onChange={(e) => updateWorkingHour(index, 'day', e.target.value)}
+                    onChange={(e) =>
+                      updateWorkingHour(index, "day", e.target.value)
+                    }
                     className="flex-1 px-3 py-2 border border-secondary/30 rounded-lg focus:ring-2 focus:ring-secondary focus:border-transparent outline-none transition-all"
                     disabled={loading}
                   >
@@ -495,7 +504,9 @@ export default function EditDoctorModal({
                   <input
                     type="time"
                     value={hour.start_time}
-                    onChange={(e) => updateWorkingHour(index, 'start_time', e.target.value)}
+                    onChange={(e) =>
+                      updateWorkingHour(index, "start_time", e.target.value)
+                    }
                     className="px-3 py-2 border border-secondary/30 rounded-lg focus:ring-2 focus:ring-secondary focus:border-transparent outline-none transition-all"
                     disabled={loading}
                   />
@@ -505,7 +516,9 @@ export default function EditDoctorModal({
                   <input
                     type="time"
                     value={hour.end_time}
-                    onChange={(e) => updateWorkingHour(index, 'end_time', e.target.value)}
+                    onChange={(e) =>
+                      updateWorkingHour(index, "end_time", e.target.value)
+                    }
                     className="px-3 py-2 border border-secondary/30 rounded-lg focus:ring-2 focus:ring-secondary focus:border-transparent outline-none transition-all"
                     disabled={loading}
                   />

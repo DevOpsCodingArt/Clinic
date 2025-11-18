@@ -42,14 +42,9 @@ export default function DynamicFavicon() {
             rel: "apple-touch-icon",
             href,
           });
-
-          console.log(
-            "[DynamicFavicon] Updated favicon to:",
-            clinicSettings.logo_url
-          );
         }
       } catch (e) {
-        console.error("[DynamicFavicon] Error updating favicon:", e);
+        // Silently fail - favicon update is not critical
       }
     };
 

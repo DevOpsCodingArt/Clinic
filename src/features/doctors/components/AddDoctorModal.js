@@ -24,7 +24,7 @@ export default function AddDoctorModal({ isOpen, onClose, onSuccess }) {
   });
 
   const [workingHours, setWorkingHours] = useState([
-    { day: "Monday", start_time: "09:00", end_time: "17:00" }
+    { day: "Monday", start_time: "09:00", end_time: "17:00" },
   ]);
 
   useEffect(() => {
@@ -46,7 +46,7 @@ export default function AddDoctorModal({ isOpen, onClose, onSuccess }) {
           about: "",
         });
         setWorkingHours([
-          { day: "Monday", start_time: "09:00", end_time: "17:00" }
+          { day: "Monday", start_time: "09:00", end_time: "17:00" },
         ]);
       }, 300);
     }
@@ -61,39 +61,39 @@ export default function AddDoctorModal({ isOpen, onClose, onSuccess }) {
   };
 
   const addWorkingHour = () => {
-    setWorkingHours(prev => [
+    setWorkingHours((prev) => [
       ...prev,
-      { day: "Monday", start_time: "09:00", end_time: "17:00" }
+      { day: "Monday", start_time: "09:00", end_time: "17:00" },
     ]);
   };
 
   const removeWorkingHour = (index) => {
-    setWorkingHours(prev => prev.filter((_, i) => i !== index));
+    setWorkingHours((prev) => prev.filter((_, i) => i !== index));
   };
 
   const updateWorkingHour = (index, field, value) => {
-    setWorkingHours(prev => prev.map((hour, i) =>
-      i === index ? { ...hour, [field]: value } : hour
-    ));
+    setWorkingHours((prev) =>
+      prev.map((hour, i) => (i === index ? { ...hour, [field]: value } : hour))
+    );
   };
 
   const validateForm = () => {
     const requiredFields = {
-      name: 'Name',
-      email: 'Email',
-      phone: 'Phone',
-      specialization: 'Specialization',
-      qualification: 'Qualification',
-      department: 'Department',
-      experience_years: 'Experience Years',
-      consultation_fee: 'Fee',
-      city: 'City',
-      date_of_joining: 'Date of Joining'
+      name: "Name",
+      email: "Email",
+      phone: "Phone",
+      specialization: "Specialization",
+      qualification: "Qualification",
+      department: "Department",
+      experience_years: "Experience Years",
+      consultation_fee: "Fee",
+      city: "City",
+      date_of_joining: "Date of Joining",
     };
 
     for (const [field, label] of Object.entries(requiredFields)) {
       const value = formData[field];
-      if (!value || (typeof value === 'string' && !value.trim())) {
+      if (!value || (typeof value === "string" && !value.trim())) {
         toast.error(`${label} is required`);
         return false;
       }
@@ -101,13 +101,13 @@ export default function AddDoctorModal({ isOpen, onClose, onSuccess }) {
 
     // Validate working hours
     if (workingHours.length === 0) {
-      toast.error('At least one working hour must be added');
+      toast.error("At least one working hour must be added");
       return false;
     }
 
     for (const hour of workingHours) {
       if (!hour.day || !hour.start_time || !hour.end_time) {
-        toast.error('All working hour fields must be filled');
+        toast.error("All working hour fields must be filled");
         return false;
       }
     }
@@ -152,7 +152,10 @@ export default function AddDoctorModal({ isOpen, onClose, onSuccess }) {
       }
 
       // Handle license_number - can be empty
-      if (!doctorData.license_number || doctorData.license_number.trim() === "") {
+      if (
+        !doctorData.license_number ||
+        doctorData.license_number.trim() === ""
+      ) {
         delete doctorData.license_number;
       }
 
@@ -160,7 +163,7 @@ export default function AddDoctorModal({ isOpen, onClose, onSuccess }) {
       doctorData.working_hours = workingHours;
 
       // Remove any other empty string fields
-      Object.keys(doctorData).forEach(key => {
+      Object.keys(doctorData).forEach((key) => {
         if (doctorData[key] === "") {
           delete doctorData[key];
         }
@@ -175,10 +178,6 @@ export default function AddDoctorModal({ isOpen, onClose, onSuccess }) {
 
       onClose();
     } catch (err) {
-      if (err && Object.keys(err).length > 0) {
-        console.error("Error creating doctor:", err);
-      }
-
       let errorMessage = "Failed to create doctor. Please try again.";
 
       if (err?.message) {
@@ -203,7 +202,15 @@ export default function AddDoctorModal({ isOpen, onClose, onSuccess }) {
     }
   };
 
-  const daysOfWeek = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+  const daysOfWeek = [
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday",
+  ];
 
   return (
     <Drawer
@@ -429,37 +436,54 @@ export default function AddDoctorModal({ isOpen, onClose, onSuccess }) {
 
           <div className="space-y-3">
             {workingHours.map((hour, index) => (
-              <div key={index} className="flex items-center gap-3 bg-white rounded-lg p-4 border border-primary/20">
+              <div
+                key={index}
+                className="flex items-center gap-3 bg-white rounded-lg p-4 border border-primary/20"
+              >
                 <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">Day</label>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">
+                      Day
+                    </label>
                     <select
                       value={hour.day}
-                      onChange={(e) => updateWorkingHour(index, 'day', e.target.value)}
+                      onChange={(e) =>
+                        updateWorkingHour(index, "day", e.target.value)
+                      }
                       className="w-full px-3 py-2 border border-primary/20 rounded-lg focus:ring-2 focus:ring-primary outline-none text-sm"
                       disabled={loading}
                     >
-                      {daysOfWeek.map(day => (
-                        <option key={day} value={day}>{day}</option>
+                      {daysOfWeek.map((day) => (
+                        <option key={day} value={day}>
+                          {day}
+                        </option>
                       ))}
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">Start Time</label>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">
+                      Start Time
+                    </label>
                     <input
                       type="time"
                       value={hour.start_time}
-                      onChange={(e) => updateWorkingHour(index, 'start_time', e.target.value)}
+                      onChange={(e) =>
+                        updateWorkingHour(index, "start_time", e.target.value)
+                      }
                       className="w-full px-3 py-2 border border-primary/20 rounded-lg focus:ring-2 focus:ring-primary outline-none text-sm"
                       disabled={loading}
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">End Time</label>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">
+                      End Time
+                    </label>
                     <input
                       type="time"
                       value={hour.end_time}
-                      onChange={(e) => updateWorkingHour(index, 'end_time', e.target.value)}
+                      onChange={(e) =>
+                        updateWorkingHour(index, "end_time", e.target.value)
+                      }
                       className="w-full px-3 py-2 border border-primary/20 rounded-lg focus:ring-2 focus:ring-primary outline-none text-sm"
                       disabled={loading}
                     />
@@ -480,7 +504,8 @@ export default function AddDoctorModal({ isOpen, onClose, onSuccess }) {
           </div>
 
           <p className="text-xs text-slate-500 mt-3">
-            Add working hours for different days. You can add multiple time slots for the same day.
+            Add working hours for different days. You can add multiple time
+            slots for the same day.
           </p>
         </div>
 

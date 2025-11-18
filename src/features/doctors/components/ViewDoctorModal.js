@@ -40,11 +40,15 @@ export default function ViewDoctorModal({ isOpen, onClose, doctorId }) {
       setDoctor(data);
 
       // Load working hours from doctor record
-      if (data.working_hours && Array.isArray(data.working_hours) && data.working_hours.length > 0) {
+      if (
+        data.working_hours &&
+        Array.isArray(data.working_hours) &&
+        data.working_hours.length > 0
+      ) {
         setWorkingHours(data.working_hours);
       }
     } catch (err) {
-      console.error("Error loading doctor:", err);
+      // Error handled silently with loading state
     } finally {
       setLoading(false);
     }
@@ -270,17 +274,19 @@ export default function ViewDoctorModal({ isOpen, onClose, doctorId }) {
                   >
                     <div className="flex items-center gap-3">
                       <div className="w-2 h-2 rounded-full bg-primary"></div>
-                      <span className="font-medium text-slate-900">{hour.day}</span>
+                      <span className="font-medium text-slate-900">
+                        {hour.day}
+                      </span>
                     </div>
                     <div className="text-sm text-slate-600">
-                      {format24To12Hour(hour.start_time)} - {format24To12Hour(hour.end_time)}
+                      {format24To12Hour(hour.start_time)} -{" "}
+                      {format24To12Hour(hour.end_time)}
                     </div>
                   </div>
                 ))}
               </div>
             </div>
           )}
-
         </div>
       ) : (
         <div className="text-center py-12">
