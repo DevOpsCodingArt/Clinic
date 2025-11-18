@@ -97,6 +97,9 @@ function generateESCPOSCommands(invoice, options = {}) {
     receipt +=
       `Invoice #: ${data.invoiceNumber}`.substring(0, charsPerLine) + LF;
     receipt += `Date: ${data.date}`.substring(0, charsPerLine) + LF;
+    if (data.outstanding > 0 && data.dueDate) {
+      receipt += `Due Date: ${data.dueDate} [OVERDUE]`.substring(0, charsPerLine) + LF;
+    }
     receipt += `Status: ${data.paymentStatus}`.substring(0, charsPerLine) + LF;
     receipt += "=".repeat(charsPerLine) + LF;
 
@@ -157,20 +160,27 @@ function generateESCPOSCommands(invoice, options = {}) {
     if (data.tax > 0) {
       receipt +=
         `Tax: ${String(data.tax.toFixed(0)).padStart(
-          charsPerLine - 7
+          charsPerLine - 5
         )}`.substring(0, charsPerLine) + LF;
     }
+    receipt +=
+      `Paid: ${String(data.paidAmount.toFixed(0)).padStart(
+        charsPerLine - 6
+      )}`.substring(0, charsPerLine) + LF;
 
+    // Double line before total
     receipt += "=".repeat(charsPerLine) + LF;
 
-    // Total (emphasized)
+    // Total (emphasized) - show outstanding if partially paid, otherwise full total
     receipt += ESC + "E" + "\x01"; // Emphasized ON
-    const totalLine = `TOTAL: ${String(data.total.toFixed(0)).padStart(
+    const finalAmount = data.outstanding > 0 ? data.outstanding : data.total;
+    const totalLine = `TOTAL: ${String(finalAmount.toFixed(0)).padStart(
       charsPerLine - 7
     )}`;
     receipt += totalLine.substring(0, charsPerLine) + LF;
     receipt += ESC + "E" + "\x00"; // Emphasized OFF
 
+    // Double line after total
     receipt += "=".repeat(charsPerLine) + LF;
 
     if (data.notes) {

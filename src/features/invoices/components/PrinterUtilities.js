@@ -63,7 +63,7 @@ export const generateInvoiceText = (invoice, clinicName = "Clinical MS") => {
   text += `Invoice #: ${data.invoiceNumber}\n`;
   text += `Date: ${data.date}\n`;
   if (data.outstanding > 0 && data.dueDate) {
-    text += `Due Date: ${data.dueDate}\n`;
+    text += `Due Date: ${data.dueDate} [OVERDUE]\n`;
   }
   text += `Status: ${data.paymentStatus}\n`;
   text += line(48) + "\n\n";
@@ -107,19 +107,21 @@ export const generateInvoiceText = (invoice, clinicName = "Clinical MS") => {
       10
     )}\n`;
   }
-  if (data.paidAmount > 0) {
-    text += `Paid: ${" ".repeat(36)}${String(
-      data.paidAmount.toFixed(0)
-    ).padStart(10)}\n`;
-  }
-  text += line(48) + "\n";
-
-  const finalLabel = data.outstanding > 0 ? "OUTSTANDING:" : "TOTAL:";
-  const spaces = data.outstanding > 0 ? 29 : 35;
-  text += `${finalLabel} ${" ".repeat(spaces)}${String(
-    data.outstanding.toFixed(0)
+  text += `Paid: ${" ".repeat(36)}${String(
+    data.paidAmount.toFixed(0)
   ).padStart(10)}\n`;
-  text += line(48) + "\n\n";
+
+  // Double line before total
+  text += "=".repeat(48) + "\n";
+
+  // Show total (outstanding if partially paid, otherwise full total)
+  const finalAmount = data.outstanding > 0 ? data.outstanding : data.total;
+  text += `TOTAL: ${" ".repeat(35)}${String(
+    finalAmount.toFixed(0)
+  ).padStart(10)}\n`;
+
+  // Double line after total
+  text += "=".repeat(48) + "\n\n";
 
   if (data.notes) {
     text += "NOTES:\n";
@@ -148,54 +150,54 @@ export const generateReceiptHTML = (invoice, clinicName = "Clinical MS") => {
           width: 100%;
           height: 100%;
         }
-        body { 
-          font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif; 
-          font-size: 14px; 
-          line-height: 1.5;
+        body {
+          font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+          font-size: 12px;
+          line-height: 1.2;
           background: white;
           color: #1a1a1a;
           padding: 0;
         }
-        .receipt { 
+        .receipt {
           background: white;
-          max-width: 420px;
+          max-width: 360px;
           margin: 0 auto;
-          padding: 32px 28px;
+          padding: 12px 14px;
         }
-        
+
         /* Header */
         .header {
           text-align: center;
-          margin-bottom: 28px;
-          padding-bottom: 18px;
+          margin-bottom: 8px;
+          padding-bottom: 6px;
           border-bottom: 3px solid #000;
         }
-        .clinic-name { 
-          font-size: 24px; 
+        .clinic-name {
+          font-size: 18px;
           font-weight: 700;
           letter-spacing: -0.3px;
-          margin-bottom: 8px;
+          margin-bottom: 2px;
           color: #000;
         }
-        .receipt-type { 
-          font-size: 12px;
+        .receipt-type {
+          font-size: 10px;
           color: #999;
           font-weight: 500;
-          letter-spacing: 2.5px;
+          letter-spacing: 1.5px;
           text-transform: uppercase;
         }
-        
+
         /* Info Section */
         .info-section {
-          margin-bottom: 26px;
-          padding-bottom: 20px;
+          margin-bottom: 8px;
+          padding-bottom: 6px;
           border-bottom: 1px solid #e5e5e5;
         }
         .info-line {
           display: flex;
           justify-content: space-between;
-          margin-bottom: 11px;
-          font-size: 14px;
+          margin-bottom: 3px;
+          font-size: 12px;
         }
         .info-line:last-child {
           margin-bottom: 0;
@@ -210,25 +212,25 @@ export const generateReceiptHTML = (invoice, clinicName = "Clinical MS") => {
           color: #1a1a1a;
           flex: 1;
           word-break: break-word;
-          padding-left: 16px;
+          padding-left: 12px;
           font-weight: 500;
         }
         
         /* Items Section */
         .items-header {
           display: flex;
-          margin-bottom: 16px;
-          padding-bottom: 12px;
+          margin-bottom: 5px;
+          padding-bottom: 4px;
           border-bottom: 2px solid #000;
-          font-size: 11px;
+          font-size: 9px;
           font-weight: 700;
           color: #000;
           text-transform: uppercase;
-          letter-spacing: 0.8px;
+          letter-spacing: 0.3px;
         }
         .item-desc-col {
           flex: 2.2;
-          padding-right: 8px;
+          padding-right: 4px;
         }
         .item-qty-col {
           flex: 0.5;
@@ -238,23 +240,23 @@ export const generateReceiptHTML = (invoice, clinicName = "Clinical MS") => {
           flex: 0.9;
           text-align: right;
         }
-        
+
         .items-body {
-          margin-bottom: 20px;
+          margin-bottom: 6px;
         }
-        
+
         .item-row {
           display: flex;
-          margin-bottom: 14px;
-          font-size: 14px;
-          line-height: 1.4;
+          margin-bottom: 4px;
+          font-size: 12px;
+          line-height: 1.2;
         }
         .item-desc-val {
           flex: 2.2;
           font-weight: 400;
           color: #333;
           word-break: break-word;
-          padding-right: 8px;
+          padding-right: 4px;
         }
         .item-qty-val {
           flex: 0.5;
@@ -268,21 +270,21 @@ export const generateReceiptHTML = (invoice, clinicName = "Clinical MS") => {
           color: #1a1a1a;
           font-weight: 500;
         }
-        
+
         .items-end {
-          border-bottom: 2px solid #000;
-          margin-bottom: 20px;
+          border-bottom: 1px solid #000;
+          margin-bottom: 6px;
         }
-        
+
         /* Totals Section */
         .totals-section {
-          margin-bottom: 26px;
+          margin-bottom: 8px;
         }
         .total-row {
           display: flex;
           justify-content: space-between;
-          margin-bottom: 12px;
-          font-size: 14px;
+          margin-bottom: 3px;
+          font-size: 12px;
         }
         .total-label {
           font-weight: 400;
@@ -291,53 +293,53 @@ export const generateReceiptHTML = (invoice, clinicName = "Clinical MS") => {
         .total-value {
           text-align: right;
           color: #1a1a1a;
-          min-width: 100px;
+          min-width: 70px;
           font-weight: 500;
         }
-        
+
         .grand-total {
           display: flex;
           justify-content: space-between;
           align-items: center;
-          padding: 16px 0;
-          margin-top: 14px;
-          border-top: 2px solid #000;
-          border-bottom: 2px solid #000;
-          font-size: 20px;
+          padding: 6px 0;
+          margin-top: 4px;
+          border-top: 3px double #000;
+          border-bottom: 3px double #000;
+          font-size: 16px;
           font-weight: 700;
           color: #000;
           letter-spacing: -0.2px;
         }
         .grand-total-value {
           text-align: right;
-          min-width: 120px;
+          min-width: 80px;
         }
         
         /* Footer */
         .footer {
           text-align: center;
-          margin-top: 28px;
-          padding-top: 20px;
+          margin-top: 8px;
+          padding-top: 6px;
           border-top: 1px dashed #ccc;
         }
         .thank-you {
-          font-size: 16px;
+          font-size: 13px;
           font-weight: 600;
           color: #1a1a1a;
-          margin-bottom: 6px;
+          margin-bottom: 2px;
           letter-spacing: -0.1px;
         }
         .tagline {
-          font-size: 13px;
+          font-size: 10px;
           color: #999;
-          margin-bottom: 16px;
+          margin-bottom: 6px;
         }
         .timestamp {
-          font-size: 11px;
+          font-size: 9px;
           color: #bbb;
           border-top: 1px dashed #ddd;
-          padding-top: 12px;
-          margin-top: 12px;
+          padding-top: 4px;
+          margin-top: 4px;
         }
         
         /* Print Styles */
@@ -375,7 +377,7 @@ export const generateReceiptHTML = (invoice, clinicName = "Clinical MS") => {
             data.outstanding > 0 && data.dueDate
               ? `<div class="info-line">
             <span class="info-label">Due Date</span>
-            <span class="info-value" style="color: #dc2626; font-weight: 600;">${data.dueDate}</span>
+            <span class="info-value" style="color: #dc2626; font-weight: 700;">${data.dueDate}</span>
           </div>`
               : ""
           }
@@ -439,18 +441,15 @@ export const generateReceiptHTML = (invoice, clinicName = "Clinical MS") => {
                 </div>`
               : ""
           }
-          ${
-            data.paidAmount > 0
-              ? `<div class="total-row">
-                  <span class="total-label" style="color: #059669;">Paid</span>
-                  <span class="total-value" style="color: #059669;">-${data.paidAmount.toFixed(0)}</span>
-                </div>`
-              : ""
-          }
+          <div class="total-row">
+            <span class="total-label">Paid</span>
+            <span class="total-value">-${data.paidAmount.toFixed(0)}</span>
+          </div>
 
+          <!-- Grand Total -->
           <div class="grand-total">
-            <span>${data.outstanding > 0 ? 'OUTSTANDING' : 'TOTAL'}</span>
-            <span class="grand-total-value">${data.outstanding.toFixed(0)}</span>
+            <span>TOTAL</span>
+            <span class="grand-total-value">${data.outstanding > 0 ? data.outstanding.toFixed(0) : data.total.toFixed(0)}</span>
           </div>
         </div>
 
