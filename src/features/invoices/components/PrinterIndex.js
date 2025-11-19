@@ -1,9 +1,8 @@
 // Re-export all printer components for easy importing
-export { ReactToPrintButton } from "./ReactToPrintButton";
-export { ThermalPrinterButton } from "./ThermalPrinterButton";
-export { ESCPOSPrinterButton } from "./ESCPOSPrinterButton";
+export { BillPrintButton } from "./ReactToPrintButton";
 export {
   formatInvoiceForPrint,
   generateInvoiceText,
+  generateReceiptHTML,
   generateInvoiceHTML,
 } from "./PrinterUtilities";

@@ -2,7 +2,6 @@ const { app, BrowserWindow, ipcMain } = require("electron");
 const path = require("path");
 const { fork } = require("child_process");
 const isDev = process.env.NODE_ENV !== "production";
-const { printEscpos, printThermal } = require("./print");
 
 let mainWindow;
 let nextProcess;
@@ -57,24 +56,6 @@ app.on("window-all-closed", () => {
 });
 app.on("before-quit", () => {
   if (nextProcess) nextProcess.kill();
-});
-
-ipcMain.handle("print:thermal", async (_e, bill) => {
-  try {
-    const filePath = await printThermal(bill);
-    return { success: true, filePath };
-  } catch (err) {
-    return { success: false, error: err.message };
-  }
-});
-
-ipcMain.handle("print:escpos", async (_e, bill) => {
-  try {
-    await printEscpos(bill);
-    return { success: true };
-  } catch (err) {
-    return { success: false, error: err.message };
-  }
 });
 
 ipcMain.handle("app:version", () => app.getVersion());
