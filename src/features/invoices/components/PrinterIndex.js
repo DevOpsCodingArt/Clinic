@@ -1,8 +1,2 @@
-// Re-export all printer components for easy importing
+// Re-export print button component
 export { BillPrintButton } from "./ReactToPrintButton";
-export {
-  formatInvoiceForPrint,
-  generateInvoiceText,
-  generateReceiptHTML,
-  generateInvoiceHTML,
-} from "./PrinterUtilities";
