@@ -236,7 +236,7 @@ export default function AddStaffModal({ isOpen, onClose, onSuccess }) {
                 Phone <span className="text-red-500">*</span>
               </label>
               <input
-                type="tel"
+                type="number"
                 name="phone"
                 value={formData.phone}
                 onChange={handleChange}

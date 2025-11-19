@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Drawer } from "@/shared/components/ui";
 import { SearchableSelect, useToast } from "@/shared/components/ui";
 import { db, supabase } from "@/lib/supabase";
@@ -8,6 +8,7 @@ import { Plus, Trash2, FileText, Save } from "lucide-react";
 
 export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
   const toast = useToast();
+  const isCalculating = useRef(false);
   // Form state
   const [formData, setFormData] = useState({
     appointmentId: "",
@@ -23,7 +24,7 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
 
   // Line items state
   const [lineItems, setLineItems] = useState([
-    { serviceId: "", description: "", quantity: 1, unitPrice: 0, amount: 0 },
+    { serviceId: "", description: "", quantity: 1, unitPrice: 0, amount: 0, paidAmount: 0 },
   ]);
 
   // Dropdown data
@@ -59,7 +60,7 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
   // Update calculations when line items or form data changes
   useEffect(() => {
     calculateTotals();
-  }, [lineItems, formData.taxRate, formData.discount, formData.paidAmount]);
+  }, [lineItems, formData.taxRate, formData.discount]);
 
   const loadInitialData = async () => {
     try {
@@ -147,9 +148,18 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
   };
 
   const calculateTotals = () => {
+    if (isCalculating.current) return;
+    isCalculating.current = true;
+
     // Calculate subtotal from line items
     const subtotal = lineItems.reduce(
       (sum, item) => sum + (parseFloat(item.amount) || 0),
+      0
+    );
+
+    // Calculate total paid amount from all line items
+    const totalPaidFromItems = lineItems.reduce(
+      (sum, item) => sum + (parseFloat(item.paidAmount) || 0),
       0
     );
 
@@ -161,8 +171,17 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
     const discount = parseFloat(formData.discount) || 0;
     const total = subtotal + taxAmount - discount;
 
+    // Auto-update the paid amount field with total from line items
+    const currentPaid = parseFloat(formData.paidAmount) || 0;
+    if (Math.abs(totalPaidFromItems - currentPaid) > 0.01) {
+      setFormData((prev) => ({
+        ...prev,
+        paidAmount: totalPaidFromItems,
+      }));
+    }
+
     // Calculate outstanding
-    const paidAmount = parseFloat(formData.paidAmount) || 0;
+    const paidAmount = totalPaidFromItems;
     const outstanding = total - paidAmount;
 
     setCalculations({
@@ -171,6 +190,8 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
       total,
       outstanding,
     });
+
+    isCalculating.current = false;
   };
 
   const handleFormChange = async (field, value) => {
@@ -213,7 +234,8 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
             description: charge.description || "Service",
             quantity: charge.quantity || 1,
             unitPrice: charge.unit_price || 0,
-            amount: charge.outstanding_amount || 0,
+            amount: charge.total_amount || 0,
+            paidAmount: charge.paid_amount || 0, // Show already paid amount for this service
           });
         });
 
@@ -237,9 +259,9 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
               appointment.doctors?.name || "Doctor"
             }`,
             quantity: 1,
-            unitPrice: consultationFee, // Show FULL fee, not outstanding
+            unitPrice: consultationFee, // Show FULL fee
             amount: consultationFee, // Show FULL amount
-            alreadyPaid: appointmentPaid, // Track what's already been paid
+            paidAmount: appointmentPaid, // Show already paid amount for consultation
           });
         }
 
@@ -260,6 +282,7 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
               quantity: 1,
               unitPrice: 0,
               amount: 0,
+              paidAmount: 0,
             },
           ]);
         }
@@ -282,6 +305,7 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
               quantity: 1,
               unitPrice: consultationFee,
               amount: consultationFee,
+              paidAmount: 0,
             },
           ]);
         }
@@ -316,7 +340,7 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
   const addLineItem = () => {
     setLineItems([
       ...lineItems,
-      { serviceId: "", description: "", quantity: 1, unitPrice: 0, amount: 0 },
+      { serviceId: "", description: "", quantity: 1, unitPrice: 0, amount: 0, paidAmount: 0 },
     ]);
   };
 
@@ -468,17 +492,15 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
         }
       }
 
-      setSuccess("Invoice created successfully!");
+      toast.success("Invoice created successfully!");
 
       // Call success callback to refresh list
       if (onSuccess) {
         onSuccess();
       }
 
-      // Close modal after a short delay
-      setTimeout(() => {
-        onClose();
-      }, 1500);
+      // Close modal
+      onClose();
     } catch (error) {
       setError("Failed to create invoice. Please try again.");
     } finally {
@@ -499,7 +521,7 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
       notes: "",
     });
     setLineItems([
-      { serviceId: "", description: "", quantity: 1, unitPrice: 0, amount: 0 },
+      { serviceId: "", description: "", quantity: 1, unitPrice: 0, amount: 0, paidAmount: 0 },
     ]);
     setSelectedAppointment(null);
     setError("");
@@ -669,7 +691,7 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
                       Unit Price
                     </th>
                     <th className="px-3 py-3 text-left text-xs font-bold text-primary-dark uppercase w-28">
-                      Amount
+                      Paid
                     </th>
                     <th className="px-3 py-3 text-center text-xs font-bold text-primary-dark uppercase w-16">
                       Action
@@ -683,24 +705,18 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
                       className="hover:bg-primary/5 transition-colors"
                     >
                       <td className="px-3 py-3">
-                        <select
+                        <SearchableSelect
                           value={item.serviceId}
-                          onChange={(e) =>
-                            handleLineItemChange(
-                              index,
-                              "serviceId",
-                              e.target.value
-                            )
+                          onChange={(value) =>
+                            handleLineItemChange(index, "serviceId", value)
                           }
-                          className="w-full px-2 py-1.5 border border-primary/30 rounded focus:ring-2 focus:ring-primary focus:border-transparent outline-none text-sm hover:border-primary"
-                        >
-                          <option value="">Select Service</option>
-                          {services.map((service) => (
-                            <option key={service.id} value={service.id}>
-                              {service.name}
-                            </option>
-                          ))}
-                        </select>
+                          options={services.map((service) => ({
+                            value: service.id,
+                            label: service.name,
+                          }))}
+                          placeholder="Select Service"
+                          className="w-full"
+                        />
                       </td>
                       <td className="px-3 py-3">
                         <input
@@ -749,9 +765,21 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
                         />
                       </td>
                       <td className="px-3 py-3">
-                        <div className="px-2 py-1.5 bg-primary/10 rounded text-sm font-bold text-primary-dark border border-primary/20">
-                          PKR {parseFloat(item.amount || 0).toFixed(2)}
-                        </div>
+                        <input
+                          type="number"
+                          value={item.paidAmount}
+                          onChange={(e) =>
+                            handleLineItemChange(
+                              index,
+                              "paidAmount",
+                              e.target.value
+                            )
+                          }
+                          min="0"
+                          step="0.01"
+                          placeholder="0.00"
+                          className="w-full px-2 py-1.5 border border-primary/30 rounded focus:ring-2 focus:ring-primary focus:border-transparent outline-none text-sm hover:border-primary"
+                        />
                       </td>
                       <td className="px-3 py-3 text-center">
                         <button
@@ -831,17 +859,13 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
 
               <div>
                 <label className="block text-sm font-semibold text-slate-700 mb-2">
-                  Paid Amount (PKR)
+                  Paid Amount (PKR) <span className="text-xs text-slate-500">(Auto-calculated)</span>
                 </label>
                 <input
                   type="number"
                   value={formData.paidAmount}
-                  onChange={(e) =>
-                    handleFormChange("paidAmount", e.target.value)
-                  }
-                  min="0"
-                  step="0.01"
-                  className="w-full px-4 py-2.5 border border-accent/30 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent outline-none transition-all hover:border-accent"
+                  readOnly
+                  className="w-full px-4 py-2.5 border border-accent/30 rounded-lg bg-slate-50 text-slate-700 font-semibold cursor-not-allowed"
                 />
               </div>
             </div>
@@ -878,24 +902,17 @@ export default function AddInvoiceModal({ isOpen, onClose, onSuccess }) {
                 </span>
               </div>
 
-              <div className="flex justify-between items-center py-3 border-t-2 border-primary mt-2 bg-gradient-to-r from-primary/10 to-primary/10 p-3 rounded-lg">
-                <span className="text-lg font-bold text-slate-900">Total:</span>
-                <span className="text-2xl font-bold bg-gradient-to-r from-primary to-primary bg-clip-text text-transparent">
-                  PKR {calculations.total.toFixed(2)}
-                </span>
-              </div>
-
-              <div className="flex justify-between items-center py-2 border-t border-primary/30">
+              <div className="flex justify-between items-center py-2 border-b border-primary/30">
                 <span className="text-slate-700 font-medium">Paid:</span>
                 <span className="font-bold text-secondary">
                   PKR {parseFloat(formData.paidAmount || 0).toFixed(2)}
                 </span>
               </div>
 
-              <div className="flex justify-between items-center py-2">
-                <span className="text-slate-700 font-medium">Outstanding:</span>
+              <div className="flex justify-between items-center py-3 border-t-2 border-primary mt-2 bg-gradient-to-r from-primary/10 to-primary/10 p-3 rounded-lg">
+                <span className="text-lg font-bold text-slate-900">Total:</span>
                 <span
-                  className={`font-bold text-lg ${
+                  className={`text-2xl font-bold ${
                     calculations.outstanding > 0
                       ? "text-red-600"
                       : "text-secondary"

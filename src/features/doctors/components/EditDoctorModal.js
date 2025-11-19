@@ -195,7 +195,6 @@ export default function EditDoctorModal({
 
       await db.doctors.update(doctorId, doctorData);
 
-      toast.success("Doctor updated successfully");
       if (onSuccess) {
         await onSuccess();
       }

@@ -94,11 +94,7 @@ async function sendToNetworkPrinter(text, ip, port) {
         // Initialize printer
         let commands = ESC + "@"; // Initialize
 
-        // Set character spacing and line spacing
-        commands += ESC + "2"; // Default line spacing
-        commands += ESC + "a" + "\x01"; // Center alignment
-
-        // Add text content
+        // Add text content (text already has proper formatting from generateInvoiceText)
         commands += text;
 
         // Cut paper

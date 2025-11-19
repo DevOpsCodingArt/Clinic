@@ -13,6 +13,9 @@ export const useToast = () => {
   return context;
 };
 
+// Counter to ensure unique IDs
+let toastIdCounter = 0;
+
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
 
@@ -28,7 +31,8 @@ export function ToastProvider({ children }) {
       }
     }
 
-    const id = Date.now();
+    // Use a combination of timestamp and counter for guaranteed uniqueness
+    const id = `${Date.now()}-${++toastIdCounter}`;
     setToasts((prev) => [...prev, { id, message, type, duration }]);
 
     if (duration > 0) {

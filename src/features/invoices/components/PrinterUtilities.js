@@ -58,25 +58,16 @@ export const generateInvoiceText = (invoice, clinicName = "Clinical MS") => {
   let text = "";
   text += "\n";
   text += pad(clinicName, 48, "center") + "\n";
-  text += pad("INVOICE", 48, "center") + "\n";
-  text += line(48) + "\n";
-  text += `Invoice #: ${data.invoiceNumber}\n`;
-  text += `Date: ${data.date}\n`;
+  text += pad("RECEIPT", 48, "center") + "\n";
+  text += line(48) + "\n\n";
+  text += `Bill #                  ${data.invoiceNumber}\n`;
+  text += `Date                    ${data.date}\n`;
   if (data.outstanding > 0 && data.dueDate) {
-    text += `Due Date: ${data.dueDate} [OVERDUE]\n`;
+    text += `Due Date                ${data.dueDate}\n`;
   }
-  text += `Status: ${data.paymentStatus}\n`;
+  text += `Patient                 ${data.patientName}\n`;
   text += line(48) + "\n\n";
 
-  text += "PATIENT INFORMATION\n";
-  text += line(48) + "\n";
-  text += `Name: ${data.patientName}\n`;
-  if (data.patientEmail) text += `Email: ${data.patientEmail}\n`;
-  if (data.patientPhone) text += `Phone: ${data.patientPhone}\n`;
-  text += "\n";
-
-  text += "ITEMIZED SERVICES\n";
-  text += line(48) + "\n";
   text += "Description                    Qty    Amount\n";
   text += line(48) + "\n";
 
@@ -94,31 +85,41 @@ export const generateInvoiceText = (invoice, clinicName = "Clinical MS") => {
   });
 
   text += line(48) + "\n";
-  text += `Subtotal: ${" ".repeat(32)}${String(
-    data.subtotal.toFixed(0)
-  ).padStart(10)}\n`;
+
+  // Helper function to create right-aligned lines for totals
+  const rightAlignLine = (label, value) => {
+    const valueStr = String(value.toFixed(0));
+    const totalLength = 48;
+    const spacing = totalLength - label.length - valueStr.length;
+    return label + " ".repeat(Math.max(1, spacing)) + valueStr + "\n";
+  };
+
+  // Helper to format paid amount with negative sign
+  const formatPaid = (value) => {
+    return `-${value.toFixed(0)}`;
+  };
+
+  text += rightAlignLine("Subtotal", data.subtotal);
   if (data.discount > 0) {
-    text += `Discount: ${" ".repeat(32)}${String(
-      data.discount.toFixed(0)
-    ).padStart(10)}\n`;
+    text += rightAlignLine("Discount", data.discount);
   }
   if (data.tax > 0) {
-    text += `Tax: ${" ".repeat(37)}${String(data.tax.toFixed(0)).padStart(
-      10
-    )}\n`;
+    text += rightAlignLine("Tax", data.tax);
   }
-  text += `Paid: ${" ".repeat(36)}${String(
-    data.paidAmount.toFixed(0)
-  ).padStart(10)}\n`;
+
+  // Special handling for Paid - format with negative sign
+  const paidValueStr = formatPaid(data.paidAmount);
+  const totalLength = 48;
+  const paidLabel = "Paid";
+  const paidSpacing = totalLength - paidLabel.length - paidValueStr.length;
+  text += paidLabel + " ".repeat(Math.max(1, paidSpacing)) + paidValueStr + "\n";
 
   // Double line before total
   text += "=".repeat(48) + "\n";
 
   // Show total (outstanding if partially paid, otherwise full total)
   const finalAmount = data.outstanding > 0 ? data.outstanding : data.total;
-  text += `TOTAL: ${" ".repeat(35)}${String(
-    finalAmount.toFixed(0)
-  ).padStart(10)}\n`;
+  text += rightAlignLine("TOTAL", finalAmount);
 
   // Double line after total
   text += "=".repeat(48) + "\n\n";
@@ -141,9 +142,11 @@ export const generateReceiptHTML = (invoice, clinicName = "Clinical MS") => {
   const data = formatInvoiceForPrint(invoice);
 
   return `
+    <!DOCTYPE html>
     <html>
     <head>
       <meta charset="UTF-8">
+      <title>Receipt</title>
       <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         html, body { 
@@ -344,13 +347,26 @@ export const generateReceiptHTML = (invoice, clinicName = "Clinical MS") => {
         
         /* Print Styles */
         @media print {
+          @page {
+            margin: 0;
+            padding: 0;
+            size: 80mm auto;
+          }
+          html, body {
+            height: auto;
+            overflow: visible;
+          }
           body {
             padding: 0;
+            margin: 0;
             background: white;
           }
           .receipt {
             max-width: 100%;
-            padding: 0;
+            width: 80mm;
+            padding: 4px 8px;
+            margin: 0;
+            page-break-after: avoid;
           }
         }
       </style>

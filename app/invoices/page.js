@@ -19,8 +19,6 @@ import {
   AddPaymentModal,
   AddChargeModal,
   BillPrintButton,
-  ThermalPrinterButton,
-  ESCPOSPrinterButton,
 } from "@/features/invoices/components";
 import { useToast, ConfirmDialog, Pagination } from "@/shared/components/ui";
 import {
@@ -829,18 +827,8 @@ export default function InvoicesPage() {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm">
                         <div className="flex gap-2 flex-wrap">
-                          {/* Print Buttons Group */}
-                          <div className="flex items-center gap-1 border-r border-slate-200 pr-2">
-                            <BillPrintButton bill={invoice} disabled={false} />
-                            <ThermalPrinterButton
-                              invoice={invoice}
-                              disabled={false}
-                            />
-                            <ESCPOSPrinterButton
-                              invoice={invoice}
-                              disabled={false}
-                            />
-                          </div>
+                          {/* Print Button */}
+                          <BillPrintButton bill={invoice} disabled={false} />
 
                           {/* View - Always visible */}
                           <button

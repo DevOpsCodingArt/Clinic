@@ -3,13 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { db } from "@/lib/supabase";
-import {
-  UserPlus,
-  Save,
-  Settings,
-  Sparkles,
-  Activity,
-} from "lucide-react";
+import { UserPlus, Save, Settings, Sparkles, Activity } from "lucide-react";
 import Link from "next/link";
 import { useToast } from "@/shared/components/ui";
 
@@ -63,7 +57,7 @@ export default function AddPatientPage() {
       {
         id: "phone",
         label: "Phone Number",
-        type: "text",
+        type: "number",
         required: true,
         order: 2,
       },
@@ -169,7 +163,7 @@ export default function AddPatientPage() {
       }
 
       // Remove any other empty string fields
-      Object.keys(patientData).forEach(key => {
+      Object.keys(patientData).forEach((key) => {
         if (patientData[key] === "") {
           delete patientData[key];
         }

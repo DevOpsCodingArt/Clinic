@@ -85,10 +85,14 @@ export function BillPrintButton({ bill, disabled = false }) {
       // Trigger print after content is loaded
       printWindow.onload = () => {
         printWindow.print();
-        setShowPreview(false);
+        // Close window after print dialog
+        setTimeout(() => {
+          printWindow.close();
+          setShowPreview(false);
+        }, 100);
       };
 
-      toast.success("Receipt sent to printer");
+      toast.success("In print dialog: 1) Disable 'Headers & footers' 2) Set paper to 80mm or Receipt 3) Set margins to None");
     } catch (error) {
       toast.error(error?.message || "Failed to print receipt");
     } finally {
@@ -101,11 +105,10 @@ export function BillPrintButton({ bill, disabled = false }) {
       <button
         onClick={handleOpenPrinterSelection}
         disabled={disabled || isLoading}
-        className="flex items-center gap-2 px-3 py-2 bg-primary hover:bg-primary-dark text-white text-sm rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-        title="Preview & Print Bill (Browser)"
+        className="p-1.5 text-primary hover:bg-primary/10 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        title="Print Bill"
       >
-        <Eye className="w-4 h-4" />
-        {isLoading ? "Loading..." : "Print"}
+        <Printer className="w-4 h-4" />
       </button>
 
       {showPrinterSelection && (

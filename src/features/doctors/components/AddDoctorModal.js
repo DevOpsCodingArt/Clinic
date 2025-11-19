@@ -265,7 +265,7 @@ export default function AddDoctorModal({ isOpen, onClose, onSuccess }) {
                 Phone <span className="text-red-500">*</span>
               </label>
               <input
-                type="text"
+                type="number"
                 name="phone"
                 value={formData.phone}
                 onChange={handleChange}
