@@ -5,5 +5,7 @@ export { default as ViewInvoiceModal } from "./ViewInvoiceModal";
 export { default as AddPaymentModal } from "./AddPaymentModal";
 export { default as AddChargeModal } from "./AddChargeModal";
 
-// Bill Print Icon
+// Bill Print Components
 export { BillPrintButton } from "./ReactToPrintButton";
+export { default as BillPrintModal } from "./BillPrintModal";
+export { default as BillPrintLayout } from "./BillPrintLayout";

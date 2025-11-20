@@ -355,32 +355,36 @@ DECLARE
     next_id INTEGER;
     year_part TEXT;
     new_mr_number TEXT;
-    attempt INTEGER := 0;
-    max_attempts INTEGER := 10;
+    max_existing INTEGER;
 BEGIN
-    LOOP
-        -- Get the next value from the sequence
-        next_id := nextval('patient_mr_sequence');
+    -- Get current year
+    year_part := TO_CHAR(CURRENT_DATE, 'YYYY');
 
-        -- Get current year
-        year_part := TO_CHAR(CURRENT_DATE, 'YYYY');
+    -- Find the highest existing MR number for current year pattern
+    SELECT COALESCE(
+        MAX(
+            CASE
+                WHEN mr_number ~ ('^MR-' || year_part || '-[0-9]+$')
+                THEN CAST(SPLIT_PART(mr_number, '-', 3) AS INTEGER)
+                ELSE 0
+            END
+        ),
+        0
+    ) INTO max_existing
+    FROM patients;
 
-        -- Format: MR-YYYY-XXXX (e.g., MR-2025-0001)
-        new_mr_number := 'MR-' || year_part || '-' || LPAD(next_id::TEXT, 4, '0');
+    -- Also check sequence value and use the higher one
+    next_id := GREATEST(max_existing + 1, nextval('patient_mr_sequence'));
 
-        -- Check if this MR number already exists
-        IF NOT EXISTS (SELECT 1 FROM patients WHERE mr_number = new_mr_number) THEN
-            RETURN new_mr_number;
-        END IF;
+    -- Update sequence if we used a higher value
+    IF next_id > currval('patient_mr_sequence') THEN
+        PERFORM setval('patient_mr_sequence', next_id);
+    END IF;
 
-        -- Increment attempt counter
-        attempt := attempt + 1;
+    -- Format: MR-YYYY-XXXX (e.g., MR-2025-0001)
+    new_mr_number := 'MR-' || year_part || '-' || LPAD(next_id::TEXT, 4, '0');
 
-        -- If we've tried too many times, raise an error
-        IF attempt >= max_attempts THEN
-            RAISE EXCEPTION 'Failed to generate unique MR number after % attempts', max_attempts;
-        END IF;
-    END LOOP;
+    RETURN new_mr_number;
 END;
 $$ LANGUAGE plpgsql;
 

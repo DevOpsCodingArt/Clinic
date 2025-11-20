@@ -251,6 +251,31 @@ input[type="number"] {
   .no-print {
     display: none !important;
   }
+
+  /* Hide app chrome for printing */
+  body > *:not(.bill-print-container) {
+    display: none !important;
+  }
+
+  .bill-print-container {
+    display: block !important;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+  }
+
+  /* Thermal receipt printer optimizations */
+  @page {
+    size: 80mm auto;
+    margin: 2mm;
+  }
+
+  /* General print optimizations */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
 }
 
 /* Custom Tailwind Utilities - Color System */
