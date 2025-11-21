@@ -295,6 +295,10 @@ export default function BillPrintModal({ isOpen, onClose, invoiceId }) {
               width: 100%;
               margin: 0 auto;
               padding: 0 2mm;
+              position: relative;
+              /* Offset in print: move 5% from right (shift left) and 15% from bottom */
+              transform: translate(-5%, -15%);
+              margin-bottom: 15%;
             }
           }
         </style>

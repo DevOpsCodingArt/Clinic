@@ -228,10 +228,14 @@ const BillPrintLayout = forwardRef(({ invoice, clinic }, ref) => {
 
         @media print {
           .bill-print-layout {
+            /* Keep original width constraint and center on page */
             padding: 0 10px;
-            margin: 0;
-            max-width: none;
-            width: auto;
+            margin: 0 auto !important;
+            position: relative;
+            /* Shift left (away from right edge) by 5% and up from bottom by 15% */
+            transform: translate(-5%, -15%);
+            /* Provide extra bottom space so content ends 15% above bottom */
+            margin-bottom: 15%;
           }
         }
       `}</style>
