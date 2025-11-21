@@ -13,10 +13,15 @@ import {
   Download,
   Camera,
   X,
+  Printer,
 } from "lucide-react";
 import { useToast } from "@/shared/components/ui";
 import { useAuth } from "@/lib/AuthContext";
-import { ExportModal, ImportModal } from "@/features/settings/components";
+import {
+  ExportModal,
+  ImportModal,
+  PrinterSettings,
+} from "@/features/settings/components";
 import { useClinicSettings } from "@/lib/ClinicSettingsContext";
 
 export default function SettingsPage() {
@@ -171,7 +176,7 @@ export default function SettingsPage() {
       await db.settings.upsertMultiple(settingsArray);
 
       // Reload clinic settings context if we saved clinic settings
-      if (category === 'clinic') {
+      if (category === "clinic") {
         await reloadClinicSettings();
       }
 
@@ -210,29 +215,37 @@ export default function SettingsPage() {
 
       // Upload via API route (uses service role key, bypasses RLS)
       const formData = new FormData();
-      formData.append('file', file);
-      formData.append('bucket', 'logo');
+      formData.append("file", file);
+      formData.append("bucket", "logo");
 
-      const response = await fetch('/api/storage/upload', {
-        method: 'POST',
+      const response = await fetch("/api/storage/upload", {
+        method: "POST",
         body: formData,
       });
 
-      console.log('[Logo Upload] Response status:', response.status);
-      console.log('[Logo Upload] Response headers:', response.headers.get('content-type'));
+      console.log("[Logo Upload] Response status:", response.status);
+      console.log(
+        "[Logo Upload] Response headers:",
+        response.headers.get("content-type")
+      );
 
       // Check if response is JSON
-      const contentType = response.headers.get('content-type');
-      if (!contentType || !contentType.includes('application/json')) {
+      const contentType = response.headers.get("content-type");
+      if (!contentType || !contentType.includes("application/json")) {
         const text = await response.text();
-        console.error('[Logo Upload] Non-JSON response:', text.substring(0, 200));
-        throw new Error('Server returned invalid response. Please restart dev server.');
+        console.error(
+          "[Logo Upload] Non-JSON response:",
+          text.substring(0, 200)
+        );
+        throw new Error(
+          "Server returned invalid response. Please restart dev server."
+        );
       }
 
       const result = await response.json();
 
       if (!response.ok || !result.success) {
-        throw new Error(result.error || 'Upload failed');
+        throw new Error(result.error || "Upload failed");
       }
 
       console.log("[Logo Upload] Upload successful:", result);
@@ -482,6 +495,12 @@ export default function SettingsPage() {
       label: "Business Hours",
       icon: Clock,
       color: "from-secondary to-secondary",
+    },
+    {
+      id: "printer",
+      label: "Printer",
+      icon: Printer,
+      color: "from-purple-600 to-purple-600",
     },
   ];
 
@@ -888,6 +907,9 @@ export default function SettingsPage() {
               </div>
             </div>
           )}
+
+          {/* Printer Tab */}
+          {activeTab === "printer" && <PrinterSettings />}
         </div>
       </div>
 

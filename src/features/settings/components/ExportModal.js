@@ -1,7 +1,14 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { X, Download, FileJson, FileSpreadsheet, FileText, Check } from 'lucide-react';
+import { useState } from "react";
+import {
+  X,
+  Download,
+  FileJson,
+  FileSpreadsheet,
+  FileText,
+  Check,
+} from "lucide-react";
 
 export default function ExportModal({ isOpen, onClose, onExport, loading }) {
   const [exportSelection, setExportSelection] = useState({
@@ -12,23 +19,38 @@ export default function ExportModal({ isOpen, onClose, onExport, loading }) {
     services: true,
     invoices: true,
   });
-  const [exportFormat, setExportFormat] = useState('json');
+  const [exportFormat, setExportFormat] = useState("json");
 
   if (!isOpen) return null;
 
   const dataTypes = [
-    { key: 'patients', label: 'Patients', icon: '👤' },
-    { key: 'doctors', label: 'Doctors', icon: '👨‍⚕️' },
-    { key: 'staff', label: 'Staff', icon: '👥' },
-    { key: 'appointments', label: 'Appointments', icon: '📅' },
-    { key: 'services', label: 'Services', icon: '🔧' },
-    { key: 'invoices', label: 'Invoices', icon: '💰' },
+    { key: "patients", label: "Patients", icon: "👤" },
+    { key: "doctors", label: "Doctors", icon: "👨‍⚕️" },
+    { key: "staff", label: "Staff", icon: "👥" },
+    { key: "appointments", label: "Appointments", icon: "📅" },
+    { key: "services", label: "Services", icon: "🔧" },
+    { key: "invoices", label: "Invoices", icon: "💰" },
   ];
 
   const formats = [
-    { key: 'json', label: 'JSON', icon: FileJson, description: 'Structured data format' },
-    { key: 'excel', label: 'Excel', icon: FileSpreadsheet, description: 'Spreadsheet format' },
-    { key: 'pdf', label: 'PDF', icon: FileText, description: 'Printable document' },
+    {
+      key: "json",
+      label: "JSON",
+      icon: FileJson,
+      description: "Structured data format",
+    },
+    {
+      key: "excel",
+      label: "Excel",
+      icon: FileSpreadsheet,
+      description: "Spreadsheet format",
+    },
+    {
+      key: "pdf",
+      label: "PDF",
+      icon: FileText,
+      description: "Printable document",
+    },
   ];
 
   const handleExport = () => {
@@ -36,19 +58,19 @@ export default function ExportModal({ isOpen, onClose, onExport, loading }) {
   };
 
   const toggleSelection = (key) => {
-    setExportSelection(prev => ({ ...prev, [key]: !prev[key] }));
+    setExportSelection((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
   const selectAll = () => {
-    const allSelected = Object.values(exportSelection).every(v => v);
+    const allSelected = Object.values(exportSelection).every((v) => v);
     const newState = {};
-    Object.keys(exportSelection).forEach(key => {
+    Object.keys(exportSelection).forEach((key) => {
       newState[key] = !allSelected;
     });
     setExportSelection(newState);
   };
 
-  const selectedCount = Object.values(exportSelection).filter(v => v).length;
+  const selectedCount = Object.values(exportSelection).filter((v) => v).length;
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
@@ -80,7 +102,9 @@ export default function ExportModal({ isOpen, onClose, onExport, loading }) {
                 onClick={selectAll}
                 className="text-sm text-primary hover:text-primary-dark font-medium"
               >
-                {Object.values(exportSelection).every(v => v) ? 'Deselect All' : 'Select All'}
+                {Object.values(exportSelection).every((v) => v)
+                  ? "Deselect All"
+                  : "Select All"}
               </button>
             </div>
 
@@ -90,8 +114,8 @@ export default function ExportModal({ isOpen, onClose, onExport, loading }) {
                   key={key}
                   className={`flex items-center gap-3 p-4 rounded-lg border-2 cursor-pointer transition-all ${
                     exportSelection[key]
-                      ? 'border-primary bg-primary/5'
-                      : 'border-slate-200 hover:border-slate-300 bg-white'
+                      ? "border-primary bg-primary/5"
+                      : "border-slate-200 hover:border-slate-300 bg-white"
                   }`}
                 >
                   <input
@@ -110,7 +134,7 @@ export default function ExportModal({ isOpen, onClose, onExport, loading }) {
             </div>
 
             <p className="text-sm text-slate-600 mt-3">
-              {selectedCount} {selectedCount === 1 ? 'type' : 'types'} selected
+              {selectedCount} {selectedCount === 1 ? "type" : "types"} selected
             </p>
           </div>
 
@@ -126,8 +150,8 @@ export default function ExportModal({ isOpen, onClose, onExport, loading }) {
                   key={key}
                   className={`flex items-center gap-4 p-4 rounded-lg border-2 cursor-pointer transition-all ${
                     exportFormat === key
-                      ? 'border-primary bg-primary/5'
-                      : 'border-slate-200 hover:border-slate-300 bg-white'
+                      ? "border-primary bg-primary/5"
+                      : "border-slate-200 hover:border-slate-300 bg-white"
                   }`}
                 >
                   <input
