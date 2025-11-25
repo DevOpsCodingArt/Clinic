@@ -1,10 +1,13 @@
 const { app, BrowserWindow, ipcMain } = require("electron");
 const path = require("path");
 const { fork } = require("child_process");
+const { getPrinterService } = require("./utils/printer");
+
 const isDev = process.env.NODE_ENV !== "production";
 
 let mainWindow;
 let nextProcess;
+const printerService = getPrinterService();
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -19,6 +22,12 @@ function createWindow() {
   });
   const url = isDev ? "http://localhost:3000" : "http://localhost:3000";
   mainWindow.loadURL(url);
+
+  // Open DevTools for debugging
+  if (isDev) {
+    mainWindow.webContents.openDevTools();
+  }
+
   mainWindow.on("closed", () => {
     mainWindow = null;
   });
@@ -62,15 +71,32 @@ ipcMain.handle("app:version", () => app.getVersion());
 
 // Printer handlers
 ipcMain.handle("printers:getAll", async (event) => {
-  const wc = event.sender;
   try {
-    if (typeof wc.getPrintersAsync === "function") {
-      return await wc.getPrintersAsync();
-    }
-    // Fallback for older Electron
-    return wc.getPrinters();
+    // Use the printer service to get all printers with better detection
+    const printers = printerService.getAllPrinters();
+    console.log("[Printers] Found printers:", printers.map(p => p.name));
+
+    // Map to format expected by frontend
+    return printers.map(p => ({
+      name: p.name,
+      displayName: p.name,
+      isDefault: false, // Will be determined by scoring in detectThermalPrinter
+      status: p.isPrinterOnline ? 'ready' : 'offline',
+      port: p.port,
+      driver: p.driver
+    }));
   } catch (e) {
-    return [];
+    console.error("[Printers] Error getting printers:", e);
+    // Fallback to Electron's method
+    const wc = event.sender;
+    try {
+      if (typeof wc.getPrintersAsync === "function") {
+        return await wc.getPrintersAsync();
+      }
+      return wc.getPrinters();
+    } catch (e2) {
+      return [];
+    }
   }
 });
 
@@ -89,54 +115,98 @@ ipcMain.handle("printers:getDefault", async (event) => {
 });
 
 ipcMain.handle("printers:printTest", async (event, { deviceName } = {}) => {
-  const parent = BrowserWindow.fromWebContents(event.sender);
-  const temp = new BrowserWindow({
-    show: false,
-    webPreferences: {
-      offscreen: true,
-    },
-  });
+  console.log("[Print] Received deviceName:", deviceName);
 
-  const html = `<!DOCTYPE html><html><head><meta charset="utf-8" /><title>Test Receipt</title>
-  <style>
-  body { font-family: 'Courier New', monospace; font-size: 12px; padding: 16px; }
-  .h { text-align:center; font-weight:700; margin-bottom:8px; }
-  .r { display:flex; justify-content:space-between; margin:4px 0; }
-  @page { size: 80mm auto; margin: 0; }
-  </style></head><body>
-  <div class="h">TEST RECEIPT</div>
-  <div class="r"><span>Date</span><span>${new Date().toLocaleDateString()}</span></div>
-  <div class="r"><span>Time</span><span>${new Date().toLocaleTimeString()}</span></div>
-  <div style="margin-top:10px; text-align:center;">If this printed, your printer works.</div>
-  </body></html>`;
+  try {
+    // Initialize printer with the specified device name
+    if (deviceName) {
+      await printerService.setPrinter(deviceName);
+    } else {
+      await printerService.initialize();
+    }
 
-  await temp.loadURL(
-    `data:text/html;charset=utf-8,${encodeURIComponent(html)}`
-  );
+    // Print test receipt using ESC/POS
+    const result = await printerService.printTestReceipt();
+    console.log("[Print] Result:", result);
 
-  return new Promise((resolve) => {
-    temp.webContents.print(
-      {
-        silent: false,
-        printBackground: true,
-        deviceName: deviceName || undefined,
-      },
-      (success, failureReason) => {
-        setTimeout(() => {
-          if (!temp.isDestroyed()) temp.close();
-        }, 100);
-        if (!success) {
-          return resolve({
-            success: false,
-            canceled: failureReason === "Print job canceled",
-            reason: failureReason,
-          });
-        }
-        resolve({ success: true });
-      }
-    );
-  });
+    return {
+      success: result.success,
+      deviceName: result.printerName,
+      reason: result.error || null
+    };
+  } catch (error) {
+    console.error("[Print] Error:", error);
+    return {
+      success: false,
+      reason: error.message,
+      deviceName: deviceName
+    };
+  }
 });
+
+ipcMain.handle("printers:printInvoice", async (event, { deviceName, invoiceData } = {}) => {
+  console.log("[Print Invoice] Received deviceName:", deviceName);
+  console.log("[Print Invoice] Invoice data:", invoiceData);
+
+  try {
+    // Initialize printer with the specified device name
+    if (deviceName) {
+      await printerService.setPrinter(deviceName);
+    } else {
+      await printerService.initialize();
+    }
+
+    // Print invoice receipt using ESC/POS
+    const result = await printerService.printInvoiceReceipt(invoiceData);
+    console.log("[Print Invoice] Result:", result);
+
+    return {
+      success: result.success,
+      deviceName: result.printerName,
+      reason: result.error || null
+    };
+  } catch (error) {
+    console.error("[Print Invoice] Error:", error);
+    return {
+      success: false,
+      reason: error.message,
+      deviceName: deviceName
+    };
+  }
+});
+
+// Non-print connectivity/status test
+ipcMain.handle(
+  "printers:testConnection",
+  async (event, { deviceName } = {}) => {
+    const wc = event.sender;
+    try {
+      const printers =
+        typeof wc.getPrintersAsync === "function"
+          ? await wc.getPrintersAsync()
+          : wc.getPrinters();
+      const norm = (s) => (s || "").toLowerCase().trim();
+      const target = norm(deviceName);
+      const match = printers.find((p) => {
+        const n = norm(p.name);
+        const d = norm(p.displayName);
+        return (
+          n === target ||
+          d === target ||
+          n.includes(target) ||
+          target.includes(n) ||
+          (d && d.includes(target)) ||
+          (target && target.includes(d))
+        );
+      });
+      if (!match) return { found: false, online: false };
+      // If we can see it in list, treat as online (spooler reachable). Provide status if available.
+      return { found: true, status: match.status || "unknown", online: true };
+    } catch (e) {
+      return { found: false, error: e.message };
+    }
+  }
+);
 
 ipcMain.handle(
   "printers:printHtml",

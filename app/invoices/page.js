@@ -12,13 +12,14 @@ import {
   CheckCircle,
   Trash2,
   Download,
+  Printer,
 } from "lucide-react";
 import {
   AddInvoiceModal,
   ViewInvoiceModal,
   AddPaymentModal,
   AddChargeModal,
-  BillPrintButton,
+  InvoicePrintModal,
 } from "@/features/invoices/components";
 import { useToast, ConfirmDialog, Pagination } from "@/shared/components/ui";
 import {
@@ -48,6 +49,7 @@ export default function InvoicesPage() {
   const [showViewModal, setShowViewModal] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [showAddChargeModal, setShowAddChargeModal] = useState(false);
+  const [showPrintModal, setShowPrintModal] = useState(false);
   const [selectedInvoiceId, setSelectedInvoiceId] = useState(null);
 
   // Confirm dialog states
@@ -213,6 +215,11 @@ export default function InvoicesPage() {
   const handleAddCharge = (id) => {
     setSelectedInvoiceId(id);
     setShowAddChargeModal(true);
+  };
+
+  const handlePrintReceipt = (id) => {
+    setSelectedInvoiceId(id);
+    setShowPrintModal(true);
   };
 
   const handlePrint = async (id) => {
@@ -827,9 +834,6 @@ export default function InvoicesPage() {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm">
                         <div className="flex gap-2 flex-wrap">
-                          {/* Print Button */}
-                          <BillPrintButton bill={invoice} disabled={false} />
-
                           {/* View - Always visible */}
                           <button
                             onClick={() => handleViewInvoice(invoice.id)}
@@ -849,6 +853,15 @@ export default function InvoicesPage() {
                               <DollarSign className="w-4 h-4" />
                             </button>
                           )}
+
+                          {/* Print Receipt - Always visible */}
+                          <button
+                            onClick={() => handlePrintReceipt(invoice.id)}
+                            className="p-1.5 text-secondary hover:bg-secondary/10 rounded transition-colors"
+                            title="Print Receipt"
+                          >
+                            <Printer className="w-4 h-4" />
+                          </button>
 
                           {/* Download PDF - Always visible */}
                           <button
@@ -948,6 +961,14 @@ export default function InvoicesPage() {
           setSelectedInvoiceId(null);
         }}
         onSuccess={invalidateInvoices}
+        invoiceId={selectedInvoiceId}
+      />
+      <InvoicePrintModal
+        isOpen={showPrintModal}
+        onClose={() => {
+          setShowPrintModal(false);
+          setSelectedInvoiceId(null);
+        }}
         invoiceId={selectedInvoiceId}
       />
 

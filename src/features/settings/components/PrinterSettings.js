@@ -31,8 +31,6 @@ export default function PrinterSettings() {
   // Manual modal removed per new requirements
   const [totalPrints, setTotalPrints] = useState(0);
   // Modal loading removed (no manual popup now)
-  // Ephemeral online status map: { printerId: boolean }
-  const [onlineMap, setOnlineMap] = useState({});
   const isElectron =
     typeof window !== "undefined" && !!window.electronAPI?.isElectron;
 
@@ -131,12 +129,27 @@ export default function PrinterSettings() {
   const autoDetectPrinters = async () => {
     setDetecting(true);
     try {
-      const systemPrinters = await refreshSystemPrinters();
+      // Get system printers without showing the list
+      if (!isElectron) {
+        toast.warning("Printer management requires the desktop app (Electron)");
+        return;
+      }
+
+      const systemPrinters = (await window.electronAPI.getPrinters()) || [];
       if (!systemPrinters || systemPrinters.length === 0) {
         toast.info("No system printers found in Windows");
         return;
       }
-      const def = systemPrinters.find((p) => p.isDefault) || systemPrinters[0];
+
+      // Find thermal printer (prioritize by keywords like SAM4S, ELLIX, etc.)
+      const thermalKeywords = ['sam4s', 'ellix', 'thermal', 'pos', 'receipt', 'xprinter', 'epson'];
+      let thermalPrinter = systemPrinters.find(p => {
+        const name = (p.name || p.displayName || '').toLowerCase();
+        return thermalKeywords.some(keyword => name.includes(keyword));
+      });
+
+      // Fallback to default or first printer
+      const def = thermalPrinter || systemPrinters.find((p) => p.isDefault) || systemPrinters[0];
       const saved = mapSystemPrinterToSaved(def);
 
       // Ensure exists in saved list
@@ -148,6 +161,9 @@ export default function PrinterSettings() {
       setSelectedPrinter(saved.id);
       await savePrinterSettings(newPrinters, saved.id);
       toast.success(`Default printer set: ${saved.name}`);
+
+      // Don't show the available printers list for auto detect
+      setAvailablePrinters([]);
     } catch (e) {
       console.error("Auto detect failed", e);
       toast.error("Auto detect failed");
@@ -178,11 +194,6 @@ export default function PrinterSettings() {
   const removePrinter = async (printerId) => {
     const newPrinters = printers.filter((p) => p.id !== printerId);
     setPrinters(newPrinters);
-    // Remove ephemeral online status
-    setOnlineMap((m) => {
-      const { [printerId]: _removed, ...rest } = m;
-      return rest;
-    });
 
     let newSelected = selectedPrinter;
     if (selectedPrinter === printerId) {
@@ -236,52 +247,7 @@ export default function PrinterSettings() {
     }
   };
 
-  const testPrinterConnection = async (printerId) => {
-    if (!isElectron) {
-      toast.warning("Requires desktop app for connectivity test");
-      return;
-    }
-    try {
-      const systemPrinters = (await window.electronAPI.getPrinters()) || [];
-      const match = systemPrinters.find((p) => p.name === printerId);
-      let isOnline = false;
-
-      if (match) {
-        const st = (match.status || "").toLowerCase();
-        if (
-          st.includes("offline") ||
-          st.includes("error") ||
-          st.includes("invalid")
-        ) {
-          isOnline = false;
-        } else {
-          // Attempt a lightweight test print to verify actual spooler acceptance
-          try {
-            const result = await window.electronAPI.printTest(printerId);
-            if (result?.success) {
-              isOnline = true; // successful print indicates online
-            } else {
-              isOnline = false; // failed or canceled considered offline for connectivity purposes
-            }
-          } catch (e) {
-            isOnline = false;
-          }
-        }
-      }
-
-      setOnlineMap((m) => ({ ...m, [printerId]: isOnline }));
-      if (isOnline) {
-        toast.success("Printer reachable & responded");
-      } else {
-        toast.error("Printer offline or not responding");
-      }
-    } catch (e) {
-      console.error("Connectivity test failed", e);
-      toast.error("Connectivity test failed");
-    }
-  };
-
-  const printTestOn = async (printerId) => {
+  const sendTestPrint = async (printerId) => {
     if (!isElectron) {
       toast.warning("Requires desktop app to print test");
       return;
@@ -298,17 +264,17 @@ export default function PrinterSettings() {
           newTotal.toString(),
           "number"
         );
-        toast.success("Test print sent");
+        toast.success(`Printed on ${result.deviceName || printerId}`);
       } else if (result?.canceled) {
-        toast.info("Print canceled");
+        toast.info("Print job canceled");
       } else {
         toast.error(
           `Print failed${result?.reason ? ": " + result.reason : ""}`
         );
       }
     } catch (e) {
-      console.error("Test print failed", e);
-      toast.error("Test print failed");
+      console.error("Silent test print failed", e);
+      toast.error("Silent test print failed");
     } finally {
       setLoading(false);
     }
@@ -474,7 +440,6 @@ export default function PrinterSettings() {
         ) : (
           <div className="space-y-2">
             {printers.map((printer) => {
-              const online = onlineMap[printer.id];
               return (
                 <div
                   key={printer.id}
@@ -509,17 +474,6 @@ export default function PrinterSettings() {
                             Default
                           </span>
                         )}
-                        {online !== undefined && (
-                          <span
-                            className={`px-2 py-0.5 text-xs rounded-full font-medium ${
-                              online
-                                ? "bg-green-100 text-green-700"
-                                : "bg-slate-200 text-slate-600"
-                            }`}
-                          >
-                            {online ? "Online" : "Offline"}
-                          </span>
-                        )}
                       </div>
                       <div className="flex items-center gap-2 mt-0.5">
                         <span className="text-xs text-slate-500 uppercase font-medium">
@@ -534,17 +488,11 @@ export default function PrinterSettings() {
                   </div>
                   <div className="flex items-center gap-1 flex-wrap justify-end">
                     <button
-                      onClick={() => testPrinterConnection(printer.id)}
-                      className="px-3 py-1.5 text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors"
-                    >
-                      Test
-                    </button>
-                    <button
-                      onClick={() => printTestOn(printer.id)}
-                      className="px-3 py-1.5 text-xs bg-primary/10 hover:bg-primary/20 text-primary rounded-lg transition-colors"
+                      onClick={() => sendTestPrint(printer.id)}
+                      className="px-3 py-1.5 text-xs bg-primary/10 text-primary hover:bg-primary/20 rounded-lg transition-colors"
                       disabled={loading}
                     >
-                      Print
+                      Test Print
                     </button>
                     {selectedPrinter !== printer.id && (
                       <button

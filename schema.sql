@@ -342,13 +342,61 @@ CREATE TRIGGER update_settings_updated_at BEFORE UPDATE ON settings FOR EACH ROW
 -- ============================================
 -- AUTO-GENERATE MR NUMBER FOR PATIENTS
 -- ============================================
+-- This system automatically generates unique MR numbers in format: MR-YYYY-XXXX
+-- Example: MR-2025-0001, MR-2025-0002, etc.
+-- The database trigger ensures no manual MR number entry is needed
+
+-- Clean up existing objects (to ensure fresh setup)
+DROP TRIGGER IF EXISTS trigger_set_patient_mr_number ON patients;
+DROP FUNCTION IF EXISTS set_patient_mr_number();
+DROP FUNCTION IF EXISTS generate_mr_number();
+DROP SEQUENCE IF EXISTS patient_mr_sequence;
 
 -- Step 1: Create a sequence for MR number generation
--- This sequence will be automatically adjusted based on existing data when you run the fix script
-CREATE SEQUENCE IF NOT EXISTS patient_mr_sequence START 1;
+CREATE SEQUENCE patient_mr_sequence START 1;
 
--- Step 2: Create function to generate unique MR numbers with collision detection
--- Format: MR-YYYY-XXXX (e.g., MR-2025-0001, MR-2025-0002)
+-- Step 2: Sync sequence with existing data (if any patients already exist)
+DO $$
+DECLARE
+    max_mr_num INTEGER := 0;
+    current_year TEXT := TO_CHAR(CURRENT_DATE, 'YYYY');
+    patient_record RECORD;
+BEGIN
+    -- Find highest MR number across ALL years (not just current)
+    -- This ensures the sequence is higher than any existing MR number
+    FOR patient_record IN
+        SELECT mr_number
+        FROM patients
+        WHERE mr_number ~ '^MR-[0-9]{4}-[0-9]+$'
+    LOOP
+        DECLARE
+            num_part INTEGER;
+        BEGIN
+            num_part := CAST(SPLIT_PART(patient_record.mr_number, '-', 3) AS INTEGER);
+            IF num_part > max_mr_num THEN
+                max_mr_num := num_part;
+            END IF;
+        EXCEPTION
+            WHEN OTHERS THEN
+                -- Skip invalid MR numbers
+                CONTINUE;
+        END;
+    END LOOP;
+
+    -- Set sequence to next available number
+    IF max_mr_num > 0 THEN
+        PERFORM setval('patient_mr_sequence', max_mr_num + 1, false);
+        RAISE NOTICE '✓ Synced sequence with existing data. Highest existing number: %, sequence starts at: %',
+            max_mr_num, max_mr_num + 1;
+        RAISE NOTICE '✓ Next MR number will be: MR-%-% (or higher if year-specific numbers exist)',
+            current_year, LPAD((max_mr_num + 1)::TEXT, 4, '0');
+    ELSE
+        RAISE NOTICE '✓ No existing MR numbers found. Starting from MR-%-0001', current_year;
+    END IF;
+END $$;
+
+-- Step 3: Create function to generate unique MR numbers with collision detection
+-- This function includes retry logic to handle race conditions
 CREATE OR REPLACE FUNCTION generate_mr_number()
 RETURNS TEXT AS $$
 DECLARE
@@ -356,39 +404,57 @@ DECLARE
     year_part TEXT;
     new_mr_number TEXT;
     max_existing INTEGER;
+    attempt INTEGER := 0;
+    max_attempts INTEGER := 10;
 BEGIN
-    -- Get current year
+    -- Get current year (format: YYYY)
     year_part := TO_CHAR(CURRENT_DATE, 'YYYY');
 
-    -- Find the highest existing MR number for current year pattern
-    SELECT COALESCE(
-        MAX(
-            CASE
-                WHEN mr_number ~ ('^MR-' || year_part || '-[0-9]+$')
-                THEN CAST(SPLIT_PART(mr_number, '-', 3) AS INTEGER)
-                ELSE 0
-            END
-        ),
-        0
-    ) INTO max_existing
-    FROM patients;
+    -- Loop with collision detection
+    LOOP
+        -- Find the highest existing MR number for current year pattern
+        SELECT COALESCE(
+            MAX(
+                CASE
+                    WHEN mr_number ~ ('^MR-' || year_part || '-[0-9]+$')
+                    THEN CAST(SPLIT_PART(mr_number, '-', 3) AS INTEGER)
+                    ELSE 0
+                END
+            ),
+            0
+        ) INTO max_existing
+        FROM patients;
 
-    -- Also check sequence value and use the higher one
-    next_id := GREATEST(max_existing + 1, nextval('patient_mr_sequence'));
+        -- Get next sequence value and compare with max existing
+        -- Use whichever is higher to ensure uniqueness
+        next_id := GREATEST(max_existing + 1, nextval('patient_mr_sequence'));
 
-    -- Update sequence if we used a higher value
-    IF next_id > currval('patient_mr_sequence') THEN
-        PERFORM setval('patient_mr_sequence', next_id);
-    END IF;
+        -- Update sequence if we're using a higher value than the sequence
+        IF next_id > currval('patient_mr_sequence') THEN
+            PERFORM setval('patient_mr_sequence', next_id, true);
+        END IF;
 
-    -- Format: MR-YYYY-XXXX (e.g., MR-2025-0001)
-    new_mr_number := 'MR-' || year_part || '-' || LPAD(next_id::TEXT, 4, '0');
+        -- Format: MR-YYYY-XXXX (e.g., MR-2025-0001)
+        new_mr_number := 'MR-' || year_part || '-' || LPAD(next_id::TEXT, 4, '0');
 
-    RETURN new_mr_number;
+        -- Check if this MR number already exists (collision detection)
+        IF NOT EXISTS (SELECT 1 FROM patients WHERE mr_number = new_mr_number) THEN
+            -- MR number is unique, return it
+            RETURN new_mr_number;
+        END IF;
+
+        -- If we get here, there was a collision, increment attempt counter
+        attempt := attempt + 1;
+        IF attempt >= max_attempts THEN
+            RAISE EXCEPTION 'Failed to generate unique MR number after % attempts', max_attempts;
+        END IF;
+
+        -- Continue loop to try again with next sequence value
+    END LOOP;
 END;
 $$ LANGUAGE plpgsql;
 
--- Step 3: Create trigger function to auto-assign MR number on insert
+-- Step 4: Create trigger function to auto-assign MR number on insert
 CREATE OR REPLACE FUNCTION set_patient_mr_number()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -399,9 +465,6 @@ BEGIN
     RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
-
--- Step 4: Drop existing trigger if it exists
-DROP TRIGGER IF EXISTS trigger_set_patient_mr_number ON patients;
 
 -- Step 5: Create trigger that fires before insert on patients table
 CREATE TRIGGER trigger_set_patient_mr_number
