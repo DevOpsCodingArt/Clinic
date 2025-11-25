@@ -86,7 +86,7 @@ class ThermalPrinterService {
    * @returns {string} Dashed line string
    */
   drawDashedLine() {
-    return "-".repeat(30); // 30 characters for SAM4S ELLIX30
+    return "-".repeat(32); // 32 characters for SAM4S ELLIX30
   }
 
   /**
@@ -120,7 +120,7 @@ class ThermalPrinterService {
       this.printer = new ThermalPrinter({
         type: PrinterTypes.EPSON, // ESC/POS compatible
         interface: "console", // Use console interface (no driver needed)
-        width: 30, // Reduced width for SAM4S ELLIX30
+        width: 32, // 32 characters for SAM4S ELLIX30
         characterSet: "PC437_USA",
         removeSpecialCharacters: false,
         lineCharacter: "-",
@@ -161,7 +161,15 @@ class ThermalPrinterService {
         phone = "",
       } = clinicInfo;
 
-      // Clinic header (centered, compact)
+      // Helper function for left-right alignment (30 chars total)
+      const leftRight = (left, right, width = 30) => {
+        const rightStr = String(right);
+        const leftStr = String(left);
+        const spaces = width - leftStr.length - rightStr.length;
+        return leftStr + " ".repeat(Math.max(1, spaces)) + rightStr;
+      };
+
+      // Clinic header (centered)
       this.printer.alignCenter();
       this.printer.bold(true);
       this.printer.println(clinicName);
@@ -174,26 +182,32 @@ class ThermalPrinterService {
         this.printer.println(`Ph: ${phone}`);
       }
 
-      this.printer.println(this.drawDashedLine());
+      this.printer.drawLine();
 
       // Test print header
       this.printer.bold(true);
       this.printer.println("*** TEST PRINT ***");
       this.printer.bold(false);
 
-      this.printer.println(this.drawDashedLine());
+      this.printer.drawLine();
 
-      // Date and time
-      this.printer.alignLeft();
+      // Date and time - centered with internal left/right alignment
       const now = new Date();
-      this.printer.println(`Date: ${now.toLocaleDateString()}`);
-      this.printer.println(`Time: ${now.toLocaleTimeString()}`);
-      this.printer.println(`Printer: ${this.currentPrinterName}`);
+      this.printer.println(leftRight("Date:", now.toLocaleDateString()));
+      this.printer.println(leftRight("Time:", now.toLocaleTimeString()));
 
-      this.printer.println(this.drawDashedLine());
+      // Printer name
+      const printerName = this.currentPrinterName || "Unknown";
+      if (printerName.length > 20) {
+        this.printer.println("Printer:");
+        this.printer.println(printerName.substring(0, 30));
+      } else {
+        this.printer.println(leftRight("Printer:", printerName));
+      }
 
-      // Status message
-      this.printer.alignCenter();
+      this.printer.drawLine();
+
+      // Status message (centered)
       this.printer.println("Printer is working correctly");
       this.printer.println("");
 
@@ -275,7 +289,12 @@ class ThermalPrinterService {
       this.printer.println(
         leftRight("Bill #:", invoiceNumber.substring(0, 17))
       );
-      this.printer.println(leftRight("Due Date:", dueDate));
+
+      // Only show due date if there's a balance due
+      if (balanceDue > 0 && dueDate) {
+        this.printer.println(leftRight("Due Date:", dueDate));
+      }
+
       this.printer.println(leftRight("Patient:", patientName.substring(0, 15)));
 
       this.printer.drawLine();
@@ -319,6 +338,11 @@ class ThermalPrinterService {
       // Footer
       this.printer.println("");
       this.printer.println(footerMessage);
+
+      // Print timestamp
+      const printTime = new Date();
+      const printTimestamp = `Printed: ${printTime.toLocaleDateString()} ${printTime.toLocaleTimeString()}`;
+      this.printer.println(printTimestamp);
 
       // Cut paper
       this.printer.newLine();

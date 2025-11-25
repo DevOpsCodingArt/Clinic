@@ -24,9 +24,9 @@ function createWindow() {
   mainWindow.loadURL(url);
 
   // Open DevTools for debugging
-  if (isDev) {
-    mainWindow.webContents.openDevTools();
-  }
+  // if (isDev) {
+  //   mainWindow.webContents.openDevTools();
+  // }
 
   mainWindow.on("closed", () => {
     mainWindow = null;
@@ -74,16 +74,19 @@ ipcMain.handle("printers:getAll", async (event) => {
   try {
     // Use the printer service to get all printers with better detection
     const printers = printerService.getAllPrinters();
-    console.log("[Printers] Found printers:", printers.map(p => p.name));
+    console.log(
+      "[Printers] Found printers:",
+      printers.map((p) => p.name)
+    );
 
     // Map to format expected by frontend
-    return printers.map(p => ({
+    return printers.map((p) => ({
       name: p.name,
       displayName: p.name,
       isDefault: false, // Will be determined by scoring in detectThermalPrinter
-      status: p.isPrinterOnline ? 'ready' : 'offline',
+      status: p.isPrinterOnline ? "ready" : "offline",
       port: p.port,
-      driver: p.driver
+      driver: p.driver,
     }));
   } catch (e) {
     console.error("[Printers] Error getting printers:", e);
@@ -132,48 +135,51 @@ ipcMain.handle("printers:printTest", async (event, { deviceName } = {}) => {
     return {
       success: result.success,
       deviceName: result.printerName,
-      reason: result.error || null
+      reason: result.error || null,
     };
   } catch (error) {
     console.error("[Print] Error:", error);
     return {
       success: false,
       reason: error.message,
-      deviceName: deviceName
+      deviceName: deviceName,
     };
   }
 });
 
-ipcMain.handle("printers:printInvoice", async (event, { deviceName, invoiceData } = {}) => {
-  console.log("[Print Invoice] Received deviceName:", deviceName);
-  console.log("[Print Invoice] Invoice data:", invoiceData);
+ipcMain.handle(
+  "printers:printInvoice",
+  async (event, { deviceName, invoiceData } = {}) => {
+    console.log("[Print Invoice] Received deviceName:", deviceName);
+    console.log("[Print Invoice] Invoice data:", invoiceData);
 
-  try {
-    // Initialize printer with the specified device name
-    if (deviceName) {
-      await printerService.setPrinter(deviceName);
-    } else {
-      await printerService.initialize();
+    try {
+      // Initialize printer with the specified device name
+      if (deviceName) {
+        await printerService.setPrinter(deviceName);
+      } else {
+        await printerService.initialize();
+      }
+
+      // Print invoice receipt using ESC/POS
+      const result = await printerService.printInvoiceReceipt(invoiceData);
+      console.log("[Print Invoice] Result:", result);
+
+      return {
+        success: result.success,
+        deviceName: result.printerName,
+        reason: result.error || null,
+      };
+    } catch (error) {
+      console.error("[Print Invoice] Error:", error);
+      return {
+        success: false,
+        reason: error.message,
+        deviceName: deviceName,
+      };
     }
-
-    // Print invoice receipt using ESC/POS
-    const result = await printerService.printInvoiceReceipt(invoiceData);
-    console.log("[Print Invoice] Result:", result);
-
-    return {
-      success: result.success,
-      deviceName: result.printerName,
-      reason: result.error || null
-    };
-  } catch (error) {
-    console.error("[Print Invoice] Error:", error);
-    return {
-      success: false,
-      reason: error.message,
-      deviceName: deviceName
-    };
   }
-});
+);
 
 // Non-print connectivity/status test
 ipcMain.handle(

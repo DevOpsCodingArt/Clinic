@@ -35,21 +35,25 @@ export default function InvoicePrintModal({ isOpen, onClose, invoiceId }) {
       setLoading(true);
 
       // Load invoice, clinic settings, and printer settings in parallel
-      const [invoiceData, clinicSettingsArr, printerSettingsArr] = await Promise.all([
-        db.invoices.getById(invoiceId),
-        db.settings.getByCategory("clinic"),
-        db.settings.getByCategory("printer"),
-      ]);
+      const [invoiceData, clinicSettingsArr, printerSettingsArr] =
+        await Promise.all([
+          db.invoices.getById(invoiceId),
+          db.settings.getByCategory("clinic"),
+          db.settings.getByCategory("printer"),
+        ]);
 
       setInvoice(invoiceData);
 
       // Parse clinic settings
       const parsedClinic = (clinicSettingsArr || []).reduce((acc, s) => {
         let value = s.setting_value;
-        if (s.setting_type === "boolean") value = value === "true" || value === true;
+        if (s.setting_type === "boolean")
+          value = value === "true" || value === true;
         if (s.setting_type === "number") value = parseFloat(value);
         if (s.setting_type === "json") {
-          try { value = JSON.parse(value); } catch (e) {}
+          try {
+            value = JSON.parse(value);
+          } catch (e) {}
         }
         acc[s.setting_key] = value;
         return acc;
@@ -76,7 +80,6 @@ export default function InvoicePrintModal({ isOpen, onClose, invoiceId }) {
           ? JSON.parse(savedPrinters.setting_value)
           : [],
       });
-
     } catch (err) {
       logger.error("Error loading data for print modal", err);
       toast.error("Failed to load invoice data");
@@ -102,7 +105,9 @@ export default function InvoicePrintModal({ isOpen, onClose, invoiceId }) {
     }
 
     if (!printerSettings.defaultPrinter) {
-      toast.error("No default printer configured. Please set up a printer in Settings.");
+      toast.error(
+        "No default printer configured. Please set up a printer in Settings."
+      );
       return;
     }
 
@@ -120,7 +125,7 @@ export default function InvoicePrintModal({ isOpen, onClose, invoiceId }) {
         invoiceNumber: invoice.invoice_number,
         dueDate: formatDate(invoice.due_date || invoice.invoice_date),
         patientName: invoice.patients?.name || "N/A",
-        items: (invoice.invoice_items || []).map(item => ({
+        items: (invoice.invoice_items || []).map((item) => ({
           name: item.description,
           quantity: item.quantity || 1,
           price: parseFloat(item.amount || 0),
@@ -163,7 +168,7 @@ export default function InvoicePrintModal({ isOpen, onClose, invoiceId }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       {/* Backdrop */}
       <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+        className="absolute inset-0 top-[-30%] bg-black/50 backdrop-blur-sm"
         onClick={onClose}
       />
 
@@ -176,7 +181,9 @@ export default function InvoicePrintModal({ isOpen, onClose, invoiceId }) {
               <Printer className="w-5 h-5 text-primary" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-slate-900">Print Receipt</h2>
+              <h2 className="text-lg font-bold text-slate-900">
+                Print Receipt
+              </h2>
               <p className="text-xs text-slate-500">Preview before printing</p>
             </div>
           </div>
@@ -217,12 +224,15 @@ export default function InvoicePrintModal({ isOpen, onClose, invoiceId }) {
                       {invoice.invoice_number}
                     </span>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-600">Due Date</span>
-                    <span className="text-slate-800">
-                      {formatDate(invoice.due_date || invoice.invoice_date)}
-                    </span>
-                  </div>
+                  {/* Only show due date if there's a balance due */}
+                  {balanceDue > 0 && (
+                    <div className="flex justify-between">
+                      <span className="text-slate-600">Due Date</span>
+                      <span className="text-slate-800">
+                        {formatDate(invoice.due_date || invoice.invoice_date)}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex justify-between">
                     <span className="text-slate-600">Patient</span>
                     <span className="text-slate-800">
@@ -255,9 +265,12 @@ export default function InvoicePrintModal({ isOpen, onClose, invoiceId }) {
                           {item.quantity || 1}
                         </span>
                         <span className="w-16 text-right text-slate-800">
-                          {parseFloat(item.amount || 0).toLocaleString("en-US", {
-                            minimumFractionDigits: 2,
-                          })}
+                          {parseFloat(item.amount || 0).toLocaleString(
+                            "en-US",
+                            {
+                              minimumFractionDigits: 2,
+                            }
+                          )}
                         </span>
                       </div>
                     </div>
@@ -272,19 +285,25 @@ export default function InvoicePrintModal({ isOpen, onClose, invoiceId }) {
                   <div className="flex justify-between">
                     <span className="text-slate-600">Subtotal</span>
                     <span className="text-slate-800">
-                      {total.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                      {total.toLocaleString("en-US", {
+                        minimumFractionDigits: 2,
+                      })}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-600">Paid</span>
                     <span className="text-slate-800">
-                      {paid.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                      {paid.toLocaleString("en-US", {
+                        minimumFractionDigits: 2,
+                      })}
                     </span>
                   </div>
                   <div className="flex justify-between font-bold text-sm mt-2">
                     <span className="text-slate-900">Balance Due</span>
                     <span className="text-slate-900">
-                      {balanceDue.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                      {balanceDue.toLocaleString("en-US", {
+                        minimumFractionDigits: 2,
+                      })}
                     </span>
                   </div>
                 </div>
@@ -296,6 +315,10 @@ export default function InvoicePrintModal({ isOpen, onClose, invoiceId }) {
                 <div className="text-center">
                   <p className="text-xs text-slate-600">
                     Thank you for your visit!
+                  </p>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Printed: {new Date().toLocaleDateString()}{" "}
+                    {new Date().toLocaleTimeString()}
                   </p>
                 </div>
               </div>
