@@ -50,7 +50,9 @@
       "Bash(node replace-all-colors.js:*)",
       "Bash(node final-color-replace.js:*)",
       "Bash(node final-cleanup.js:*)",
-      "Bash(node final-color-cleanup.js:*)"
+      "Bash(node final-color-cleanup.js:*)",
+      "Bash(npm i)",
+      "Bash(npm run:*)"
     ],
     "deny": [],
     "ask": []

@@ -86,7 +86,7 @@ class ThermalPrinterService {
    * @returns {string} Dashed line string
    */
   drawDashedLine() {
-    return "-".repeat(32); // 32 characters for SAM4S ELLIX30
+    return "-".repeat(48); // 48 characters for 80mm thermal paper
   }
 
   /**
@@ -120,7 +120,7 @@ class ThermalPrinterService {
       this.printer = new ThermalPrinter({
         type: PrinterTypes.EPSON, // ESC/POS compatible
         interface: "console", // Use console interface (no driver needed)
-        width: 32, // 32 characters for SAM4S ELLIX30
+        width: 48, // 48 characters for 80mm thermal paper (standard)
         characterSet: "PC437_USA",
         removeSpecialCharacters: false,
         lineCharacter: "-",
@@ -161,8 +161,8 @@ class ThermalPrinterService {
         phone = "",
       } = clinicInfo;
 
-      // Helper function for left-right alignment (30 chars total)
-      const leftRight = (left, right, width = 30) => {
+      // Helper function for left-right alignment (48 chars total for 80mm paper)
+      const leftRight = (left, right, width = 48) => {
         const rightStr = String(right);
         const leftStr = String(left);
         const spaces = width - leftStr.length - rightStr.length;
@@ -191,16 +191,17 @@ class ThermalPrinterService {
 
       this.printer.drawLine();
 
-      // Date and time - centered with internal left/right alignment
+      // Date and time - left aligned for full width
+      this.printer.alignLeft();
       const now = new Date();
       this.printer.println(leftRight("Date:", now.toLocaleDateString()));
       this.printer.println(leftRight("Time:", now.toLocaleTimeString()));
 
       // Printer name
       const printerName = this.currentPrinterName || "Unknown";
-      if (printerName.length > 20) {
+      if (printerName.length > 30) {
         this.printer.println("Printer:");
-        this.printer.println(printerName.substring(0, 30));
+        this.printer.println(printerName.substring(0, 48));
       } else {
         this.printer.println(leftRight("Printer:", printerName));
       }
@@ -208,6 +209,7 @@ class ThermalPrinterService {
       this.printer.drawLine();
 
       // Status message (centered)
+      this.printer.alignCenter();
       this.printer.println("Printer is working correctly");
       this.printer.println("");
 
@@ -268,8 +270,8 @@ class ThermalPrinterService {
         footerMessage = "Thank you for your visit!",
       } = invoiceData;
 
-      // Helper function for left-right alignment (30 chars total)
-      const leftRight = (left, right, width = 30) => {
+      // Helper function for left-right alignment (48 chars total for 80mm paper)
+      const leftRight = (left, right, width = 48) => {
         const rightStr = String(right);
         const leftStr = String(left);
         const spaces = width - leftStr.length - rightStr.length;
@@ -285,33 +287,32 @@ class ThermalPrinterService {
 
       this.printer.drawLine();
 
-      // Invoice details - centered with internal left/right alignment
-      this.printer.println(
-        leftRight("Bill #:", invoiceNumber.substring(0, 17))
-      );
+      // Invoice details - left aligned for full width
+      this.printer.alignLeft();
+      this.printer.println(leftRight("Bill #:", invoiceNumber.substring(0, 30)));
 
       // Only show due date if there's a balance due
       if (balanceDue > 0 && dueDate) {
         this.printer.println(leftRight("Due Date:", dueDate));
       }
 
-      this.printer.println(leftRight("Patient:", patientName.substring(0, 15)));
+      this.printer.println(leftRight("Patient:", patientName.substring(0, 30)));
 
       this.printer.drawLine();
 
-      // Items header - full width, minimal margins
+      // Items header - full width for 48 char paper
       this.printer.bold(true);
-      this.printer.println("Description      Qty    Amount");
+      this.printer.println("Description                      Qty     Amount");
       this.printer.bold(false);
 
-      // Items - full 30 char width: Name(16) + Qty(4) + Amount(10) = 30
+      // Items - full 48 char width: Name(32) + Qty(6) + Amount(10) = 48
       items.forEach((item) => {
         // Clean item name - remove doctor names
         let itemName = item.name || "Item";
         itemName = itemName.replace(/\s*-\s*Dr\.?\s*\w*/gi, "").trim();
-        itemName = itemName.substring(0, 16).padEnd(16); // 16 chars for name
+        itemName = itemName.substring(0, 32).padEnd(32); // 32 chars for name
 
-        const itemQty = String(item.quantity || 1).padStart(2).padEnd(4); // 4 chars for qty
+        const itemQty = String(item.quantity || 1).padStart(3).padEnd(6); // 6 chars for qty
         const itemPrice =
           typeof item.price === "number"
             ? item.price.toFixed(2).padStart(10)
@@ -322,20 +323,22 @@ class ThermalPrinterService {
 
       this.printer.drawLine();
 
-      // Totals - centered with internal left/right
+      // Totals - left aligned for full width
+      this.printer.alignLeft();
       this.printer.println(leftRight("Subtotal:", subtotal.toFixed(2)));
       this.printer.println(leftRight("Paid:", paid.toFixed(2)));
 
       this.printer.println("");
 
-      // Balance Due (bold) - centered
+      // Balance Due (bold)
       this.printer.bold(true);
       this.printer.println(leftRight("Balance Due:", balanceDue.toFixed(2)));
       this.printer.bold(false);
 
       this.printer.drawLine();
 
-      // Footer
+      // Footer - centered
+      this.printer.alignCenter();
       this.printer.println("");
       this.printer.println(footerMessage);
 
