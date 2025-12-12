@@ -85,7 +85,7 @@ export class ErrorBoundary extends React.Component {
               <div className="flex flex-col sm:flex-row gap-3">
                 <button
                   onClick={this.handleReset}
-                  className="flex-1 flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-primary to-primary text-white font-semibold rounded-xl hover:from-primary-dark hover:to-primary-dark transition-all duration-200 shadow-lg shadow-blue-500/30"
+                  className="flex-1 flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-primary to-primary text-white font-semibold rounded-xl hover:from-primary-dark hover:to-primary-dark transition-all duration-200 shadow-lg shadow-primary/30"
                 >
                   <RefreshCw className="w-5 h-5" />
                   Try Again

@@ -175,7 +175,7 @@ export default function ViewInvoiceModal({ isOpen, onClose, invoiceId }) {
         head: [["#", "Description", "Qty", "Unit Price", "Amount"]],
         body: tableData,
         theme: "striped",
-        headStyles: { fillColor: [41, 128, 185], textColor: 255, fontStyle: "bold" },
+        headStyles: { fillColor: [26, 48, 120], textColor: 255, fontStyle: "bold" },
         styles: { fontSize: 9 },
         columnStyles: {
           0: { cellWidth: 10, halign: "center" },
@@ -269,7 +269,7 @@ export default function ViewInvoiceModal({ isOpen, onClose, invoiceId }) {
               justify-content: space-between;
               margin-bottom: 40px;
               padding-bottom: 20px;
-              border-bottom: 2px solid #2563eb;
+              border-bottom: 2px solid #1a3078;
             }
             .clinic-info {
               display: flex;
@@ -307,7 +307,7 @@ export default function ViewInvoiceModal({ isOpen, onClose, invoiceId }) {
             }
             .invoice-meta h2 {
               font-size: 28px;
-              color: #2563eb;
+              color: #1a3078;
               margin-bottom: 5px;
             }
             .invoice-meta p {
@@ -363,7 +363,7 @@ export default function ViewInvoiceModal({ isOpen, onClose, invoiceId }) {
               margin-bottom: 30px;
             }
             th {
-              background: #2563eb;
+              background: #1a3078;
               color: white;
               padding: 12px;
               text-align: left;

@@ -403,7 +403,7 @@ export default function PatientFormDesignerPage() {
                         type="checkbox"
                         checked={field.enabled}
                         onChange={() => handleToggleEnabled(field.id)}
-                        className="w-5 h-5 text-primary border-slate-300 rounded focus:ring-2 focus:ring-primary cursor-pointer"
+                        className="w-5 h-5 accent-primary border-slate-300 rounded focus:ring-2 focus:ring-primary cursor-pointer"
                       />
                     </div>
 

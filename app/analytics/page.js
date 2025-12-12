@@ -604,7 +604,7 @@ export default function AnalyticsPage() {
                 }}
                 formatter={(value) => [`Rs ${value.toLocaleString()}`, 'Revenue']}
               />
-              <Line type="monotone" dataKey="revenue" stroke="#3b82f6" strokeWidth={3} dot={{ fill: '#3b82f6', r: 6 }} />
+              <Line type="monotone" dataKey="revenue" stroke="#1a3078" strokeWidth={3} dot={{ fill: '#1a3078', r: 6 }} />
             </LineChart>
           </ResponsiveContainer>
         ) : (

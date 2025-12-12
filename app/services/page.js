@@ -239,7 +239,7 @@ function ServicesPageInner() {
           </button>
           <button
             onClick={() => setShowAddModal(true)}
-            className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-primary-600 to-primary-700 text-white rounded-lg hover:from-primary-700 hover:to-primary-800 transition-all shadow-lg hover:shadow-xl"
+            className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-primary to-primary-dark text-white rounded-lg hover:from-primary-dark hover:to-primary-dark transition-all shadow-lg hover:shadow-xl"
           >
             <Briefcase className="w-5 h-5" />
             <span className="font-medium">Add New Service</span>
@@ -326,7 +326,7 @@ function ServicesPageInner() {
                 onClick={() => setTypeFilter(type)}
                 className={`px-4 py-2 rounded-lg font-medium transition-all ${
                   typeFilter === type
-                    ? "bg-gradient-to-r from-primary-600 to-primary-700 text-white shadow-md"
+                    ? "bg-gradient-to-r from-primary to-primary-dark text-white shadow-md"
                     : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                 }`}
               >
@@ -340,7 +340,7 @@ function ServicesPageInner() {
               onClick={() => setViewMode("list")}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md font-medium text-sm transition-all ${
                 viewMode === "list"
-                  ? "bg-white text-primary-600 shadow-sm"
+                  ? "bg-white text-primary shadow-sm"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
@@ -351,7 +351,7 @@ function ServicesPageInner() {
               onClick={() => setViewMode("card")}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md font-medium text-sm transition-all ${
                 viewMode === "card"
-                  ? "bg-white text-primary-600 shadow-sm"
+                  ? "bg-white text-primary shadow-sm"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >

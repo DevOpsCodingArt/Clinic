@@ -7,6 +7,7 @@ export default function StatCard({
   subtitle,
   gradient = false,
   gradientClass = 'gradient-primary',
+  solidColor = null,
   variant = 'default',
   trend,
   trendDirection = 'up',
@@ -23,12 +24,24 @@ export default function StatCard({
     info: 'bg-info-50 border border-info-200 hover:border-info-300',
   };
 
-  const backgroundClass = gradient
+  const solidColors = {
+    primary: 'bg-primary text-white',
+    secondary: 'bg-secondary text-white',
+    success: 'bg-emerald-500 text-white',
+    danger: 'bg-red-500 text-white',
+    warning: 'bg-amber-500 text-white',
+    info: 'bg-primary text-white',
+  };
+
+  const backgroundClass = solidColor
+    ? solidColors[solidColor]
+    : gradient
     ? `${gradientClass} text-white`
     : variantClasses[variant];
 
-  const textColorClass = gradient ? 'text-white' : 'text-slate-900';
-  const subtitleColorClass = gradient ? 'text-white/80' : 'text-slate-600';
+  const isSolidOrGradient = solidColor || gradient;
+  const textColorClass = isSolidOrGradient ? 'text-white' : 'text-slate-900';
+  const subtitleColorClass = isSolidOrGradient ? 'text-white/80' : 'text-slate-600';
 
   const trendColor = trendDirection === 'up' ? 'text-success-600' : 'text-danger-600';
   const trendSymbol = trendDirection === 'up' ? '↑' : '↓';
@@ -38,11 +51,11 @@ export default function StatCard({
       <div className={`${baseClasses} ${backgroundClass}`}>
         <div className="animate-pulse">
           <div className="flex items-start justify-between mb-4">
-            <div className={`w-12 h-12 rounded-lg ${gradient ? 'bg-white/20' : 'bg-slate-200'}`}></div>
+            <div className={`w-12 h-12 rounded-lg ${isSolidOrGradient ? 'bg-white/20' : 'bg-slate-200'}`}></div>
           </div>
-          <div className={`h-4 ${gradient ? 'bg-white/20' : 'bg-slate-200'} rounded w-24 mb-2`}></div>
-          <div className={`h-8 ${gradient ? 'bg-white/20' : 'bg-slate-200'} rounded w-16 mb-2`}></div>
-          <div className={`h-3 ${gradient ? 'bg-white/20' : 'bg-slate-200'} rounded w-32`}></div>
+          <div className={`h-4 ${isSolidOrGradient ? 'bg-white/20' : 'bg-slate-200'} rounded w-24 mb-2`}></div>
+          <div className={`h-8 ${isSolidOrGradient ? 'bg-white/20' : 'bg-slate-200'} rounded w-16 mb-2`}></div>
+          <div className={`h-3 ${isSolidOrGradient ? 'bg-white/20' : 'bg-slate-200'} rounded w-32`}></div>
         </div>
       </div>
     );
@@ -57,11 +70,11 @@ export default function StatCard({
         {Icon && (
           <div
             className={`p-3 rounded-lg ${
-              gradient
+              isSolidOrGradient
                 ? 'bg-white/20 text-white'
                 : `${
                     variant === 'default'
-                      ? 'bg-primary-100 text-primary-600'
+                      ? 'bg-primary/10 text-primary'
                       : `bg-${variant}-100 text-${variant}-600`
                   }`
             }`}
@@ -70,7 +83,7 @@ export default function StatCard({
           </div>
         )}
         {trend && (
-          <div className={`text-sm font-semibold ${trendColor}`}>
+          <div className={`text-sm font-semibold ${isSolidOrGradient ? 'text-white/90' : trendColor}`}>
             {trendSymbol} {trend}%
           </div>
         )}

@@ -176,7 +176,7 @@ export default function EditPatientModal({
               disabled={loading}
               className={`flex-1 px-3 py-2 rounded-md text-sm font-medium transition-all ${
                 activeTab === tab.id
-                  ? "bg-white text-primary-600 shadow-sm"
+                  ? "bg-white text-primary shadow-sm"
                   : "text-slate-600 hover:text-slate-800 hover:bg-slate-50"
               }`}
             >

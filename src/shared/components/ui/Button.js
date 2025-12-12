@@ -16,7 +16,7 @@ export default function Button({
   // Variant styles
   const variantClasses = {
     primary:
-      'bg-primary-600 text-white hover:bg-primary-700 active:bg-primary-800 focus:ring-primary-500',
+      'bg-primary text-white hover:bg-primary-dark active:bg-primary-dark focus:ring-primary',
     secondary:
       'bg-slate-200 text-slate-900 hover:bg-slate-300 active:bg-slate-400 focus:ring-slate-400',
     success:
@@ -25,11 +25,11 @@ export default function Button({
       'bg-danger-500 text-white hover:bg-danger-600 active:bg-danger-700 focus:ring-danger-500',
     warning:
       'bg-warning-500 text-white hover:bg-warning-600 active:bg-warning-700 focus:ring-warning-500',
-    info: 'bg-info-600 text-white hover:bg-info-700 active:bg-info-800 focus:ring-info-500',
+    info: 'bg-primary text-white hover:bg-primary-dark active:bg-primary-dark focus:ring-primary',
     outline:
-      'border-2 border-primary-600 text-primary-600 hover:bg-primary-50 active:bg-primary-100 focus:ring-primary-500',
+      'border-2 border-primary text-primary hover:bg-primary/10 active:bg-primary/20 focus:ring-primary',
     ghost:
-      'text-primary-600 hover:bg-primary-50 active:bg-primary-100 focus:ring-primary-500',
+      'text-primary hover:bg-primary/10 active:bg-primary/20 focus:ring-primary',
   };
 
   // Size styles

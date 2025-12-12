@@ -125,8 +125,7 @@ export default function DashboardPage() {
           title="Today's Appointments"
           value={stats.todayAppointments}
           subtitle="Today's Schedule"
-          gradient={true}
-          gradientClass="gradient-info"
+          solidColor="primary"
           loading={loading}
         />
         <StatCard
@@ -139,8 +138,7 @@ export default function DashboardPage() {
               8% vs last month
             </span>
           }
-          gradient={true}
-          gradientClass="gradient-purple"
+          solidColor="primary"
           loading={loading}
         />
         <StatCard
@@ -148,8 +146,7 @@ export default function DashboardPage() {
           title="Completed"
           value={stats.completedAppointments}
           subtitle="Appointments"
-          gradient={true}
-          gradientClass="gradient-success"
+          solidColor="success"
           loading={loading}
         />
         <StatCard
@@ -157,8 +154,7 @@ export default function DashboardPage() {
           title="Cancelled"
           value={stats.cancelledAppointments}
           subtitle="Appointments"
-          gradient={true}
-          gradientClass="gradient-danger"
+          solidColor="danger"
           loading={loading}
         />
       </div>

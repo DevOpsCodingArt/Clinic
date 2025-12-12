@@ -10,18 +10,13 @@ import {
   Check,
   Settings as SettingsIcon,
   Upload,
-  Download,
   Camera,
   X,
   Printer,
 } from "lucide-react";
 import { useToast } from "@/shared/components/ui";
 import { useAuth } from "@/lib/AuthContext";
-import {
-  ExportModal,
-  ImportModal,
-  PrinterSettings,
-} from "@/features/settings/components";
+import { PrinterSettings } from "@/features/settings/components";
 import { useClinicSettings } from "@/lib/ClinicSettingsContext";
 
 export default function SettingsPage() {
@@ -34,22 +29,6 @@ export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState("clinic");
   const [successMessage, setSuccessMessage] = useState("");
   const fileInputRef = useRef(null);
-
-  // Export modal state
-  const [showExportModal, setShowExportModal] = useState(false);
-  const [exportSelection, setExportSelection] = useState({
-    patients: true,
-    doctors: true,
-    staff: true,
-    appointments: true,
-    services: true,
-    invoices: true,
-  });
-
-  // Import modal state
-  const [showImportModal, setShowImportModal] = useState(false);
-  const [importPreviewData, setImportPreviewData] = useState(null);
-  const [importFile, setImportFile] = useState(null);
 
   // Settings State
   const [clinicSettings, setClinicSettings] = useState({});
@@ -287,220 +266,24 @@ export default function SettingsPage() {
     toast.success("Logo removed! Don't forget to save changes.");
   };
 
-  const handleExportWithSelection = async (selection, format) => {
-    setLoading(true);
-
-    try {
-      toast.info("Preparing export...");
-
-      const exportData = {};
-
-      if (selection.patients) {
-        const { data } = await db.patients.getAll({ page: 1, limit: 10000 });
-        exportData.patients = data;
-      }
-      if (selection.doctors) {
-        const { data } = await db.doctors.getAll({ page: 1, limit: 10000 });
-        exportData.doctors = data;
-      }
-      if (selection.staff) {
-        const { data } = await db.staff.getAll({ page: 1, limit: 10000 });
-        exportData.staff = data;
-      }
-      if (selection.appointments) {
-        const { data } = await db.appointments.getAll({
-          page: 1,
-          limit: 10000,
-        });
-        exportData.appointments = data;
-      }
-      if (selection.services) {
-        const { data } = await db.services.getAll({ page: 1, limit: 10000 });
-        exportData.services = data;
-      }
-      if (selection.invoices) {
-        const { data } = await db.invoices.getAll({ page: 1, limit: 10000 });
-        exportData.invoices = data;
-      }
-
-      const totalRecords = Object.values(exportData).reduce(
-        (sum, arr) => sum + arr.length,
-        0
-      );
-
-      if (totalRecords === 0) {
-        toast.warning("No data available to export.");
-        setLoading(false);
-        return;
-      }
-
-      const fullExportData = {
-        created_at: new Date().toISOString(),
-        version: "1.0",
-        settings: {
-          clinicSettings,
-          businessHours,
-        },
-        data: exportData,
-        metadata: {
-          total_records: totalRecords,
-          exported_by: user?.email || "Unknown",
-          export_date: new Date().toLocaleString(),
-        },
-      };
-
-      // Download based on format
-      if (format === "json") {
-        const blob = new Blob([JSON.stringify(fullExportData, null, 2)], {
-          type: "application/json",
-        });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `clinical-export-${
-          new Date().toISOString().split("T")[0]
-        }.json`;
-        a.click();
-        URL.revokeObjectURL(url);
-      }
-
-      toast.success(`Exported ${totalRecords} records successfully!`);
-      setShowExportModal(false);
-    } catch (error) {
-      console.error("Export error:", error);
-      toast.error(`Export failed: ${error.message}`);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleImportFile = (file) => {
-    if (file.type === "application/json") {
-      const reader = new FileReader();
-      reader.onload = async (e) => {
-        try {
-          const text = await file.text();
-          const importData = JSON.parse(text);
-
-          // Validate import data structure
-          if (!importData.data || typeof importData.data !== "object") {
-            toast.error("Invalid import file format");
-            return;
-          }
-
-          setImportPreviewData(importData);
-          setImportFile(file);
-          setShowImportModal(true);
-        } catch (error) {
-          toast.error("Failed to read import file");
-        }
-      };
-      reader.readAsText(file);
-    } else {
-      toast.error("Please upload a JSON file");
-    }
-  };
-
-  const handleImportData = async () => {
-    if (!importPreviewData) {
-      toast.error("No import data available");
-      return;
-    }
-
-    setLoading(true);
-
-    try {
-      toast.info("Importing data...");
-
-      const data = importPreviewData.data;
-      let importedCount = 0;
-
-      // Import patients
-      if (data.patients && data.patients.length > 0) {
-        for (const patient of data.patients) {
-          const { id, ...patientData } = patient;
-          await db.patients.create(patientData);
-          importedCount++;
-        }
-      }
-
-      // Import doctors
-      if (data.doctors && data.doctors.length > 0) {
-        for (const doctor of data.doctors) {
-          const { id, ...doctorData } = doctor;
-          await db.doctors.create(doctorData);
-          importedCount++;
-        }
-      }
-
-      // Import staff
-      if (data.staff && data.staff.length > 0) {
-        for (const staffMember of data.staff) {
-          const { id, ...staffData } = staffMember;
-          await db.staff.create(staffData);
-          importedCount++;
-        }
-      }
-
-      // Import appointments
-      if (data.appointments && data.appointments.length > 0) {
-        for (const appointment of data.appointments) {
-          const { id, ...appointmentData } = appointment;
-          await db.appointments.create(appointmentData);
-          importedCount++;
-        }
-      }
-
-      // Import services
-      if (data.services && data.services.length > 0) {
-        for (const service of data.services) {
-          const { id, ...serviceData } = service;
-          await db.services.create(serviceData);
-          importedCount++;
-        }
-      }
-
-      // Import invoices
-      if (data.invoices && data.invoices.length > 0) {
-        for (const invoice of data.invoices) {
-          const { id, ...invoiceData } = invoice;
-          await db.invoices.create(invoiceData);
-          importedCount++;
-        }
-      }
-
-      toast.success(`Successfully imported ${importedCount} records!`);
-      setShowImportModal(false);
-      setImportPreviewData(null);
-      setImportFile(null);
-    } catch (error) {
-      console.error("Import error:", error);
-      toast.error(
-        `Import failed: ${error.message || "Database error occurred"}`
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const tabs = [
     {
       id: "clinic",
       label: "Clinic Profile",
       icon: Building2,
-      color: "from-primary to-primary",
+      color: "from-primary to-primary-dark",
     },
     {
       id: "hours",
       label: "Business Hours",
       icon: Clock,
-      color: "from-secondary to-secondary",
+      color: "from-primary to-primary-dark",
     },
     {
       id: "printer",
       label: "Printer",
       icon: Printer,
-      color: "from-purple-600 to-purple-600",
+      color: "from-primary to-primary-dark",
     },
   ];
 
@@ -515,7 +298,7 @@ export default function SettingsPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-primary/5 to-primary/5">
       {/* Header */}
-      <div className="bg-gradient-to-r from-primary to-primary text-white px-8 py-8 shadow-xl">
+      <div className="bg-gradient-to-r from-primary to-primary-dark text-white px-8 py-8 shadow-xl">
         <div className="max-w-7xl mx-auto">
           <div className="flex items-center justify-between">
             <div>
@@ -523,28 +306,9 @@ export default function SettingsPage() {
                 <SettingsIcon className="w-10 h-10" />
                 System Settings
               </h1>
-              <p className="text-primary-light text-lg">
+              <p className="text-white/80 text-lg">
                 Manage your clinic configuration and preferences
               </p>
-            </div>
-            <div className="flex gap-3">
-              <button
-                onClick={() => setShowExportModal(true)}
-                className="flex items-center gap-2 px-6 py-3 bg-white/20 hover:bg-white/30 backdrop-blur-sm rounded-lg transition-all shadow-lg hover:shadow-xl"
-              >
-                <Download className="w-5 h-5" />
-                Export Data
-              </button>
-              <label className="flex items-center gap-2 px-6 py-3 bg-white/20 hover:bg-white/30 backdrop-blur-sm rounded-lg transition-all shadow-lg hover:shadow-xl cursor-pointer">
-                <Upload className="w-5 h-5" />
-                Import Data
-                <input
-                  type="file"
-                  accept=".json"
-                  onChange={(e) => handleImportFile(e.target.files[0])}
-                  className="hidden"
-                />
-              </label>
             </div>
           </div>
         </div>
@@ -553,7 +317,7 @@ export default function SettingsPage() {
       {/* Success Message */}
       {successMessage && (
         <div className="fixed top-4 right-4 z-50 animate-slide-in-right">
-          <div className="bg-secondary text-white px-6 py-4 rounded-lg shadow-2xl flex items-center gap-3">
+          <div className="bg-primary text-white px-6 py-4 rounded-lg shadow-2xl flex items-center gap-3">
             <Check className="w-6 h-6" />
             <span className="font-medium">{successMessage}</span>
           </div>
@@ -776,7 +540,7 @@ export default function SettingsPage() {
             <div className="animate-fade-in">
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-                  <Clock className="w-6 h-6 text-secondary" />
+                  <Clock className="w-6 h-6 text-primary" />
                   Business Hours
                 </h2>
                 <button
@@ -792,7 +556,7 @@ export default function SettingsPage() {
                     );
                   }}
                   disabled={loading}
-                  className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-secondary to-secondary text-white rounded-lg hover:from-secondary hover:to-secondary-dark disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-md hover:shadow-lg"
+                  className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-primary to-primary-dark text-white rounded-lg hover:from-primary hover:to-primary-dark disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-md hover:shadow-lg"
                 >
                   <Save className="w-5 h-5" />
                   {loading ? "Saving..." : "Save Business Hours"}
@@ -800,9 +564,9 @@ export default function SettingsPage() {
               </div>
 
               {/* Appointment Scheduling Settings */}
-              <div className="mb-6 p-5 bg-gradient-to-r from-primary/5 to-secondary/5 rounded-xl border-2 border-secondary/20">
+              <div className="mb-6 p-5 bg-gradient-to-r from-primary/5 to-primary/5 rounded-xl border-2 border-primary/20">
                 <h3 className="text-lg font-bold text-slate-900 mb-3 flex items-center gap-2">
-                  <Clock className="w-5 h-5 text-secondary" />
+                  <Clock className="w-5 h-5 text-primary" />
                   Appointment Scheduling
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -823,7 +587,7 @@ export default function SettingsPage() {
                             parseInt(e.target.value) || 15,
                         })
                       }
-                      className="w-full px-4 py-2 border border-secondary/30 rounded-lg focus:ring-2 focus:ring-secondary focus:border-transparent outline-none"
+                      className="w-full px-4 py-2 border border-primary/30 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
                     />
                     <p className="text-sm text-slate-500 mt-1">
                       Minimum time gap between appointments
@@ -857,7 +621,7 @@ export default function SettingsPage() {
                             [`${day}_enabled`]: e.target.checked,
                           })
                         }
-                        className="w-5 h-5 text-secondary rounded focus:ring-secondary"
+                        className="w-5 h-5 accent-primary rounded focus:ring-primary"
                       />
                       <span className="font-medium text-slate-900 w-32 capitalize">
                         {day}
@@ -877,7 +641,7 @@ export default function SettingsPage() {
                                   [`${day}_open`]: e.target.value,
                                 })
                               }
-                              className="px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-secondary focus:border-transparent outline-none"
+                              className="px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
                             />
                           </div>
                           <div>
@@ -893,7 +657,7 @@ export default function SettingsPage() {
                                   [`${day}_close`]: e.target.value,
                                 })
                               }
-                              className="px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-secondary focus:border-transparent outline-none"
+                              className="px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
                             />
                           </div>
                         </div>
@@ -912,27 +676,6 @@ export default function SettingsPage() {
           {activeTab === "printer" && <PrinterSettings />}
         </div>
       </div>
-
-      {/* Modals */}
-      <ExportModal
-        isOpen={showExportModal}
-        onClose={() => setShowExportModal(false)}
-        onExport={handleExportWithSelection}
-        exportSelection={exportSelection}
-        setExportSelection={setExportSelection}
-      />
-
-      <ImportModal
-        isOpen={showImportModal}
-        onClose={() => {
-          setShowImportModal(false);
-          setImportPreviewData(null);
-          setImportFile(null);
-        }}
-        onImport={handleImportData}
-        previewData={importPreviewData}
-        loading={loading}
-      />
     </div>
   );
 }

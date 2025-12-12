@@ -1,125 +1,160 @@
-'use client'
+"use client";
 
-import { Suspense, useState, useMemo, useEffect } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
-import { Users, Search, Phone, Trash2, Eye, LayoutGrid, List, Mail, MapPin, Droplet, User } from 'lucide-react'
-import { ViewPatientModal } from '@/features/patients/components'
-import { useToast, ConfirmDialog, Pagination, PersonAvatar } from '@/shared/components/ui'
-import { usePatients, usePatientStats, useDeletePatient, useInvalidateQueries } from '@/hooks/useData'
-import { useDebounce } from '@/hooks/useDebounce'
+import { Suspense, useState, useMemo, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+  Users,
+  Search,
+  Phone,
+  Trash2,
+  Eye,
+  LayoutGrid,
+  List,
+  Mail,
+  MapPin,
+  Droplet,
+  User,
+} from "lucide-react";
+import { ViewPatientModal } from "@/features/patients/components";
+import {
+  useToast,
+  ConfirmDialog,
+  Pagination,
+  PersonAvatar,
+} from "@/shared/components/ui";
+import {
+  usePatients,
+  usePatientStats,
+  useDeletePatient,
+  useInvalidateQueries,
+} from "@/hooks/useData";
+import { useDebounce } from "@/hooks/useDebounce";
 
 function PatientsPageInner() {
-  const router = useRouter()
-  const searchParams = useSearchParams()
-  const toast = useToast()
-  const [searchName, setSearchName] = useState('')
-  const [searchMR, setSearchMR] = useState('')
-  const [searchPhone, setSearchPhone] = useState('')
-  const [genderFilter, setGenderFilter] = useState('All')
-  const [selectedPatient, setSelectedPatient] = useState(null)
-  const [showViewModal, setShowViewModal] = useState(false)
-  const [viewMode, setViewMode] = useState('list') // 'list' or 'card'
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const toast = useToast();
+  const [searchName, setSearchName] = useState("");
+  const [searchMR, setSearchMR] = useState("");
+  const [searchPhone, setSearchPhone] = useState("");
+  const [genderFilter, setGenderFilter] = useState("All");
+  const [selectedPatient, setSelectedPatient] = useState(null);
+  const [showViewModal, setShowViewModal] = useState(false);
+  const [viewMode, setViewMode] = useState("list"); // 'list' or 'card'
 
   // Pagination states
-  const [currentPage, setCurrentPage] = useState(1)
-  const [itemsPerPage, setItemsPerPage] = useState(10)
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
   // Confirm dialog states
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
-  const [patientToDelete, setPatientToDelete] = useState(null)
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [patientToDelete, setPatientToDelete] = useState(null);
 
   // Debounce search inputs for better performance
-  const debouncedSearchName = useDebounce(searchName, 300)
-  const debouncedSearchMR = useDebounce(searchMR, 300)
-  const debouncedSearchPhone = useDebounce(searchPhone, 300)
+  const debouncedSearchName = useDebounce(searchName, 300);
+  const debouncedSearchMR = useDebounce(searchMR, 300);
+  const debouncedSearchPhone = useDebounce(searchPhone, 300);
 
   // Fetch patients with event-based data synchronization
-  const { data: patientsData, isLoading } = usePatients({ page: 1, limit: 500 })
-  const { data: stats } = usePatientStats()
+  const { data: patientsData, isLoading } = usePatients({
+    page: 1,
+    limit: 500,
+  });
+  const { data: stats } = usePatientStats();
 
   // Delete mutation with automatic refetch
-  const deleteMutation = useDeletePatient()
-  const { invalidatePatients } = useInvalidateQueries()
+  const deleteMutation = useDeletePatient();
+  const { invalidatePatients } = useInvalidateQueries();
 
   // Memoize filtered patients to avoid unnecessary recalculations
   const filteredPatients = useMemo(() => {
-    let filtered = patientsData || []
+    let filtered = patientsData || [];
 
     // Apply gender filter
-    if (genderFilter !== 'All') {
-      filtered = filtered.filter(p => p.gender === genderFilter)
+    if (genderFilter !== "All") {
+      filtered = filtered.filter((p) => p.gender === genderFilter);
     }
 
     // Apply name search
     if (debouncedSearchName.trim()) {
-      filtered = filtered.filter(p =>
+      filtered = filtered.filter((p) =>
         p.name?.toLowerCase().includes(debouncedSearchName.toLowerCase())
-      )
+      );
     }
 
     // Apply MR number search
     if (debouncedSearchMR.trim()) {
-      filtered = filtered.filter(p =>
+      filtered = filtered.filter((p) =>
         p.mr_number?.toLowerCase().includes(debouncedSearchMR.toLowerCase())
-      )
+      );
     }
 
     // Apply phone search
     if (debouncedSearchPhone.trim()) {
-      filtered = filtered.filter(p =>
+      filtered = filtered.filter((p) =>
         p.phone?.includes(debouncedSearchPhone)
-      )
+      );
     }
 
-    return filtered
-  }, [patientsData, genderFilter, debouncedSearchName, debouncedSearchMR, debouncedSearchPhone])
+    return filtered;
+  }, [
+    patientsData,
+    genderFilter,
+    debouncedSearchName,
+    debouncedSearchMR,
+    debouncedSearchPhone,
+  ]);
 
   const handleDelete = (id) => {
-    setPatientToDelete(id)
-    setShowDeleteConfirm(true)
-  }
+    setPatientToDelete(id);
+    setShowDeleteConfirm(true);
+  };
 
   const confirmDelete = async () => {
     try {
-      await deleteMutation.mutateAsync(patientToDelete)
-      toast.success('Patient deleted successfully')
-      setShowDeleteConfirm(false)
-      setPatientToDelete(null)
+      await deleteMutation.mutateAsync(patientToDelete);
+      toast.success("Patient deleted successfully");
+      setShowDeleteConfirm(false);
+      setPatientToDelete(null);
     } catch (error) {
-      console.error('Error deleting patient:', error)
-      toast.error('Failed to delete patient. Please try again.')
+      console.error("Error deleting patient:", error);
+      toast.error("Failed to delete patient. Please try again.");
     }
-  }
+  };
 
   const handleViewPatient = (patient) => {
-    setSelectedPatient(patient)
-    setShowViewModal(true)
-  }
+    setSelectedPatient(patient);
+    setShowViewModal(true);
+  };
 
   const handlePatientUpdate = (updatedPatient) => {
-    setSelectedPatient(updatedPatient)
-    invalidatePatients() // Refresh patients and stats
-  }
+    setSelectedPatient(updatedPatient);
+    invalidatePatients(); // Refresh patients and stats
+  };
 
-  const genderButtons = ['All', 'Male', 'Female', 'Other']
+  const genderButtons = ["All", "Male", "Female", "Other"];
 
   // Calculate pagination
-  const totalPages = Math.ceil(filteredPatients.length / itemsPerPage)
-  const startIndex = (currentPage - 1) * itemsPerPage
-  const endIndex = startIndex + itemsPerPage
-  const paginatedPatients = filteredPatients.slice(startIndex, endIndex)
+  const totalPages = Math.ceil(filteredPatients.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const paginatedPatients = filteredPatients.slice(startIndex, endIndex);
 
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900">Patient Management</h1>
-          <p className="text-slate-600 mt-1">Manage and view all patient records</p>
+          <h1 className="text-3xl font-bold text-slate-900">
+            Patient Management
+          </h1>
+          <p className="text-slate-600 mt-1">
+            Manage and view all patient records
+          </p>
         </div>
         <a
           href="/patients/add"
-          className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-primary-600 to-primary-700 text-white rounded-lg hover:from-primary-700 hover:to-primary-800 transition-all shadow-lg hover:shadow-xl"
+          className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-primary to-primary-dark text-white rounded-lg hover:from-primary-dark hover:to-primary-dark transition-all shadow-lg hover:shadow-xl"
         >
           <Users className="w-5 h-5" />
           <span className="font-medium">Add New Patient</span>
@@ -134,8 +169,12 @@ function PatientsPageInner() {
               <Users className="w-6 h-6" />
             </div>
           </div>
-          <h3 className="text-white/80 text-sm font-medium mb-2">Total Patients</h3>
-          <p className="text-3xl font-bold">{isLoading ? '...' : stats?.total || 0}</p>
+          <h3 className="text-white/80 text-sm font-medium mb-2">
+            Total Patients
+          </h3>
+          <p className="text-3xl font-bold">
+            {isLoading ? "..." : stats?.total || 0}
+          </p>
         </div>
 
         <div className="bg-gradient-to-br from-primary to-primary rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
@@ -144,8 +183,12 @@ function PatientsPageInner() {
               <Users className="w-6 h-6" />
             </div>
           </div>
-          <h3 className="text-white/80 text-sm font-medium mb-2">Male Patients</h3>
-          <p className="text-3xl font-bold">{isLoading ? '...' : stats?.male || 0}</p>
+          <h3 className="text-white/80 text-sm font-medium mb-2">
+            Male Patients
+          </h3>
+          <p className="text-3xl font-bold">
+            {isLoading ? "..." : stats?.male || 0}
+          </p>
         </div>
 
         <div className="bg-gradient-to-br from-primary to-primary rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
@@ -154,8 +197,12 @@ function PatientsPageInner() {
               <Users className="w-6 h-6" />
             </div>
           </div>
-          <h3 className="text-white/80 text-sm font-medium mb-2">Female Patients</h3>
-          <p className="text-3xl font-bold">{isLoading ? '...' : stats?.female || 0}</p>
+          <h3 className="text-white/80 text-sm font-medium mb-2">
+            Female Patients
+          </h3>
+          <p className="text-3xl font-bold">
+            {isLoading ? "..." : stats?.female || 0}
+          </p>
         </div>
 
         <div className="bg-gradient-to-br from-secondary to-secondary rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105">
@@ -164,8 +211,12 @@ function PatientsPageInner() {
               <Users className="w-6 h-6" />
             </div>
           </div>
-          <h3 className="text-white/80 text-sm font-medium mb-2">New This Month</h3>
-          <p className="text-3xl font-bold">{isLoading ? '...' : stats?.thisMonth || 0}</p>
+          <h3 className="text-white/80 text-sm font-medium mb-2">
+            New This Month
+          </h3>
+          <p className="text-3xl font-bold">
+            {isLoading ? "..." : stats?.thisMonth || 0}
+          </p>
         </div>
       </div>
 
@@ -215,8 +266,8 @@ function PatientsPageInner() {
                 onClick={() => setGenderFilter(gender)}
                 className={`px-4 py-2 rounded-lg font-medium transition-all ${
                   genderFilter === gender
-                    ? 'bg-gradient-to-r from-primary-600 to-primary-700 text-white shadow-md'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    ? "bg-gradient-to-r from-primary to-primary-dark text-white shadow-md"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                 }`}
               >
                 {gender}
@@ -227,22 +278,22 @@ function PatientsPageInner() {
           {/* View Mode Toggle */}
           <div className="flex gap-2 bg-slate-100 p-1 rounded-lg">
             <button
-              onClick={() => setViewMode('list')}
+              onClick={() => setViewMode("list")}
               className={`p-2 rounded-md transition-all ${
-                viewMode === 'list'
-                  ? 'bg-white text-primary-600 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+                viewMode === "list"
+                  ? "bg-white text-primary shadow-sm"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
               title="List View"
             >
               <List className="w-5 h-5" />
             </button>
             <button
-              onClick={() => setViewMode('card')}
+              onClick={() => setViewMode("card")}
               className={`p-2 rounded-md transition-all ${
-                viewMode === 'card'
-                  ? 'bg-white text-primary-600 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+                viewMode === "card"
+                  ? "bg-white text-primary shadow-sm"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
               title="Card View"
             >
@@ -255,7 +306,9 @@ function PatientsPageInner() {
       {/* Patients Table */}
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
         <div className="bg-gradient-to-r from-slate-50 to-slate-100 px-6 py-4 border-b border-slate-200">
-          <h2 className="font-semibold text-slate-900">All Patients ({filteredPatients.length})</h2>
+          <h2 className="font-semibold text-slate-900">
+            All Patients ({filteredPatients.length})
+          </h2>
         </div>
 
         {isLoading ? (
@@ -263,32 +316,65 @@ function PatientsPageInner() {
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
           </div>
         ) : filteredPatients.length > 0 ? (
-          viewMode === 'list' ? (
+          viewMode === "list" ? (
             /* List View */
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead className="bg-slate-50 border-b border-slate-200">
                   <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">SR</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">MR NUMBER</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">NAME</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">GENDER</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">PHONE</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">BLOOD GROUP</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">CITY</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">ACTIONS</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">
+                      SR
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">
+                      MR NUMBER
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">
+                      NAME
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">
+                      GENDER
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">
+                      PHONE
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">
+                      BLOOD GROUP
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">
+                      CITY
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">
+                      ACTIONS
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
                   {paginatedPatients.map((patient, index) => (
-                    <tr key={patient.id} className="hover:bg-slate-50 transition-colors">
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{startIndex + index + 1}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-primary-600">{patient.mr_number || 'N/A'}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{patient.name || 'N/A'}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">{patient.gender || 'N/A'}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">{patient.phone || 'N/A'}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">{patient.blood_group || 'N/A'}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">{patient.city || 'N/A'}</td>
+                    <tr
+                      key={patient.id}
+                      className="hover:bg-slate-50 transition-colors"
+                    >
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">
+                        {startIndex + index + 1}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-primary">
+                        {patient.mr_number || "N/A"}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">
+                        {patient.name || "N/A"}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
+                        {patient.gender || "N/A"}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
+                        {patient.phone || "N/A"}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
+                        {patient.blood_group || "N/A"}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
+                        {patient.city || "N/A"}
+                      </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm">
                         <div className="flex gap-2">
                           <button
@@ -316,11 +402,27 @@ function PatientsPageInner() {
             /* Card View */
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 p-6">
               {paginatedPatients.map((patient) => {
-                const genderColor = patient.gender === 'Male'
-                  ? { gradient: 'from-primary to-primary', bg: 'bg-primary/5', text: 'text-primary-dark', accent: 'bg-primary' }
-                  : patient.gender === 'Female'
-                  ? { gradient: 'from-primary to-primary-dark', bg: 'bg-primary/5', text: 'text-primary-dark', accent: 'bg-primary' }
-                  : { gradient: 'from-primary to-primary', bg: 'bg-primary/5', text: 'text-primary-dark', accent: 'bg-primary' };
+                const genderColor =
+                  patient.gender === "Male"
+                    ? {
+                        gradient: "from-primary to-primary",
+                        bg: "bg-primary/5",
+                        text: "text-primary-dark",
+                        accent: "bg-primary",
+                      }
+                    : patient.gender === "Female"
+                    ? {
+                        gradient: "from-primary to-primary-dark",
+                        bg: "bg-primary/5",
+                        text: "text-primary-dark",
+                        accent: "bg-primary",
+                      }
+                    : {
+                        gradient: "from-primary to-primary",
+                        bg: "bg-primary/5",
+                        text: "text-primary-dark",
+                        accent: "bg-primary",
+                      };
 
                 return (
                   <div
@@ -328,7 +430,9 @@ function PatientsPageInner() {
                     className="group relative bg-white rounded-xl shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden border border-slate-200 hover:border-transparent"
                   >
                     {/* Colorful Top Accent Bar */}
-                    <div className={`h-1.5 bg-gradient-to-r ${genderColor.gradient}`}></div>
+                    <div
+                      className={`h-1.5 bg-gradient-to-r ${genderColor.gradient}`}
+                    ></div>
 
                     {/* Card Content */}
                     <div className="p-6">
@@ -347,12 +451,16 @@ function PatientsPageInner() {
 
                         {/* Name and MR */}
                         <div className="flex-1 min-w-0">
-                          <h3 className="font-bold text-lg text-slate-900 mb-1 truncate group-hover:text-primary-600 transition-colors">
-                            {patient.name || 'N/A'}
+                          <h3 className="font-bold text-lg text-slate-900 mb-1 truncate group-hover:text-primary transition-colors">
+                            {patient.name || "N/A"}
                           </h3>
-                          <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full ${genderColor.bg} ${genderColor.text} text-xs font-semibold`}>
-                            <span className={`w-1.5 h-1.5 rounded-full ${genderColor.accent}`}></span>
-                            {patient.mr_number || 'N/A'}
+                          <div
+                            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full ${genderColor.bg} ${genderColor.text} text-xs font-semibold`}
+                          >
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full ${genderColor.accent}`}
+                            ></span>
+                            {patient.mr_number || "N/A"}
                           </div>
                         </div>
                       </div>
@@ -365,9 +473,13 @@ function PatientsPageInner() {
                             <User className={`w-4 h-4 ${genderColor.text}`} />
                           </div>
                           <div className="flex-1 flex items-center justify-between">
-                            <span className="text-sm text-slate-500 font-medium">Gender</span>
-                            <span className={`px-3 py-1 rounded-full text-xs font-semibold ${genderColor.bg} ${genderColor.text}`}>
-                              {patient.gender || 'N/A'}
+                            <span className="text-sm text-slate-500 font-medium">
+                              Gender
+                            </span>
+                            <span
+                              className={`px-3 py-1 rounded-full text-xs font-semibold ${genderColor.bg} ${genderColor.text}`}
+                            >
+                              {patient.gender || "N/A"}
                             </span>
                           </div>
                         </div>
@@ -378,8 +490,12 @@ function PatientsPageInner() {
                             <Phone className="w-4 h-4 text-secondary" />
                           </div>
                           <div className="flex-1 flex items-center justify-between">
-                            <span className="text-sm text-slate-500 font-medium">Phone</span>
-                            <span className="text-sm text-slate-900 font-medium truncate ml-2">{patient.phone || 'N/A'}</span>
+                            <span className="text-sm text-slate-500 font-medium">
+                              Phone
+                            </span>
+                            <span className="text-sm text-slate-900 font-medium truncate ml-2">
+                              {patient.phone || "N/A"}
+                            </span>
                           </div>
                         </div>
 
@@ -389,8 +505,12 @@ function PatientsPageInner() {
                             <Droplet className="w-4 h-4 text-red-600" />
                           </div>
                           <div className="flex-1 flex items-center justify-between">
-                            <span className="text-sm text-slate-500 font-medium">Blood Group</span>
-                            <span className="text-sm text-red-700 font-bold">{patient.blood_group || 'N/A'}</span>
+                            <span className="text-sm text-slate-500 font-medium">
+                              Blood Group
+                            </span>
+                            <span className="text-sm text-red-700 font-bold">
+                              {patient.blood_group || "N/A"}
+                            </span>
                           </div>
                         </div>
 
@@ -400,8 +520,12 @@ function PatientsPageInner() {
                             <MapPin className="w-4 h-4 text-accent" />
                           </div>
                           <div className="flex-1 flex items-center justify-between">
-                            <span className="text-sm text-slate-500 font-medium">City</span>
-                            <span className="text-sm text-slate-900 font-medium truncate ml-2">{patient.city || 'N/A'}</span>
+                            <span className="text-sm text-slate-500 font-medium">
+                              City
+                            </span>
+                            <span className="text-sm text-slate-900 font-medium truncate ml-2">
+                              {patient.city || "N/A"}
+                            </span>
                           </div>
                         </div>
                       </div>
@@ -425,7 +549,9 @@ function PatientsPageInner() {
                     </div>
 
                     {/* Decorative Gradient Overlay on Hover */}
-                    <div className={`absolute inset-0 bg-gradient-to-br ${genderColor.gradient} opacity-0 group-hover:opacity-5 transition-opacity pointer-events-none`}></div>
+                    <div
+                      className={`absolute inset-0 bg-gradient-to-br ${genderColor.gradient} opacity-0 group-hover:opacity-5 transition-opacity pointer-events-none`}
+                    ></div>
                   </div>
                 );
               })}
@@ -464,8 +590,8 @@ function PatientsPageInner() {
       <ConfirmDialog
         isOpen={showDeleteConfirm}
         onClose={() => {
-          setShowDeleteConfirm(false)
-          setPatientToDelete(null)
+          setShowDeleteConfirm(false);
+          setPatientToDelete(null);
         }}
         onConfirm={confirmDelete}
         title="Delete Patient"
@@ -475,7 +601,7 @@ function PatientsPageInner() {
         type="danger"
       />
     </div>
-  )
+  );
 }
 
 export default function PatientsPage() {
@@ -485,5 +611,5 @@ export default function PatientsPage() {
     <Suspense fallback={<div className="p-6">Loading...</div>}>
       <PatientsPageInner />
     </Suspense>
-  )
+  );
 }

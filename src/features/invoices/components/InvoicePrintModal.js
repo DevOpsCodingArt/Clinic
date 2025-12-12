@@ -63,6 +63,7 @@ export default function InvoicePrintModal({ isOpen, onClose, invoiceId }) {
         clinic_name: parsedClinic.clinic_name || "Clinical MS",
         phone: parsedClinic.phone || "",
         address: parsedClinic.address || "",
+        logo_url: parsedClinic.logo_url || "",
         ...parsedClinic,
       });
 
@@ -122,6 +123,7 @@ export default function InvoicePrintModal({ isOpen, onClose, invoiceId }) {
       // Prepare receipt data for thermal printer
       const receiptData = {
         clinicName: clinicSettings.clinic_name || "Clinical MS",
+        logoUrl: clinicSettings.logo_url || "",
         invoiceNumber: invoice.invoice_number,
         dueDate: formatDate(invoice.due_date || invoice.invoice_date),
         patientName: invoice.patients?.name || "N/A",
@@ -207,6 +209,21 @@ export default function InvoicePrintModal({ isOpen, onClose, invoiceId }) {
               <div className="bg-slate-50 border border-slate-200 rounded-xl p-6 font-mono text-sm">
                 {/* Clinic Header */}
                 <div className="text-center mb-4">
+                  {/* Logo */}
+                  {clinicSettings.logo_url && (
+                    <div className="flex justify-center mb-3">
+                      <div className="p-1.5 border-2 border-primary rounded-lg bg-white w-16 h-16 flex items-center justify-center overflow-hidden">
+                        <img
+                          src={clinicSettings.logo_url}
+                          alt="Clinic Logo"
+                          className="w-full h-full object-contain"
+                          onError={(e) => {
+                            e.target.parentElement.style.display = 'none';
+                          }}
+                        />
+                      </div>
+                    </div>
+                  )}
                   <h3 className="text-base font-bold text-slate-800">
                     {clinicSettings.clinic_name}
                   </h3>

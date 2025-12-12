@@ -122,7 +122,7 @@ export default function ExportModal({ isOpen, onClose, onExport, loading }) {
                     type="checkbox"
                     checked={exportSelection[key]}
                     onChange={() => toggleSelection(key)}
-                    className="w-5 h-5 text-primary rounded focus:ring-2 focus:ring-primary"
+                    className="w-5 h-5 accent-primary rounded focus:ring-2 focus:ring-primary"
                   />
                   <span className="text-2xl">{icon}</span>
                   <span className="font-medium text-slate-900">{label}</span>

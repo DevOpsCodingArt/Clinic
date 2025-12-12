@@ -9,6 +9,8 @@ const fs = require("fs");
 const path = require("path");
 const { exec } = require("child_process");
 const os = require("os");
+const https = require("https");
+const http = require("http");
 
 class ThermalPrinterService {
   constructor() {
@@ -248,11 +250,83 @@ class ThermalPrinterService {
   }
 
   /**
+   * Download or process image for thermal printing
+   * @param {string} imageUrl - Image URL (http/https) or base64 data URL
+   * @returns {Promise<string|null>} Path to downloaded image file or null
+   */
+  async downloadImage(imageUrl) {
+    if (!imageUrl) return null;
+
+    try {
+      // Handle base64 data URLs
+      if (imageUrl.startsWith('data:image')) {
+        const matches = imageUrl.match(/^data:image\/(\w+);base64,(.+)$/);
+        if (!matches) {
+          console.warn('[Logo] Invalid base64 image format');
+          return null;
+        }
+
+        const ext = matches[1] === 'svg+xml' ? 'svg' : matches[1];
+        const base64Data = matches[2];
+        const buffer = Buffer.from(base64Data, 'base64');
+
+        const tempFile = path.join(os.tmpdir(), `logo_${Date.now()}.${ext}`);
+        fs.writeFileSync(tempFile, buffer);
+        console.log(`[Logo] Saved base64 image to: ${tempFile}`);
+        return tempFile;
+      }
+
+      // Handle HTTP/HTTPS URLs
+      if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
+        const tempFile = path.join(os.tmpdir(), `logo_${Date.now()}.png`);
+        const protocol = imageUrl.startsWith('https:') ? https : http;
+
+        return new Promise((resolve, reject) => {
+          const file = fs.createWriteStream(tempFile);
+
+          protocol.get(imageUrl, (response) => {
+            if (response.statusCode !== 200) {
+              console.warn(`[Logo] Failed to download: HTTP ${response.statusCode}`);
+              resolve(null);
+              return;
+            }
+
+            response.pipe(file);
+            file.on('finish', () => {
+              file.close();
+              console.log(`[Logo] Downloaded image to: ${tempFile}`);
+              resolve(tempFile);
+            });
+          }).on('error', (err) => {
+            console.error('[Logo] Download error:', err.message);
+            fs.unlink(tempFile, () => {});
+            resolve(null);
+          });
+        });
+      }
+
+      // Handle local file paths
+      if (fs.existsSync(imageUrl)) {
+        console.log(`[Logo] Using local file: ${imageUrl}`);
+        return imageUrl;
+      }
+
+      console.warn('[Logo] Unsupported image URL format');
+      return null;
+    } catch (error) {
+      console.error('[Logo] Error processing image:', error);
+      return null;
+    }
+  }
+
+  /**
    * Print invoice receipt - compact thermal receipt for invoices
    * @param {Object} invoiceData - Invoice data object
    * @returns {Promise<Object>} Print result
    */
   async printInvoiceReceipt(invoiceData = {}) {
+    let logoFile = null; // Declare outside try block for cleanup in finally
+
     try {
       if (!this.printer) {
         await this.initialize();
@@ -260,6 +334,7 @@ class ThermalPrinterService {
 
       const {
         clinicName = "CLINIC NAME",
+        logoUrl = "",
         invoiceNumber = "",
         dueDate = "",
         patientName = "",
@@ -277,6 +352,34 @@ class ThermalPrinterService {
         const spaces = width - leftStr.length - rightStr.length;
         return leftStr + " ".repeat(Math.max(1, spaces)) + rightStr;
       };
+
+      // Print logo if available (above clinic name)
+      // Logo is resized to fit thermal receipt (max 200px width for 80mm paper)
+      // Use default logo if no custom logo is provided
+      const defaultLogoPath = path.join(__dirname, '../../public/logo.svg');
+      const logoToUse = logoUrl || (fs.existsSync(defaultLogoPath) ? defaultLogoPath : null);
+
+      if (logoToUse) {
+        try {
+          logoFile = await this.downloadImage(logoToUse);
+          if (logoFile) {
+            this.printer.alignCenter();
+            // Print image with controlled size - 200px width is appropriate for 80mm thermal paper
+            // This prevents the logo from being too large
+            await this.printer.printImage(logoFile, {
+              width: 150,  // Max width in pixels (suitable for thermal receipt logo)
+              height: 80,  // Max height in pixels
+              algorithm: 'threshold',  // Better for logos/text
+              threshold: 128
+            });
+            this.printer.println(""); // Add spacing after logo
+            console.log(`[Logo] Successfully printed ${logoUrl ? 'custom' : 'default'} logo (resized to 150x80 max)`);
+          }
+        } catch (err) {
+          console.error('[Logo] Error printing logo:', err.message);
+          // Continue without logo if it fails
+        }
+      }
 
       // Clinic header (centered)
       this.printer.alignCenter();
@@ -374,6 +477,16 @@ class ThermalPrinterService {
       // Clear printer buffer
       if (this.printer) {
         this.printer.clear();
+      }
+
+      // Clean up temporary logo file
+      if (logoFile && logoFile.includes(os.tmpdir())) {
+        try {
+          fs.unlinkSync(logoFile);
+          console.log('[Logo] Cleaned up temp file:', logoFile);
+        } catch (err) {
+          console.warn('[Logo] Could not delete temp file:', err.message);
+        }
       }
     }
   }

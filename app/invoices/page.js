@@ -638,7 +638,7 @@ export default function InvoicesPage() {
         </div>
         <button
           onClick={() => setShowAddModal(true)}
-          className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-primary-600 to-primary-700 text-white rounded-lg hover:from-primary-700 hover:to-primary-800 transition-all shadow-lg hover:shadow-xl"
+          className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-primary to-primary-dark text-white rounded-lg hover:from-primary-dark hover:to-primary-dark transition-all shadow-lg hover:shadow-xl"
         >
           <FileText className="w-5 h-5" />
           <span className="font-medium">New Invoice</span>
@@ -761,7 +761,7 @@ export default function InvoicesPage() {
 
         {isLoading ? (
           <div className="flex justify-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
           </div>
         ) : filteredInvoices.length > 0 ? (
           <div className="overflow-x-auto">
@@ -805,7 +805,7 @@ export default function InvoicesPage() {
                       key={invoice.id}
                       className="hover:bg-slate-50 transition-colors"
                     >
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-primary-600">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-primary">
                         #{invoice.invoice_number || invoice.id}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">
